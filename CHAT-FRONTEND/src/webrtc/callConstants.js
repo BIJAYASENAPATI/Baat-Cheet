@@ -1,0 +1,21 @@
+export const CALL_TYPES = {
+    AUDIO: "AUDIO",
+    VIDEO: "VIDEO",
+};
+
+export const CALL_PHASES = {
+    IDLE: "IDLE",
+    REQUESTING_MEDIA: "REQUESTING_MEDIA",
+    CALLING: "CALLING",
+    RINGING: "RINGING",
+    CONNECTING: "CONNECTING",
+    ACTIVE: "ACTIVE",
+    ENDING: "ENDING",
+    ENDED: "ENDED",
+    FAILED: "FAILED",
+};
+
+export const CALL_DIRECTION = {
+    OUTGOING: "OUTGOING",
+    INCOMING: "INCOMING",
+};

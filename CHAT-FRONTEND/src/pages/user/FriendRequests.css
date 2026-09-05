@@ -1,0 +1,498 @@
+/* =========================================================
+   BAAT-CHEET FULL-PAGE FLUSH FRIEND REQUESTS STYLES
+========================================================= */
+
+.friend-requests-page-container {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    background: #ffffff;
+    overflow: hidden;
+}
+
+/* Loading & Page State */
+.friend-requests-page-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 80px 20px;
+    text-align: center;
+    color: #64748b;
+    height: 100%;
+}
+
+.friend-requests-loader {
+    width: 36px;
+    height: 36px;
+    border: 3px solid #e2e8f0;
+    border-top-color: #00a884;
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+    margin-bottom: 16px;
+}
+
+/* Top Header Bar */
+.friend-requests-header-bar {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 32px;
+    background: #ffffff;
+    border-bottom: 1px solid #e2e8f0;
+    box-sizing: border-box;
+    flex-shrink: 0;
+    z-index: 10;
+    gap: 16px;
+}
+
+.friend-requests-header-left {
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
+}
+
+.friend-requests-title {
+    font-size: 22px;
+    font-weight: 700;
+    color: #0f172a;
+    margin: 0;
+}
+
+.friend-requests-header-center {
+    flex: 1;
+    display: flex;
+    justify-content: center;
+    text-align: center;
+    padding: 0 16px;
+}
+
+.friend-requests-subtitle {
+    font-size: 19px;
+    font-weight: 500;
+    color: #475569;
+    letter-spacing: -0.2px;
+    margin: 0;
+}
+
+.friend-requests-header-right {
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
+}
+
+.friend-requests-refresh-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 18px;
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    border-radius: 20px;
+    color: #475569;
+    font-size: 13.5px;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    white-space: nowrap;
+}
+
+.friend-requests-refresh-btn:hover:not(:disabled) {
+    background: #00a884;
+    color: #ffffff;
+    border-color: #00a884;
+}
+
+.friend-requests-refresh-btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+/* Tabs Bar */
+.friend-requests-filters-bar {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 32px;
+    background: #ffffff;
+    border-bottom: 1px solid #f1f5f9;
+    box-sizing: border-box;
+    flex-shrink: 0;
+    overflow-x: auto;
+}
+
+.friend-request-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 18px;
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    border-radius: 20px;
+    font-size: 13.5px;
+    font-weight: 600;
+    font-family: inherit;
+    color: #475569;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    white-space: nowrap;
+}
+
+.friend-request-tab:hover {
+    background: #f8fafc;
+    color: #0f172a;
+    border-color: #94a3b8;
+}
+
+.friend-request-tab.active {
+    background: #00a884;
+    color: #ffffff;
+    border-color: #00a884;
+    box-shadow: 0 2px 8px rgba(0, 168, 132, 0.25);
+}
+
+.friend-request-count {
+    padding: 2px 8px;
+    background: rgba(255, 255, 255, 0.3);
+    border-radius: 10px;
+    font-size: 11.5px;
+    font-weight: 700;
+}
+
+.friend-request-tab:not(.active) .friend-request-count {
+    background: #e2e8f0;
+    color: #475569;
+}
+
+/* Main Content Scroll Area */
+.friend-requests-main-content {
+    flex: 1;
+    overflow-y: auto;
+    padding: 32px 40px;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    background: #ffffff;
+    width: 100%;
+}
+
+.friend-requests-main-content::-webkit-scrollbar {
+    width: 6px;
+}
+
+.friend-requests-main-content::-webkit-scrollbar-thumb {
+    background-color: #cbd5e1;
+    border-radius: 4px;
+}
+
+/* Errors & Card States */
+.friend-request-error-message {
+    padding: 12px 16px;
+    background: #fef2f2;
+    border: 1px solid #fecaca;
+    border-radius: 14px;
+    color: #dc2626;
+    font-size: 13.5px;
+    font-weight: 500;
+}
+
+.friend-request-card-state {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 16px;
+    padding: 48px 24px;
+    text-align: center;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.02);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.friend-request-card-state h2 {
+    font-size: 18px;
+    font-weight: 700;
+    color: #0f172a;
+    margin: 0;
+}
+
+.friend-request-card-state p {
+    font-size: 14px;
+    color: #64748b;
+    margin: 0;
+}
+
+.friend-request-primary-button {
+    padding: 8px 18px;
+    background: #00a884;
+    color: #ffffff;
+    border: none;
+    border-radius: 18px;
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s ease;
+}
+
+.friend-request-primary-button:hover {
+    background: #008f6f;
+}
+
+/* Request List & Cards */
+.friend-request-list {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    width: 100%;
+}
+
+.friend-request-card {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 16px 20px;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 16px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03);
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.friend-request-card:hover {
+    border-color: #cbd5e1;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.05);
+}
+
+.friend-request-avatar {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    background: #e2e8f0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    font-weight: 700;
+    color: #475569;
+    overflow: hidden;
+    flex-shrink: 0;
+}
+
+.friend-request-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.friend-request-info {
+    flex: 1;
+    overflow: hidden;
+}
+
+.friend-request-info h3 {
+    margin: 0 0 3px 0;
+    font-size: 15px;
+    font-weight: 700;
+    color: #0f172a;
+}
+
+.friend-request-bio {
+    margin: 0;
+    font-size: 13px;
+    color: #64748b;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* Request Card Actions */
+.friend-request-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.friend-request-secondary-button {
+    padding: 7px 16px;
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    border-radius: 14px;
+    font-size: 13px;
+    font-weight: 600;
+    font-family: inherit;
+    color: #475569;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.friend-request-secondary-button:hover:not(:disabled) {
+    background: #f8fafc;
+    border-color: #94a3b8;
+    color: #0f172a;
+}
+
+.accept-btn {
+    padding: 7px 16px;
+    background: #00a884;
+    color: #ffffff;
+    border: none;
+    border-radius: 14px;
+    font-size: 13px;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+    transition: background 0.15s ease;
+}
+
+.accept-btn:hover:not(:disabled) {
+    background: #008f6f;
+}
+
+.friend-request-danger-button,
+.reject-btn,
+.cancel-btn {
+    padding: 7px 16px;
+    background: #fee2e2;
+    color: #dc2626;
+    border: 1px solid #fca5a5;
+    border-radius: 14px;
+    font-size: 13px;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.friend-request-danger-button:hover:not(:disabled),
+.reject-btn:hover:not(:disabled),
+.cancel-btn:hover:not(:disabled) {
+    background: #dc2626;
+    color: #ffffff;
+    border-color: #dc2626;
+}
+
+.friend-request-refreshing {
+    text-align: center;
+    font-size: 13px;
+    color: #64748b;
+    margin: 8px 0 0 0;
+}
+
+/* Dark Mode Overrides */
+body.dark-mode .friend-requests-page-container,
+body.dark-mode .friend-requests-header-bar,
+body.dark-mode .friend-requests-filters-bar,
+body.dark-mode .friend-requests-main-content {
+    background: #111b21;
+}
+
+body.dark-mode .friend-requests-header-bar,
+body.dark-mode .friend-requests-filters-bar {
+    border-bottom-color: #222d34;
+}
+
+body.dark-mode .friend-requests-main-content::-webkit-scrollbar-thumb {
+    background-color: #2a3942;
+}
+
+body.dark-mode .friend-requests-title,
+body.dark-mode .friend-request-info h3,
+body.dark-mode .friend-request-card-state h2 {
+    color: #e9edef;
+}
+
+body.dark-mode .friend-requests-subtitle,
+body.dark-mode .friend-request-bio,
+body.dark-mode .friend-request-card-state p {
+    color: #8696a0;
+}
+
+body.dark-mode .friend-requests-refresh-btn,
+body.dark-mode .friend-request-tab {
+    background: #202c33;
+    border-color: #2a3942;
+    color: #e9edef;
+}
+
+body.dark-mode .friend-request-tab:hover {
+    background: #2a3942;
+}
+
+body.dark-mode .friend-request-tab.active {
+    background: #00a884;
+    border-color: #00a884;
+    color: #ffffff;
+}
+
+body.dark-mode .friend-request-card-state,
+body.dark-mode .friend-request-card {
+    background: #111b21;
+    border-color: #222d34;
+}
+
+body.dark-mode .friend-request-avatar {
+    background: #2a3942;
+    color: #e9edef;
+}
+
+body.dark-mode .friend-request-secondary-button {
+    background: #2a3942;
+    border-color: #3b4a54;
+    color: #e9edef;
+}
+
+body.dark-mode .friend-request-secondary-button:hover:not(:disabled) {
+    background: #3b4a54;
+}
+
+/* Mobile Responsiveness */
+@media (max-width: 640px) {
+    .friend-requests-header-bar {
+        padding: 16px 20px;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 12px;
+    }
+
+    .friend-requests-header-center {
+        display: none;
+    }
+
+    .friend-requests-header-right {
+        width: 100%;
+        justify-content: flex-end;
+    }
+
+    .friend-requests-filters-bar {
+        padding: 10px 20px;
+    }
+
+    .friend-requests-main-content {
+        padding: 20px 16px;
+        gap: 16px;
+    }
+
+    .friend-request-card {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 12px;
+    }
+
+    .friend-request-actions {
+        width: 100%;
+        justify-content: flex-end;
+    }
+}

@@ -1,0 +1,1204 @@
+import { useState, useRef, useEffect } from "react";
+import "./MessageBubble.css";
+import MessageContent from "./MessageContent";
+import ForwardMessageModal from "./ForwardMessageModal";
+import {
+    getMessageLabel,
+    getMessageSenderName,
+    getMessageSenderAvatar,
+    isOwnMessage,
+} from "../../utils/chatHelpers";
+
+const EMOJI_OPTIONS = ["👍", "❤️", "😂", "😮", "😢", "🙏"];
+
+const EMOJI_CATEGORIES = [
+    { id: "all", label: "All" },
+    { id: "popular", label: "Popular" },
+    { id: "smileys", label: "Smileys" },
+    { id: "hands", label: "Gestures" },
+    { id: "symbols", label: "Symbols & Fire" },
+];
+
+const EXTENDED_EMOJIS = [
+    // Popular / Smileys
+    { emoji: "👍", name: "thumbs up like yes", category: "popular" },
+    { emoji: "❤️", name: "red heart love", category: "popular" },
+    { emoji: "😂", name: "joy tears of joy laugh", category: "popular" },
+    { emoji: "😮", name: "open mouth surprised shock", category: "popular" },
+    { emoji: "😢", name: "crying sad tear", category: "popular" },
+    { emoji: "🙏", name: "folded hands pray please thanks", category: "popular" },
+    { emoji: "🔥", name: "fire lit hot", category: "popular" },
+    { emoji: "🎉", name: "party popper celebrate", category: "popular" },
+    { emoji: "😍", name: "heart eyes love", category: "popular" },
+    { emoji: "👏", name: "clapping hands applause", category: "popular" },
+    { emoji: "💯", name: "hundred points 100 perfect", category: "popular" },
+    { emoji: "🤣", name: "rofl rolling laughing", category: "smileys" },
+    { emoji: "😃", name: "smiley happy smile", category: "smileys" },
+    { emoji: "🥰", name: "smiling face with hearts love", category: "smileys" },
+    { emoji: "🤩", name: "star struck wow", category: "smileys" },
+    { emoji: "😘", name: "kiss blowing kiss", category: "smileys" },
+    { emoji: "😜", name: "winking tongue crazy playful", category: "smileys" },
+    { emoji: "😎", name: "cool sunglasses", category: "smileys" },
+    { emoji: "🥳", name: "party face celebrate hat", category: "smileys" },
+    { emoji: "🤯", name: "exploding head mind blown", category: "smileys" },
+    { emoji: "😱", name: "screaming fear shock", category: "smileys" },
+    { emoji: "😭", name: "sob crying loud", category: "smileys" },
+    { emoji: "😮‍💨", name: "sigh relief exhale", category: "smileys" },
+    { emoji: "😡", name: "angry rage red", category: "smileys" },
+    { emoji: "🤔", name: "thinking ponder", category: "smileys" },
+    { emoji: "🤗", name: "hugging hug", category: "smileys" },
+    { emoji: "🤡", name: "clown fool", category: "smileys" },
+    { emoji: "💩", name: "poop funny", category: "smileys" },
+    { emoji: "👻", name: "ghost halloween", category: "smileys" },
+    { emoji: "💀", name: "skull dead laughing", category: "smileys" },
+    { emoji: "🙈", name: "see no evil monkey", category: "smileys" },
+
+    // Gestures / Hands
+    { emoji: "👎", name: "thumbs down dislike no", category: "hands" },
+    { emoji: "🙌", name: "raising hands hooray celebrate", category: "hands" },
+    { emoji: "🤝", name: "handshake agree deal", category: "hands" },
+    { emoji: "✌️", name: "peace victory v", category: "hands" },
+    { emoji: "🤞", name: "crossed fingers luck hope", category: "hands" },
+    { emoji: "🤟", name: "love-you gesture", category: "hands" },
+    { emoji: "🤘", name: "rock on metal", category: "hands" },
+    { emoji: "👌", name: "ok hand perfect", category: "hands" },
+    { emoji: "🤌", name: "pinched fingers chef Italian", category: "hands" },
+    { emoji: "👈", name: "backhand point left", category: "hands" },
+    { emoji: "👉", name: "backhand point right", category: "hands" },
+    { emoji: "👆", name: "backhand point up", category: "hands" },
+    { emoji: "👇", name: "backhand point down", category: "hands" },
+    { emoji: "💪", name: "biceps flex muscle strong", category: "hands" },
+
+    // Hearts & Symbols
+    { emoji: "❤️‍🔥", name: "heart fire burning love", category: "symbols" },
+    { emoji: "💖", name: "sparkling heart", category: "symbols" },
+    { emoji: "💙", name: "blue heart", category: "symbols" },
+    { emoji: "💚", name: "green heart", category: "symbols" },
+    { emoji: "💛", name: "yellow heart", category: "symbols" },
+    { emoji: "💜", name: "purple heart", category: "symbols" },
+    { emoji: "💔", name: "broken heart", category: "symbols" },
+    { emoji: "✨", name: "sparkles shiny magic", category: "symbols" },
+    { emoji: "⭐", name: "star", category: "symbols" },
+    { emoji: "🌟", name: "glowing star", category: "symbols" },
+    { emoji: "🎊", name: "confetti ball", category: "symbols" },
+    { emoji: "🎯", name: "bullseye target direct", category: "symbols" },
+    { emoji: "🏆", name: "trophy winner award", category: "symbols" },
+    { emoji: "🚀", name: "rocket launch fast moon", category: "symbols" },
+    { emoji: "💡", name: "light bulb idea", category: "symbols" },
+    { emoji: "👀", name: "eyes looking watching", category: "symbols" },
+    { emoji: "❌", name: "cross mark x no wrong", category: "symbols" },
+    { emoji: "✅", name: "check mark yes green done", category: "symbols" },
+    { emoji: "❓", name: "question mark help", category: "symbols" },
+    { emoji: "❗", name: "exclamation mark important", category: "symbols" }
+];
+
+// Crisp WhatsApp Web Vector Icons
+const Icons = {
+    Info: () => (
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <circle cx="12" cy="12" r="9"/>
+            <line x1="12" y1="8" x2="12" y2="8.01"/>
+            <line x1="12" y1="11" x2="12" y2="16"/>
+        </svg>
+    ),
+    Reply: () => (
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M9 14L4 9l5-5"/>
+            <path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5v0a5.5 5.5 0 0 1-5.5 5.5H11"/>
+        </svg>
+    ),
+    Copy: () => (
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <rect x="9" y="9" width="11" height="11" rx="2"/>
+            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+        </svg>
+    ),
+    React: () => (
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <circle cx="12" cy="12" r="9"/>
+            <path d="M8 15s1.5 2 4 2 4-2 4-2"/>
+            <line x1="9" y1="9" x2="9.01" y2="9"/>
+            <line x1="15" y1="9" x2="15.01" y2="9"/>
+        </svg>
+    ),
+    Download: () => (
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="7 10 12 15 17 10"/>
+            <line x1="12" y1="15" x2="12" y2="3"/>
+        </svg>
+    ),
+    Forward: () => (
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M15 10l5 5-5 5"/>
+            <path d="M20 15H9.5A5.5 5.5 0 0 1 4 9.5v0A5.5 5.5 0 0 1 9.5 4H13"/>
+        </svg>
+    ),
+    Pin: () => (
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <line x1="12" y1="17" x2="12" y2="22"/>
+            <path d="M5 17h14l-2-6V5a2 2 0 0 0-2-2H9a2 2 0 0 0-2 2v6l-2 6z"/>
+        </svg>
+    ),
+    Star: () => (
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+        </svg>
+    ),
+    Report: () => (
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/>
+            <line x1="4" y1="22" x2="4" y2="15"/>
+        </svg>
+    ),
+    Delete: () => (
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <polyline points="3 6 5 6 21 6"/>
+            <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+        </svg>
+    ),
+};
+
+import { usePinMessageMutation, useUnpinMessageMutation } from "../../api/chatApi";
+
+function formatSystemMessage(message, currentUserPhone, chat) {
+    if (!message || !message.content) return "System notification";
+
+    let data;
+    try {
+        data = typeof message.content === "string" && message.content.startsWith("{")
+            ? JSON.parse(message.content)
+            : null;
+    } catch (e) {
+        data = null;
+    }
+
+    if (!data || !data.action) {
+        return message.content;
+    }
+
+    const participants = chat?.participants || [];
+    const getDisplayName = (phone, storedName) => {
+        if (!phone) return "Someone";
+        if (phone === currentUserPhone) return "You";
+        if (storedName && storedName !== phone) return storedName;
+        const found = participants.find((p) => p.phone_number === phone || p.user_id === phone || p.id === phone);
+        return found?.display_name || found?.username || found?.name || phone;
+    };
+
+    const getTargetDisplayName = (phone, storedName) => {
+        if (!phone) return "someone";
+        if (phone === currentUserPhone) return "you";
+        if (storedName && storedName !== phone) return storedName;
+        const found = participants.find((p) => p.phone_number === phone || p.user_id === phone || p.id === phone);
+        return found?.display_name || found?.username || found?.name || phone;
+    };
+
+    const actor = getDisplayName(data.actor, data.actor_name);
+    const target = getTargetDisplayName(data.target, data.target_name);
+
+    switch (data.action) {
+        case "CREATE_GROUP":
+            return actor === "You"
+                ? `You created group "${data.group_name || chat?.group_name || "Group"}"`
+                : `${actor} created group "${data.group_name || chat?.group_name || "Group"}"`;
+        case "ADD_PARTICIPANT":
+            if (actor === "You") return `You added ${target}`;
+            if (target === "you") return `${actor} added you`;
+            return `${actor} added ${target}`;
+        case "REMOVE_PARTICIPANT":
+            if (actor === "You") return `You removed ${target}`;
+            if (target === "you") return `${actor} removed you`;
+            return `${actor} removed ${target}`;
+        case "LEAVE_GROUP":
+            if (actor === "You") return `You left`;
+            return `${actor} left`;
+        case "MAKE_ADMIN":
+            if (actor === "You") return `You made ${target} a group admin`;
+            if (target === "you") return `${actor} made you a group admin`;
+            return `${target} is now a group admin`;
+        case "DEMOTE_ADMIN":
+            if (actor === "You") return `You removed ${target} as a group admin`;
+            if (target === "you") return `${actor} removed you as a group admin`;
+            return `${actor} removed ${target} as a group admin`;
+        case "CHANGE_PERMISSION":
+            return data.enabled
+                ? `${actor} allowed all members to add participants`
+                : `${actor} changed group settings so only admins can add participants`;
+        case "CHANGE_GROUP_NAME":
+            return `${actor} changed the subject to "${data.group_name || ""}"`;
+        default:
+            return message.content;
+    }
+}
+
+function MessageBubble({
+    message,
+    chatId,
+    chat,
+    recipient,
+    currentUserPhone,
+    currentUser,
+    isGroup,
+    onReply,
+    onDelete,
+    onReact,
+    onRemoveReaction,
+    onReport,
+    onToggleStar,
+    liveLocationUpdates = {},
+    onStopLiveLocation,
+}) {
+    const [showMenu, setShowMenu] = useState(false);
+    const [showMoreEmojiPicker, setShowMoreEmojiPicker] = useState(false);
+    const [emojiSearchTerm, setEmojiSearchTerm] = useState("");
+    const [selectedEmojiCat, setSelectedEmojiCat] = useState("all");
+    const [menuPos, setMenuPos] = useState("down"); // "down" | "up"
+    const [maxMenuHeight, setMaxMenuHeight] = useState("310px");
+    const [isHovered, setIsHovered] = useState(false);
+    const [showMessageInfo, setShowMessageInfo] = useState(false);
+    const [showDeleteModal, setShowDeleteModal] = useState(false);
+    const [showPinModal, setShowPinModal] = useState(false);
+    const [showForwardModal, setShowForwardModal] = useState(false);
+    const [pinDuration, setPinDuration] = useState("7d");
+    const [isStarred, setIsStarred] = useState(Boolean(message?.is_starred));
+    const [isPinned, setIsPinned] = useState(Boolean(message?.is_pinned));
+    const [toastMessage, setToastMessage] = useState("");
+
+    useEffect(() => {
+        setIsStarred(Boolean(message?.is_starred));
+    }, [message?.is_starred]);
+
+    const [pinMessageMutation] = usePinMessageMutation();
+    const [unpinMessageMutation] = useUnpinMessageMutation();
+
+    const menuRef = useRef(null);
+    const bubbleWrapperRef = useRef(null);
+
+    const userObj = currentUser || { phone_number: currentUserPhone };
+    const activeUserPhone = currentUserPhone || currentUser?.phone_number;
+    const ownMessage = isOwnMessage(message, userObj);
+    const isDeleted = Boolean(message?.deleted_for_everyone);
+    const isCallMessage =
+        message?.type === "CALL" ||
+        message?.message_type === "CALL" ||
+        message?.content_type === "CALL" ||
+        Boolean(message?.callType) ||
+        Boolean(message?.call_id) ||
+        (typeof message?.content === "string" && message.content.startsWith('{"callType"'));
+
+    const isSystemMessage = message?.type === "SYSTEM" || message?.message_type === "SYSTEM";
+
+    if (isSystemMessage) {
+        const formattedText = formatSystemMessage(message, activeUserPhone, chat);
+        return (
+            <div className="wa-system-message-row" id={`message-${message.id}`}>
+                <div className="wa-system-message-pill">
+                    <span className="wa-system-icon">🔒</span>
+                    <span className="wa-system-text">{formattedText}</span>
+                </div>
+            </div>
+        );
+    }
+
+    const senderName = getMessageSenderName(message);
+    const senderAvatar = getMessageSenderAvatar(message);
+    const showGroupSender = isGroup && !ownMessage;
+
+    const attachmentUrl = message?.attachment_url || message?.media_url || message?.file_url;
+    const hasAttachment = Boolean(attachmentUrl);
+
+    // Reactions aggregation (combines default options + any custom reacted emojis)
+    const reactionsList = Array.isArray(message?.reactions) ? message.reactions : [];
+
+    const uniqueReactionEmojis = Array.from(
+        new Set([...EMOJI_OPTIONS, ...reactionsList.map((r) => r.emoji)])
+    );
+
+    const reactionSummary = uniqueReactionEmojis.map((emoji) => {
+        const matching = reactionsList.filter((r) => r.emoji === emoji);
+        const userReacted = matching.some((r) => r.user_id === activeUserPhone);
+        return { emoji, count: matching.length, userReacted };
+    }).filter((r) => r.count > 0);
+
+    const filteredEmojis = EXTENDED_EMOJIS.filter((item) => {
+        const matchesCat =
+            selectedEmojiCat === "all"
+                ? true
+                : selectedEmojiCat === "popular"
+                ? item.category === "popular"
+                : selectedEmojiCat === "smileys"
+                ? item.category === "smileys" || item.category === "popular"
+                : item.category === selectedEmojiCat;
+
+        const matchesSearch = emojiSearchTerm.trim()
+            ? item.name.toLowerCase().includes(emojiSearchTerm.toLowerCase().trim()) ||
+              item.emoji.includes(emojiSearchTerm.trim())
+            : true;
+
+        return matchesCat && matchesSearch;
+    });
+
+    const showToast = (msg) => {
+        setToastMessage(msg);
+        setTimeout(() => {
+            setToastMessage("");
+        }, 2000);
+    };
+
+    const handleEmojiClick = (emoji) => {
+        const existing = reactionsList.find((r) => r.user_id === activeUserPhone && r.emoji === emoji);
+        if (existing) {
+            onRemoveReaction?.(message.id);
+        } else {
+            onReact?.(message.id, emoji);
+        }
+        setShowMenu(false);
+        setShowMoreEmojiPicker(false);
+    };
+
+    const handleCopyText = () => {
+        const text = message?.content || message?.text || "";
+        if (text) {
+            navigator.clipboard.writeText(text);
+            showToast("Copied to clipboard");
+        }
+        setShowMenu(false);
+    };
+
+    const handleForwardMessage = () => {
+        setShowMenu(false);
+        setShowForwardModal(true);
+    };
+
+    const handleToggleStar = () => {
+        const next = !isStarred;
+        setIsStarred(next);
+        setShowMenu(false);
+        if (onToggleStar) {
+            onToggleStar(message.id);
+        }
+        showToast(next ? "Message starred" : "Message unstarred");
+    };
+
+    const pinnerPhone = message?.pinned_by;
+    const canModifyThisPin =
+        !message?.is_pinned ||
+        !pinnerPhone ||
+        pinnerPhone === activeUserPhone ||
+        currentUser?.system_role === "SYSTEM_ADMIN";
+
+    const handleTogglePin = async () => {
+        setShowMenu(false);
+        if (isPinned) {
+            if (!canModifyThisPin) {
+                showToast("Only the user who pinned this message can modify or unpin it");
+                return;
+            }
+            try {
+                const targetChatId = chatId || message?.chat_id;
+                await unpinMessageMutation({
+                    chatId: targetChatId,
+                    messageId: message.id,
+                }).unwrap();
+                setIsPinned(false);
+                showToast("Unpinned message");
+            } catch (err) {
+                console.error("Unpin error:", err);
+                showToast(err?.data?.error || "Could not unpin message");
+            }
+        } else {
+            setShowPinModal(true);
+        }
+    };
+
+    const handleConfirmPin = async () => {
+        try {
+            const targetChatId = chatId || message?.chat_id;
+            await pinMessageMutation({
+                chatId: targetChatId,
+                messageId: message.id,
+                duration: pinDuration,
+            }).unwrap();
+            setIsPinned(true);
+            setShowPinModal(false);
+            const durationLabel =
+                pinDuration === "24h"
+                    ? "24 hours"
+                    : pinDuration === "7d"
+                    ? "7 days"
+                    : "30 days";
+            showToast(`Pinned message for ${durationLabel}`);
+        } catch (err) {
+            console.error("Pin error:", err);
+            showToast(err?.data?.error || "Could not pin message");
+        }
+    };
+
+    const calculateMenuPosition = (triggerEl) => {
+        const el = bubbleWrapperRef.current || triggerEl;
+        if (el) {
+            const rect = el.getBoundingClientRect();
+            const windowHeight = window.innerHeight;
+
+            const headerHeight = 75; // height of chat header bar
+            const composerHeight = 70; // height of bottom composer
+
+            // Distance from top of message bubble down to bottom composer bar
+            const spaceBelowFromTop = windowHeight - rect.top - composerHeight;
+
+            // Distance from top of message bubble up to top header bar
+            const spaceAboveFromTop = rect.top - headerHeight;
+
+            // Open downwards if space below is greater than or equal to space above.
+            // This guarantees middle messages and location cards in the upper/middle half open downwards
+            // into the open chat area without ever shooting up past the header bar!
+            if (spaceBelowFromTop >= spaceAboveFromTop) {
+                setMenuPos("down");
+            } else {
+                setMenuPos("up");
+            }
+        }
+    };
+
+    const handleChevronClick = (e) => {
+        e.stopPropagation();
+        if (!showMenu) {
+            calculateMenuPosition(bubbleWrapperRef.current || e.currentTarget);
+        }
+        setShowMenu((prev) => !prev);
+    };
+
+    const handleContextMenu = (e) => {
+        e.preventDefault();
+        if (!isDeleted) {
+            if (!showMenu) {
+                calculateMenuPosition(bubbleWrapperRef.current || e.currentTarget);
+            }
+            setShowMenu((prev) => !prev);
+        }
+    };
+
+    // Close menu when clicking outside
+    useEffect(() => {
+        const handleClickOutside = (event) => {
+            if (menuRef.current && !menuRef.current.contains(event.target)) {
+                setShowMenu(false);
+            }
+        };
+
+        if (showMenu) {
+            document.addEventListener("mousedown", handleClickOutside);
+        }
+        return () => {
+            document.removeEventListener("mousedown", handleClickOutside);
+        };
+    }, [showMenu]);
+
+    const handleJumpToRepliedMessage = (e) => {
+        e.stopPropagation();
+        const targetId = message?.repliedMessage?.id || message?.reply_to_id;
+        if (!targetId) return;
+
+        const targetElement = document.getElementById(`message-${targetId}`);
+        if (targetElement) {
+            targetElement.scrollIntoView({
+                behavior: "smooth",
+                block: "center",
+            });
+            targetElement.classList.add("wa-pinned-highlight");
+            setTimeout(() => {
+                targetElement.classList.remove("wa-pinned-highlight");
+            }, 2000);
+        }
+    };
+
+    const renderStatus = () => {
+        if (!ownMessage || isDeleted) return null;
+        const status = message?.status || "SENT";
+        if (status === "READ") {
+            return <span className="message-status read" title="Read">✓✓</span>;
+        }
+        if (status === "DELIVERED") {
+            return <span className="message-status delivered" title="Delivered">✓✓</span>;
+        }
+        return <span className="message-status sent" title="Sent">✓</span>;
+    };
+
+    return (
+        <article
+            className={`message-row ${ownMessage ? "message-row-own" : "message-row-other"}`}
+            onMouseEnter={() => setIsHovered(true)}
+            onMouseLeave={() => setIsHovered(false)}
+        >
+            {showGroupSender && (
+                <div className="message-sender-avatar">
+                    {senderAvatar ? (
+                        <img src={senderAvatar} alt="" width="32" height="32" />
+                    ) : (
+                        <span>{senderName.charAt(0).toUpperCase() || "?"}</span>
+                    )}
+                </div>
+            )}
+
+            <div className="message-content-column">
+                {showGroupSender && (
+                    <div className="message-sender-name">{senderName}</div>
+                )}
+
+                <div
+                    ref={bubbleWrapperRef}
+                    className="message-bubble-wrapper"
+                    onContextMenu={handleContextMenu}
+                >
+                    <div className={isDeleted ? "message-bubble deleted" : "message-bubble"}>
+                        {/* WhatsApp Chevron Dropdown Arrow */}
+                        {!isDeleted && (isHovered || showMenu) && (
+                            <button
+                                type="button"
+                                className="message-chevron-btn"
+                                onClick={handleChevronClick}
+                                aria-label="Message options"
+                            >
+                                ▾
+                            </button>
+                        )}
+
+                        {!isDeleted && (message?.repliedMessage || message?.reply_to_id) && (
+                            <div
+                                className="replied-message-box"
+                                onClick={handleJumpToRepliedMessage}
+                                title="Click to view original message"
+                                style={{ cursor: "pointer" }}
+                            >
+                                <span className="replied-sender">
+                                    {message.repliedMessage?.sender?.display_name || message.repliedMessage?.sender_id || "Replied message"}
+                                </span>
+                                <p className="replied-content">
+                                    {getMessageLabel(message.repliedMessage)}
+                                </p>
+                            </div>
+                        )}
+
+                        {isDeleted ? (
+                            <p className="message-content deleted-text">
+                                This message was deleted
+                            </p>
+                        ) : (
+                            <MessageContent message={message} chat={chat} recipient={recipient} liveLocationUpdates={liveLocationUpdates} onStopLiveLocation={onStopLiveLocation} />
+                        )}
+
+                        <div className="message-meta-row">
+                            {isStarred && <span className="meta-icon star-icon" title="Starred">⭐</span>}
+                            {isPinned && <span className="meta-icon pin-icon" title="Pinned">📌</span>}
+                            {message?.created_at && (
+                                <time className="message-time">
+                                    {new Date(message.created_at).toLocaleTimeString([], {
+                                        hour: "2-digit",
+                                        minute: "2-digit",
+                                    })}
+                                </time>
+                            )}
+                            {renderStatus()}
+                        </div>
+
+                        {!isDeleted && reactionSummary.length > 0 && (
+                            <div className="message-reactions-bar">
+                                {reactionSummary.map((item) => (
+                                    <button
+                                        key={item.emoji}
+                                        type="button"
+                                        className={item.userReacted ? "reaction-badge active" : "reaction-badge"}
+                                        onClick={() => handleEmojiClick(item.emoji)}
+                                    >
+                                        <span>{item.emoji}</span>
+                                        <span className="reaction-count">{item.count}</span>
+                                    </button>
+                                ))}
+                            </div>
+                        )}
+                    </div>
+
+                    {/* Authentic WhatsApp Web Popover Dropdown Menu & Reaction Bar */}
+                    {!isDeleted && showMenu && (
+                        <>
+                            <div
+                                className="wa-dropdown-backdrop"
+                                onClick={(e) => {
+                                    e.stopPropagation();
+                                    setShowMenu(false);
+                                }}
+                            />
+                            <div
+                                ref={menuRef}
+                                className={`wa-dropdown-menu pos-${menuPos} ${ownMessage ? "own" : "other"}`}
+                            >
+                                <div className="wa-sheet-handle-bar">
+                                    <div className="wa-sheet-handle" />
+                                </div>
+                            {/* Top Emoji Reaction Bar */}
+                            <div className="wa-reaction-row">
+                                {EMOJI_OPTIONS.map((emoji) => (
+                                    <button
+                                        key={emoji}
+                                        type="button"
+                                        className="wa-emoji-btn"
+                                        onClick={() => handleEmojiClick(emoji)}
+                                    >
+                                        {emoji}
+                                    </button>
+                                ))}
+                                <button
+                                    type="button"
+                                    className="wa-emoji-btn wa-plus-btn"
+                                    onClick={(e) => {
+                                        e.stopPropagation();
+                                        setShowMoreEmojiPicker(true);
+                                        setShowMenu(false);
+                                    }}
+                                    title="More reactions"
+                                >
+                                    +
+                                </button>
+                            </div>
+
+                            <div className="wa-menu-divider" />
+
+                            {/* Action Items List */}
+                            <div className="wa-menu-items">
+                                {isCallMessage ? (
+                                    <>
+                                        <button
+                                            type="button"
+                                            className="wa-action-item"
+                                            onClick={() => {
+                                                onReply?.(message);
+                                                setShowMenu(false);
+                                            }}
+                                        >
+                                            <Icons.Reply />
+                                            <span>Reply</span>
+                                        </button>
+
+                                        <button
+                                            type="button"
+                                            className="wa-action-item"
+                                            onClick={(e) => {
+                                                e.stopPropagation();
+                                                setShowMoreEmojiPicker(true);
+                                                setShowMenu(false);
+                                            }}
+                                        >
+                                            <Icons.React />
+                                            <span>React</span>
+                                        </button>
+
+                                        {isPinned ? (
+                                            canModifyThisPin ? (
+                                                <button
+                                                    type="button"
+                                                    className="wa-action-item"
+                                                    onClick={handleTogglePin}
+                                                >
+                                                    <Icons.Pin />
+                                                    <span>Unpin</span>
+                                                </button>
+                                            ) : (
+                                                <button
+                                                    type="button"
+                                                    className="wa-action-item"
+                                                    disabled
+                                                    title="Only group admins can pin/unpin messages"
+                                                >
+                                                    <Icons.Pin />
+                                                    <span>Pinned (Admin only)</span>
+                                                </button>
+                                            )
+                                        ) : (
+                                            canModifyThisPin ? (
+                                                <button
+                                                    type="button"
+                                                    className="wa-action-item"
+                                                    onClick={() => {
+                                                        setShowMenu(false);
+                                                        setShowPinModal(true);
+                                                    }}
+                                                >
+                                                    <Icons.Pin />
+                                                    <span>Pin</span>
+                                                </button>
+                                            ) : (
+                                                <button
+                                                    type="button"
+                                                    className="wa-action-item"
+                                                    disabled
+                                                    title="Only group admins can pin/unpin messages"
+                                                >
+                                                    <Icons.Pin />
+                                                    <span>Pin (Admin only)</span>
+                                                </button>
+                                            )
+                                        )}
+
+                                        <button
+                                            type="button"
+                                            className="wa-action-item"
+                                            onClick={handleToggleStar}
+                                        >
+                                            <Icons.Star />
+                                            <span>{isStarred ? "Unstar" : "Star"}</span>
+                                        </button>
+
+                                        <button
+                                            type="button"
+                                            className="wa-action-item danger"
+                                            onClick={() => {
+                                                setShowMenu(false);
+                                                setShowDeleteModal(true);
+                                            }}
+                                        >
+                                            <Icons.Delete />
+                                            <span>Delete</span>
+                                        </button>
+                                    </>
+                                ) : (
+                                    <>
+                                        <button
+                                            type="button"
+                                            className="wa-action-item"
+                                            onClick={() => {
+                                                setShowMessageInfo(true);
+                                                setShowMenu(false);
+                                            }}
+                                        >
+                                            <Icons.Info />
+                                            <span>Message info</span>
+                                        </button>
+
+                                        <button
+                                            type="button"
+                                            className="wa-action-item"
+                                            onClick={() => {
+                                                onReply?.(message);
+                                                setShowMenu(false);
+                                            }}
+                                        >
+                                            <Icons.Reply />
+                                            <span>Reply</span>
+                                        </button>
+
+                                        <button
+                                            type="button"
+                                            className="wa-action-item"
+                                            onClick={(e) => {
+                                                e.stopPropagation();
+                                                setShowMoreEmojiPicker(true);
+                                                setShowMenu(false);
+                                            }}
+                                        >
+                                            <Icons.React />
+                                            <span>React</span>
+                                        </button>
+
+                                        {(message?.content || message?.text) && (
+                                            <button
+                                                type="button"
+                                                className="wa-action-item"
+                                                onClick={handleCopyText}
+                                            >
+                                                <Icons.Copy />
+                                                <span>Copy</span>
+                                            </button>
+                                        )}
+
+                                        {hasAttachment && (
+                                            <a
+                                                href={attachmentUrl}
+                                                download
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                className="wa-action-item"
+                                                onClick={() => setShowMenu(false)}
+                                            >
+                                                <Icons.Download />
+                                                <span>Download</span>
+                                            </a>
+                                        )}
+
+                                        <button
+                                            type="button"
+                                            className="wa-action-item"
+                                            onClick={handleForwardMessage}
+                                        >
+                                            <Icons.Forward />
+                                            <span>Forward</span>
+                                        </button>
+
+                                        {isPinned ? (
+                                            canModifyThisPin ? (
+                                                <>
+                                                    <button
+                                                        type="button"
+                                                        className="wa-action-item"
+                                                        onClick={handleTogglePin}
+                                                    >
+                                                        <Icons.Pin />
+                                                        <span>Unpin</span>
+                                                    </button>
+                                                    <button
+                                                        type="button"
+                                                        className="wa-action-item"
+                                                        onClick={() => {
+                                                            setShowMenu(false);
+                                                            setShowPinModal(true);
+                                                        }}
+                                                    >
+                                                        <Icons.Pin />
+                                                        <span>Change Pin duration</span>
+                                                    </button>
+                                                </>
+                                            ) : (
+                                                <button
+                                                    type="button"
+                                                    className="wa-action-item"
+                                                    disabled
+                                                    title="Only group admins can pin/unpin messages"
+                                                >
+                                                    <Icons.Pin />
+                                                    <span>Pinned (Admin only)</span>
+                                                </button>
+                                            )
+                                        ) : (
+                                            canModifyThisPin ? (
+                                                <button
+                                                    type="button"
+                                                    className="wa-action-item"
+                                                    onClick={() => {
+                                                        setShowMenu(false);
+                                                        setShowPinModal(true);
+                                                    }}
+                                                >
+                                                    <Icons.Pin />
+                                                    <span>Pin</span>
+                                                </button>
+                                            ) : (
+                                                <button
+                                                    type="button"
+                                                    className="wa-action-item"
+                                                    disabled
+                                                    title="Only group admins can pin/unpin messages"
+                                                >
+                                                    <Icons.Pin />
+                                                    <span>Pin (Admin only)</span>
+                                                </button>
+                                            )
+                                        )}
+
+                                        <button
+                                            type="button"
+                                            className="wa-action-item"
+                                            onClick={handleToggleStar}
+                                        >
+                                            <Icons.Star />
+                                            <span>{isStarred ? "Unstar" : "Star"}</span>
+                                        </button>
+
+                                        {onReport && !ownMessage && (
+                                            <button
+                                                type="button"
+                                                className="wa-action-item danger"
+                                                onClick={() => {
+                                                    setShowMenu(false);
+                                                    onReport?.(message);
+                                                }}
+                                            >
+                                                <Icons.Report />
+                                                <span>Report</span>
+                                            </button>
+                                        )}
+
+                                        <button
+                                            type="button"
+                                            className="wa-action-item danger"
+                                            onClick={() => {
+                                                setShowMenu(false);
+                                                setShowDeleteModal(true);
+                                            }}
+                                        >
+                                            <Icons.Delete />
+                                            <span>Delete</span>
+                                        </button>
+                                    </>
+                                )}
+                            </div>
+                        </div>
+                    </>
+                )}
+                </div>
+            </div>
+
+            {/* Quick Action Toast */}
+            {toastMessage && (
+                <div className="whatsapp-bubble-toast">
+                    {toastMessage}
+                </div>
+            )}
+
+            {/* WhatsApp Message Info Modal */}
+            {showMessageInfo && (
+                <div className="whatsapp-info-modal-backdrop" onClick={() => setShowMessageInfo(false)}>
+                    <div className="whatsapp-info-modal" onClick={(e) => e.stopPropagation()}>
+                        <div className="whatsapp-info-modal-header">
+                            <h3>Message info</h3>
+                            <button
+                                type="button"
+                                className="whatsapp-info-close"
+                                onClick={() => setShowMessageInfo(false)}
+                            >
+                                ✕
+                            </button>
+                        </div>
+                        <div className="whatsapp-info-modal-body">
+                            <div className="whatsapp-info-preview">
+                                {hasAttachment && (attachmentUrl?.match(/\.(jpg|jpeg|png|gif|webp)/i) || attachmentUrl?.includes("image/upload")) ? (
+                                    <div className="whatsapp-info-media-thumb" style={{ textAlign: "center", marginBottom: 4 }}>
+                                        <img
+                                            src={attachmentUrl}
+                                            alt="Message attachment"
+                                            style={{ maxHeight: 150, maxWidth: "100%", borderRadius: 8, objectFit: "cover", boxShadow: "0 2px 6px rgba(0,0,0,0.1)" }}
+                                        />
+                                    </div>
+                                ) : (
+                                    <p className="whatsapp-info-text">
+                                        {getMessageLabel(message)}
+                                    </p>
+                                )}
+                            </div>
+                            <div className="whatsapp-info-timestamps">
+                                <div className="whatsapp-info-row">
+                                    <span className="info-icon read">✓✓</span>
+                                    <div>
+                                        <strong>Read / Delivered</strong>
+                                        <p>
+                                            {message?.created_at
+                                                ? new Date(message.created_at).toLocaleString()
+                                                : "Just now"}
+                                        </p>
+                                    </div>
+                                </div>
+                                <div className="whatsapp-info-row">
+                                    <span className="info-icon sent">✓</span>
+                                    <div>
+                                        <strong>Sent</strong>
+                                        <p>
+                                            {message?.created_at
+                                                ? new Date(message.created_at).toLocaleString()
+                                                : "Just now"}
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {/* WhatsApp Delete Confirmation Dialog Modal */}
+            {showDeleteModal && (
+                <div className="whatsapp-delete-modal-backdrop" onClick={() => setShowDeleteModal(false)}>
+                    <div className="whatsapp-delete-modal" onClick={(e) => e.stopPropagation()}>
+                        <div className="whatsapp-delete-modal-header">
+                            <h3>Delete message?</h3>
+                        </div>
+                        <div className="whatsapp-delete-modal-body">
+                            <p>Select how you want to delete this message:</p>
+                            <div className="whatsapp-delete-actions">
+                                {ownMessage && !isDeleted && (
+                                    <button
+                                        type="button"
+                                        className="whatsapp-delete-btn danger"
+                                        onClick={() => {
+                                            onDelete?.(message.id, "everyone");
+                                            setShowDeleteModal(false);
+                                        }}
+                                    >
+                                        Delete for everyone
+                                    </button>
+                                )}
+                                <button
+                                    type="button"
+                                    className="whatsapp-delete-btn secondary"
+                                    onClick={() => {
+                                        onDelete?.(message.id, "me");
+                                        setShowDeleteModal(false);
+                                    }}
+                                >
+                                    Delete for me
+                                </button>
+                                <button
+                                    type="button"
+                                    className="whatsapp-delete-btn cancel"
+                                    onClick={() => setShowDeleteModal(false)}
+                                >
+                                    Cancel
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {/* WhatsApp Pin Duration Selection Modal */}
+            {showPinModal && (
+                <div className="whatsapp-pin-modal-backdrop" onClick={() => setShowPinModal(false)}>
+                    <div className="whatsapp-pin-modal" onClick={(e) => e.stopPropagation()}>
+                        <div className="whatsapp-pin-modal-header">
+                            <h3>Choose how long your pin lasts</h3>
+                            <p className="whatsapp-pin-modal-sub">You can unpin at any time.</p>
+                        </div>
+
+                        <div className="whatsapp-pin-options">
+                            <label className={`whatsapp-pin-radio-option ${pinDuration === "24h" ? "selected" : ""}`}>
+                                <input
+                                    type="radio"
+                                    name="pinDuration"
+                                    value="24h"
+                                    checked={pinDuration === "24h"}
+                                    onChange={() => setPinDuration("24h")}
+                                />
+                                <span className="whatsapp-radio-custom" />
+                                <span className="whatsapp-pin-label">24 hours</span>
+                            </label>
+
+                            <label className={`whatsapp-pin-radio-option ${pinDuration === "7d" ? "selected" : ""}`}>
+                                <input
+                                    type="radio"
+                                    name="pinDuration"
+                                    value="7d"
+                                    checked={pinDuration === "7d"}
+                                    onChange={() => setPinDuration("7d")}
+                                />
+                                <span className="whatsapp-radio-custom" />
+                                <span className="whatsapp-pin-label">7 days</span>
+                            </label>
+
+                            <label className={`whatsapp-pin-radio-option ${pinDuration === "30d" ? "selected" : ""}`}>
+                                <input
+                                    type="radio"
+                                    name="pinDuration"
+                                    value="30d"
+                                    checked={pinDuration === "30d"}
+                                    onChange={() => setPinDuration("30d")}
+                                />
+                                <span className="whatsapp-radio-custom" />
+                                <span className="whatsapp-pin-label">30 days</span>
+                            </label>
+                        </div>
+
+                        <div className="whatsapp-pin-modal-footer">
+                            <button
+                                type="button"
+                                className="whatsapp-pin-btn-cancel"
+                                onClick={() => setShowPinModal(false)}
+                            >
+                                Cancel
+                            </button>
+                            <button
+                                type="button"
+                                className="whatsapp-pin-btn-submit"
+                                onClick={handleConfirmPin}
+                            >
+                                Pin
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {/* WhatsApp Reaction Emoji Picker Modal */}
+            {showMoreEmojiPicker && (
+                <div
+                    className="whatsapp-reaction-picker-backdrop"
+                    onClick={() => setShowMoreEmojiPicker(false)}
+                >
+                    <div
+                        className="whatsapp-reaction-picker-modal"
+                        onClick={(e) => e.stopPropagation()}
+                    >
+                        <div className="whatsapp-reaction-picker-header">
+                            <div className="whatsapp-reaction-search-box">
+                                <span className="search-icon">🔍</span>
+                                <input
+                                    type="text"
+                                    placeholder="Search emojis..."
+                                    value={emojiSearchTerm}
+                                    onChange={(e) => setEmojiSearchTerm(e.target.value)}
+                                    autoFocus
+                                />
+                                {emojiSearchTerm && (
+                                    <button
+                                        type="button"
+                                        className="search-clear-btn"
+                                        onClick={() => setEmojiSearchTerm("")}
+                                    >
+                                        ✕
+                                    </button>
+                                )}
+                            </div>
+                            <button
+                                type="button"
+                                className="whatsapp-reaction-close-btn"
+                                onClick={() => setShowMoreEmojiPicker(false)}
+                            >
+                                ✕
+                            </button>
+                        </div>
+
+                        {/* Category Tabs */}
+                        <div className="whatsapp-reaction-categories">
+                            {EMOJI_CATEGORIES.map((cat) => (
+                                <button
+                                    key={cat.id}
+                                    type="button"
+                                    className={`reaction-cat-tab ${selectedEmojiCat === cat.id ? "active" : ""}`}
+                                    onClick={() => setSelectedEmojiCat(cat.id)}
+                                >
+                                    {cat.label}
+                                </button>
+                            ))}
+                        </div>
+
+                        {/* Emoji Grid */}
+                        <div className="whatsapp-reaction-grid">
+                            {filteredEmojis.map((item) => (
+                                <button
+                                    key={item.emoji + item.name}
+                                    type="button"
+                                    className="whatsapp-reaction-grid-btn"
+                                    onClick={() => handleEmojiClick(item.emoji)}
+                                    title={item.name}
+                                >
+                                    {item.emoji}
+                                </button>
+                            ))}
+                            {filteredEmojis.length === 0 && (
+                                <div className="whatsapp-reaction-no-results">
+                                    No emojis found for "{emojiSearchTerm}"
+                                </div>
+                            )}
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            <ForwardMessageModal
+                open={showForwardModal}
+                onClose={() => setShowForwardModal(false)}
+                message={message}
+                onSuccess={(msg) => showToast(msg)}
+            />
+        </article>
+    );
+}
+
+export default MessageBubble;

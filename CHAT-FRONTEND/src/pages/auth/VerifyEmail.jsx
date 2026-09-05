@@ -1,0 +1,321 @@
+import { useState, useEffect } from "react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+
+import {
+    useVerifyEmailOtpMutation,
+    useResendEmailOtpMutation,
+} from "../../api/authApi";
+
+
+function VerifyEmail() {
+
+    const location = useLocation();
+    const navigate = useNavigate();
+
+    const initialEmail =
+        location.state?.email ||
+        sessionStorage.getItem("pendingVerificationEmail") ||
+        "";
+
+    const [email, setEmail] = useState(initialEmail);
+    const [otp, setOtp] = useState("");
+
+    const [error, setError] = useState("");
+    const [successMessage, setSuccessMessage] = useState(
+        location.state?.message || ""
+    );
+    const [otpError, setOtpError] = useState("");
+
+    const [timer, setTimer] = useState(60);
+
+    const [verifyEmailOtp, { isLoading: isVerifying }] =
+        useVerifyEmailOtpMutation();
+
+    const [resendEmailOtp, { isLoading: isResending }] =
+        useResendEmailOtpMutation();
+
+
+    // ============================================================
+    // 60-SECOND COOLDOWN TIMER
+    // ============================================================
+
+    useEffect(() => {
+        let interval = null;
+
+        if (timer > 0) {
+            interval = setInterval(() => {
+                setTimer((previous) => previous - 1);
+            }, 1000);
+        } else {
+            clearInterval(interval);
+        }
+
+        return () => clearInterval(interval);
+    }, [timer]);
+
+
+    // ============================================================
+    // OTP INPUT CHANGE
+    // ============================================================
+
+    const handleOtpChange = (event) => {
+        const value = event.target.value.trim();
+
+        // Allow numbers only up to 6 digits
+        if (/^\d{0,6}$/.test(value)) {
+            setOtp(value);
+            setOtpError("");
+            setError("");
+        }
+    };
+
+
+    // ============================================================
+    // VERIFY OTP SUBMIT
+    // ============================================================
+
+    const handleVerify = async (event) => {
+        event.preventDefault();
+
+        setError("");
+        setOtpError("");
+
+        const cleanEmail = email.trim().toLowerCase();
+        const cleanOtp = otp.trim();
+
+        if (!cleanEmail) {
+            setError("Email address is missing. Please enter your email.");
+            return;
+        }
+
+        if (!cleanOtp) {
+            setOtpError("OTP is required.");
+            return;
+        }
+
+        if (cleanOtp.length !== 6) {
+            setOtpError("OTP must be exactly 6 digits.");
+            return;
+        }
+
+        try {
+            const result = await verifyEmailOtp({
+                email: cleanEmail,
+                otp: cleanOtp,
+            }).unwrap();
+
+            console.log("OTP verification successful:", result);
+
+            // Clean up session storage
+            sessionStorage.removeItem("pendingVerificationEmail");
+
+            // Navigate to login with success message
+            navigate("/login", {
+                state: {
+                    message:
+                        result?.message ||
+                        "Email verified successfully. You can now log in.",
+                },
+            });
+        } catch (err) {
+            console.error("OTP verification error:", err);
+
+            const message =
+                err?.data?.error ||
+                err?.data?.message ||
+                "Failed to verify OTP. Please try again.";
+
+            setError(message);
+        }
+    };
+
+
+    // ============================================================
+    // RESEND OTP SUBMIT
+    // ============================================================
+
+    const handleResend = async () => {
+        if (timer > 0 || isResending) return;
+
+        setError("");
+        setSuccessMessage("");
+        setOtpError("");
+
+        const cleanEmail = email.trim().toLowerCase();
+
+        if (!cleanEmail) {
+            setError("Please enter a valid email address to resend OTP.");
+            return;
+        }
+
+        try {
+            const result = await resendEmailOtp({
+                email: cleanEmail,
+            }).unwrap();
+
+            console.log("Resend OTP successful:", result);
+
+            setSuccessMessage(
+                result?.message ||
+                "A new verification OTP has been sent to your email."
+            );
+
+            // Restart 60-second cooldown timer
+            setTimer(60);
+        } catch (err) {
+            console.error("Resend OTP error:", err);
+
+            if (err?.data?.retry_after) {
+                setTimer(err.data.retry_after);
+            }
+
+            const message =
+                err?.data?.error ||
+                err?.data?.message ||
+                "Unable to resend OTP. Please try again.";
+
+            setError(message);
+        }
+    };
+
+
+    // ============================================================
+    // UI
+    // ============================================================
+
+    return (
+        <div className="auth-page">
+
+            <div className="auth-card">
+
+                <h1>
+                    Verify Email
+                </h1>
+
+                <p>
+                    Enter the 6-digit code sent to your email
+                </p>
+
+
+                {/* GLOBAL MESSAGES */}
+
+                {error && (
+                    <div className="auth-error">
+                        {error}
+                    </div>
+                )}
+
+                {successMessage && (
+                    <div className="auth-success" style={{ marginBottom: "16px", padding: "10px", border: "1px solid #28a745", borderRadius: "6px", color: "#155724", background: "#d4edda" }}>
+                        {successMessage}
+                    </div>
+                )}
+
+
+                <form onSubmit={handleVerify} noValidate>
+
+                    {/* EMAIL FIELD */}
+
+                    <div className="form-group">
+                        <label htmlFor="email">
+                            Email Address
+                        </label>
+
+                        <input
+                            id="email"
+                            name="email"
+                            type="email"
+                            placeholder="you@example.com"
+                            value={email}
+                            onChange={(e) => {
+                                setEmail(e.target.value);
+                                setError("");
+                            }}
+                            disabled={isVerifying || isResending}
+                        />
+                    </div>
+
+
+                    {/* OTP FIELD */}
+
+                    <div className="form-group">
+                        <label htmlFor="otp">
+                            6-Digit Verification Code
+                        </label>
+
+                        <input
+                            id="otp"
+                            name="otp"
+                            type="text"
+                            inputMode="numeric"
+                            placeholder="123456"
+                            maxLength={6}
+                            value={otp}
+                            onChange={handleOtpChange}
+                            disabled={isVerifying}
+                            autoComplete="one-time-code"
+                        />
+
+                        {otpError && (
+                            <small className="field-error">
+                                {otpError}
+                            </small>
+                        )}
+                    </div>
+
+
+                    {/* VERIFY BUTTON */}
+
+                    <button
+                        type="submit"
+                        disabled={isVerifying || otp.length !== 6}
+                    >
+                        {isVerifying ? "Verifying..." : "Verify OTP"}
+                    </button>
+
+                </form>
+
+
+                {/* RESEND OTP ACTION */}
+
+                <div style={{ marginTop: "20px", textAlign: "center" }}>
+                    <p style={{ margin: "0 0 8px 0" }}>
+                        Didn't receive the code?
+                    </p>
+
+                    <button
+                        type="button"
+                        onClick={handleResend}
+                        disabled={isResending || timer > 0}
+                        style={{
+                            background: "none",
+                            border: "none",
+                            color: timer > 0 ? "#888" : "#007bff",
+                            cursor: timer > 0 ? "not-allowed" : "pointer",
+                            padding: "0",
+                            textDecoration: timer > 0 ? "none" : "underline"
+                        }}
+                    >
+                        {isResending
+                            ? "Sending new OTP..."
+                            : timer > 0
+                            ? `Resend OTP in ${timer}s`
+                            : "Resend OTP"}
+                    </button>
+                </div>
+
+
+                <div style={{ marginTop: "24px", textAlign: "center" }}>
+                    <Link to="/signup">
+                        Back to Signup
+                    </Link>
+                </div>
+
+            </div>
+
+        </div>
+    );
+}
+
+
+export default VerifyEmail;

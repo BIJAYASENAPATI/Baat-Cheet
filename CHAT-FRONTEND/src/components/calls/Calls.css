@@ -1,0 +1,1791 @@
+/* =========================================================
+   WHATSAPP MOBILE/DESKTOP AUDIO CALL SCREEN STYLES
+   Dark Pattern Background & Control Sheet Layout
+========================================================= */
+
+.whatsapp-call-screen {
+    position: fixed;
+    inset: 0;
+    z-index: 1300;
+    background-color: #0b141a;
+    background-image:
+        radial-gradient(circle at 50% 30%, rgba(18, 30, 38, 0.9) 0%, #0b141a 100%),
+        radial-gradient(circle, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+    background-size: 100% 100%, 20px 20px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    align-items: center;
+    color: #e9edef;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    animation: whatsappCallFade 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    box-sizing: border-box;
+}
+
+@keyframes whatsappCallFade {
+    from {
+        opacity: 0;
+        transform: scale(0.97);
+    }
+    to {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+
+/* Header */
+.whatsapp-call-header {
+    width: 100%;
+    max-width: 600px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 24px 20px;
+    box-sizing: border-box;
+    z-index: 10;
+}
+
+.whatsapp-icon-btn {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.08);
+    border: none;
+    color: #e9edef;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background 0.2s ease, transform 0.15s ease;
+}
+
+.whatsapp-icon-btn:hover {
+    background: rgba(255, 255, 255, 0.16);
+    transform: scale(1.05);
+}
+
+.whatsapp-header-center {
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+}
+
+.whatsapp-peer-name,
+.call-user-name {
+    margin: 0;
+    font-size: 1.25rem;
+    font-weight: 600;
+    color: #ffffff;
+    letter-spacing: -0.2px;
+    line-height: 1.2;
+}
+
+.whatsapp-peer-number,
+.call-user-number {
+    margin: 0;
+    font-size: 0.84rem;
+    color: rgba(233, 237, 239, 0.65);
+    font-weight: 400;
+    letter-spacing: 0.2px;
+    line-height: 1.2;
+}
+
+.whatsapp-call-subtitle,
+.call-status-text {
+    margin: 2px 0 0 0;
+    font-size: 0.85rem;
+    color: #00a884;
+    font-weight: 500;
+    transition: color 0.2s ease;
+    line-height: 1.2;
+}
+
+.whatsapp-call-subtitle.status-failed {
+    color: #ef4444;
+    font-weight: 600;
+}
+
+/* Center Avatar Area */
+.whatsapp-call-body {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    padding: 20px;
+    box-sizing: border-box;
+}
+
+.whatsapp-main-avatar {
+    width: 160px;
+    height: 160px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #00a884 0%, #059669 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 4.2rem;
+    font-weight: 700;
+    color: #ffffff;
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6);
+    border: 4px solid rgba(255, 255, 255, 0.12);
+    overflow: hidden;
+    position: relative;
+}
+
+.whatsapp-main-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+/* Bottom Controls Sheet */
+.whatsapp-controls-sheet {
+    width: 100%;
+    max-width: 480px;
+    background: #111c21;
+    border-radius: 28px 28px 0 0;
+    padding: 28px 24px 36px 24px;
+    box-sizing: border-box;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.5);
+}
+
+.whatsapp-controls-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    align-items: center;
+    justify-items: center;
+}
+
+.whatsapp-control-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.82rem;
+    color: #8696a0;
+    font-weight: 500;
+}
+
+.whatsapp-grid-btn {
+    width: 58px;
+    height: 58px;
+    border-radius: 50%;
+    background: #1f2c34;
+    border: none;
+    color: #e9edef;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: transform 0.15s ease, background 0.2s ease;
+}
+
+.whatsapp-grid-btn:hover {
+    background: #2a3942;
+    transform: scale(1.06);
+}
+
+.whatsapp-grid-btn.active-red {
+    background: #ea0038;
+    color: #ffffff;
+}
+
+.whatsapp-grid-btn.active-speaker {
+    background: #00a884;
+    color: #ffffff;
+    box-shadow: 0 4px 16px rgba(0, 168, 132, 0.4);
+}
+
+.whatsapp-grid-btn.end-call-btn {
+    background: #ea0038;
+    color: #ffffff;
+    box-shadow: 0 4px 16px rgba(234, 0, 56, 0.45);
+}
+
+.whatsapp-grid-btn.end-call-btn:hover {
+    background: #d00030;
+    transform: scale(1.08);
+}
+
+/* =========================================================
+   TOP FLOATING MINIMIZED ACTIVE CALL BANNER
+========================================================= */
+
+.whatsapp-minimized-banner {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 1400;
+    background: #00a884;
+    color: #ffffff;
+    padding: 10px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    cursor: pointer;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.35);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    animation: bannerSlideDown 0.2s ease-out;
+}
+
+@keyframes bannerSlideDown {
+    from {
+        transform: translateY(-100%);
+    }
+    to {
+        transform: translateY(0);
+    }
+}
+
+.minimized-info {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.minimized-live-pulse {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: #ffffff;
+    box-shadow: 0 0 10px #ffffff;
+    animation: minPulse 1.2s infinite ease-in-out;
+}
+
+@keyframes minPulse {
+    0%, 100% { transform: scale(1); opacity: 1; }
+    50% { transform: scale(1.4); opacity: 0.6; }
+}
+
+.minimized-text {
+    font-size: 0.9rem;
+    font-weight: 600;
+    letter-spacing: 0.2px;
+}
+
+.minimized-end-btn {
+    background: #ea0038;
+    color: #ffffff;
+    border: none;
+    padding: 6px 16px;
+    border-radius: 16px;
+    font-weight: 700;
+    font-size: 0.82rem;
+    cursor: pointer;
+    transition: background 0.2s ease;
+}
+
+.minimized-end-btn:hover {
+    background: #c2002f;
+}
+
+/* =========================================================
+   INCOMING CALL MODAL OVERLAY STYLES
+========================================================= */
+
+.call-overlay,
+.global-call-overlay-container {
+    position: fixed;
+    inset: 0;
+    background: rgba(11, 15, 25, 0.85);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    z-index: 1300;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+}
+
+.incoming-call-modal {
+    background: #111827;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    box-shadow: 0 25px 60px -15px rgba(0, 0, 0, 0.7);
+    border-radius: 24px;
+    padding: 32px 28px;
+    width: 100%;
+    max-width: 360px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 16px;
+    color: #ffffff;
+    box-sizing: border-box;
+}
+
+.call-type-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(255, 255, 255, 0.1);
+    padding: 6px 14px;
+    border-radius: 20px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: #e2e8f0;
+}
+
+.call-avatar {
+    width: 90px;
+    height: 90px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+    color: #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 2.4rem;
+    font-weight: 700;
+    box-shadow: 0 8px 24px rgba(16, 185, 129, 0.35);
+    overflow: hidden;
+}
+
+.call-user-name {
+    margin: 2px 0 0 0;
+    font-size: 1.45rem;
+    font-weight: 700;
+    color: #ffffff;
+}
+
+.call-status-text {
+    margin: -4px 0 4px 0;
+    font-size: 0.95rem;
+    color: #94a3b8;
+    font-weight: 500;
+}
+
+.incoming-call-actions {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    width: 100%;
+}
+
+.call-btn-success {
+    flex: 1;
+    min-height: 48px;
+    background: #10b981;
+    color: #ffffff;
+    border: none;
+    border-radius: 24px;
+    font-size: 0.95rem;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+}
+
+.call-btn-danger {
+    flex: 1;
+    min-height: 48px;
+    background: #ef4444;
+    color: #ffffff;
+    border: none;
+    border-radius: 24px;
+    font-size: 0.95rem;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+}
+
+.call-error {
+    background: rgba(239, 68, 68, 0.15);
+    color: #fca5a5;
+    border: 1px solid rgba(239, 68, 68, 0.3);
+    padding: 8px 14px;
+    border-radius: 12px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    width: 100%;
+}
+
+/* Responsive adjustments */
+@media (max-width: 480px) {
+    .whatsapp-main-avatar {
+        width: 130px;
+        height: 130px;
+        font-size: 3.5rem;
+    }
+
+    .whatsapp-controls-sheet {
+        padding: 20px 16px 28px 16px;
+        border-radius: 24px 24px 0 0;
+    }
+
+    .whatsapp-grid-btn {
+        width: 52px;
+        height: 52px;
+    }
+}
+
+/* =========================================================
+   ACTIVE VIDEO CALL SCREEN STYLES (WHATSAPP STYLE)
+========================================================= */
+
+.call-overlay.video-call-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 1300;
+    background-color: #0b141a;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.active-video-call-panel {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    background: #0b141a;
+    overflow: hidden;
+}
+
+/* Active Group Call Panel Styles */
+.active-group-call-panel {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    background: #0b141a;
+    color: #e9edef;
+    overflow: hidden;
+}
+
+.group-call-header {
+    width: 100%;
+    padding: 12px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    z-index: 10;
+    box-sizing: border-box;
+    flex-shrink: 0;
+}
+
+.group-info-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    background: rgba(255, 255, 255, 0.08);
+    padding: 8px 18px;
+    border-radius: 24px;
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: #ffffff;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.chip-minimize-btn {
+    background: rgba(255, 255, 255, 0.14);
+    border: none;
+    color: #ffffff;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    margin-right: -4px;
+    transition: all 0.2s ease;
+}
+
+.chip-minimize-btn:hover {
+    background: rgba(0, 168, 132, 0.4);
+    color: #ffffff;
+    transform: scale(1.12);
+}
+
+.participant-count-badge {
+    background: #00a884;
+    color: #ffffff;
+    font-size: 0.78rem;
+    font-weight: 700;
+    padding: 2px 10px;
+    border-radius: 12px;
+}
+
+.joining-status {
+    font-size: 0.88rem;
+    color: #00a884;
+    font-weight: 600;
+}
+
+.group-call-grid {
+    flex: 1;
+    width: 100%;
+    height: 100%;
+    max-width: 1280px;
+    margin: 0 auto;
+    display: grid;
+    gap: 14px;
+    padding: 12px 16px;
+    box-sizing: border-box;
+    overflow: hidden;
+    align-items: center;
+    justify-content: center;
+}
+
+.group-call-grid.remote-count-1 {
+    grid-template-columns: 1fr;
+    grid-template-rows: 1fr;
+}
+
+.group-call-grid.remote-count-2 {
+    grid-template-columns: repeat(2, 1fr);
+    grid-template-rows: 1fr;
+}
+
+.group-call-grid.remote-count-3,
+.group-call-grid.remote-count-4 {
+    grid-template-columns: repeat(2, 1fr);
+    grid-template-rows: repeat(2, 1fr);
+}
+
+@media (max-width: 768px) {
+    .group-call-grid.remote-count-2 {
+        grid-template-columns: 1fr;
+        grid-template-rows: repeat(2, 1fr);
+    }
+}
+
+.group-call-viewport-content {
+    position: relative;
+    flex: 1;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+}
+
+.floating-group-local-pip {
+    position: absolute;
+    top: 65px;
+    right: 16px;
+    width: 120px;
+    height: 160px;
+    border-radius: 16px;
+    background: #111b21;
+    border: 2px solid rgba(255, 255, 255, 0.25);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.65);
+    overflow: hidden;
+    z-index: 100;
+    cursor: grab;
+    user-select: none;
+    touch-action: none;
+    transition: left 0.3s cubic-bezier(0.2, 0.8, 0.2, 1), top 0.3s cubic-bezier(0.2, 0.8, 0.2, 1), transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.floating-group-local-pip:hover {
+    border-color: #00a884;
+    box-shadow: 0 12px 36px rgba(0, 168, 132, 0.35);
+}
+
+.floating-group-local-pip.dragging {
+    cursor: grabbing;
+    transform: scale(1.05);
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.85);
+    transition: none !important;
+}
+
+.floating-group-local-pip,
+.floating-group-local-pip * {
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-user-drag: none;
+}
+
+.floating-group-local-pip video,
+.floating-group-local-pip img {
+    pointer-events: none;
+}
+
+.floating-group-local-pip .group-tile {
+    width: 100% !important;
+    height: 100% !important;
+    max-width: 100% !important;
+    max-height: 100% !important;
+    min-height: 0 !important;
+    border-radius: 0 !important;
+    border: none !important;
+    box-shadow: none !important;
+}
+
+.group-tile.main-full-tile {
+    width: 100% !important;
+    height: 100% !important;
+    max-width: 100% !important;
+    max-height: 100% !important;
+}
+
+.floating-group-local-pip .local-video-container {
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+}
+
+.floating-group-local-pip .local-video-element {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.pip-user-label {
+    position: absolute;
+    bottom: 6px;
+    left: 6px;
+    background: rgba(0, 0, 0, 0.65);
+    backdrop-filter: blur(4px);
+    color: #ffffff;
+    font-size: 0.72rem;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.pip-tile-content {
+    width: 100%;
+    height: 100%;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #182229;
+}
+
+.pip-video-off-placeholder {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #182229;
+}
+
+.pip-video-off-placeholder .call-avatar {
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    background: #00a884;
+    color: #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.3rem;
+    font-weight: 700;
+    overflow: hidden;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+}
+
+.pip-video-off-placeholder .call-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 50%;
+}
+
+@media (max-width: 600px) {
+    .floating-group-local-pip {
+        width: 95px;
+        height: 130px;
+        border-radius: 12px;
+        top: 60px;
+        right: 12px;
+    }
+}
+
+.group-tile {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    min-height: 180px;
+    border-radius: 18px;
+    background: #111b21;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+    transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.single-user-grid {
+    flex: 1;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 12px 16px;
+    box-sizing: border-box;
+}
+
+.single-user-grid .group-tile,
+.group-tile.main-full-tile {
+    width: 100% !important;
+    height: 100% !important;
+    max-width: 100% !important;
+    max-height: 100% !important;
+    min-height: 0 !important;
+}
+
+.group-tile.audio-tile {
+    background: linear-gradient(145deg, #182229 0%, #111b21 100%);
+    border: 1px solid rgba(0, 168, 132, 0.3);
+}
+
+.group-tile.video-tile {
+    width: 100%;
+    height: 100%;
+}
+
+.group-tile.video-tile .local-video-container,
+.group-tile.video-tile .remote-video-container {
+    width: 100%;
+    height: 100%;
+    position: absolute;
+    top: 0;
+    left: 0;
+}
+
+.group-tile.video-tile .local-video-element,
+.group-tile.video-tile .remote-video-element {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.group-tile .remote-video-off-placeholder {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    padding: 16px;
+    box-sizing: border-box;
+}
+
+.group-tile .remote-group-video {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.group-tile .call-avatar.large {
+    width: 80px;
+    height: 80px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #00a884 0%, #059669 100%);
+    color: #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 2.2rem;
+    font-weight: 700;
+    box-shadow: 0 8px 24px rgba(0, 168, 132, 0.4);
+    border: 3px solid rgba(255, 255, 255, 0.15);
+    overflow: hidden;
+}
+
+.group-tile .call-avatar.large img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.participant-card-details {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 3px;
+    width: 100%;
+}
+
+.participant-card-name {
+    font-size: 1.05rem;
+    font-weight: 600;
+    color: #ffffff;
+    letter-spacing: -0.2px;
+    word-break: break-word;
+}
+
+.participant-card-phone {
+    font-size: 0.8rem;
+    color: #8696a0;
+    font-weight: 400;
+}
+
+.tile-user-label {
+    position: absolute;
+    bottom: 12px;
+    left: 12px;
+    background: rgba(11, 20, 26, 0.85);
+    backdrop-filter: blur(8px);
+    color: #ffffff;
+    padding: 4px 12px;
+    border-radius: 14px;
+    font-size: 0.83rem;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    z-index: 5;
+}
+
+.peer-status-chip {
+    font-size: 0.78rem;
+    color: #8696a0;
+    background: rgba(255, 255, 255, 0.1);
+    padding: 4px 10px;
+    border-radius: 12px;
+    font-weight: 500;
+}
+
+.video-viewport {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    flex: 1;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #0b141a;
+}
+
+/* Remote Video (Full Screen) */
+.remote-video-container {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #0b141a;
+    z-index: 1;
+}
+
+.remote-video-element {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    background: #0b141a;
+}
+
+.remote-video-element.screen-share-video {
+    object-fit: contain;
+    background: #000000;
+}
+
+.remote-video-off-placeholder {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    color: #e9edef;
+}
+
+.remote-video-off-placeholder .camera-off-label {
+    font-size: 1.1rem;
+    color: #8696a0;
+    font-weight: 500;
+    margin: 0;
+}
+
+/* Main Full-Screen Video Feed */
+.main-video-feed {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 1;
+}
+
+.main-video-feed .remote-video-container,
+.main-video-feed .local-video-container {
+    position: absolute !important;
+    top: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    border-radius: 0 !important;
+    border: none !important;
+    box-shadow: none !important;
+    margin: 0 !important;
+}
+
+.main-video-feed .local-video-element {
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: cover !important;
+    transform: scaleX(-1) !important;
+}
+
+/* Floating Draggable Corner PiP Video Box in Full Screen */
+.pip-video-container {
+    position: absolute;
+    top: 65px;
+    right: 16px;
+    width: 120px;
+    height: 175px;
+    border-radius: 12px;
+    overflow: hidden;
+    z-index: 20;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    background: #0b141a;
+    cursor: grab;
+    user-select: none;
+    touch-action: none;
+    transition: left 0.3s cubic-bezier(0.2, 0.9, 0.3, 1), top 0.3s cubic-bezier(0.2, 0.9, 0.3, 1), border-color 0.2s ease, transform 0.15s ease, box-shadow 0.2s ease;
+}
+
+.pip-video-container:hover {
+    border-color: rgba(255, 255, 255, 0.4);
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.75);
+}
+
+.pip-video-container.dragging {
+    cursor: grabbing;
+    opacity: 0.92;
+    transform: scale(1.02);
+    transition: none !important;
+}
+
+.pip-video-container .remote-video-container,
+.pip-video-container .local-video-container {
+    position: absolute !important;
+    top: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    border-radius: 0 !important;
+    border: none !important;
+    box-shadow: none !important;
+    margin: 0 !important;
+}
+
+.pip-video-container .local-video-element {
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: cover !important;
+    transform: scaleX(-1) !important;
+}
+
+.local-video-element {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transform: scaleX(-1); /* Mirrored for natural selfie view */
+    background: #1f2c34;
+}
+
+.local-video-element.hidden-video {
+    display: none;
+}
+
+.video-off-placeholder {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #1f2c34;
+    color: #8696a0;
+    font-size: 0.9rem;
+    font-weight: 600;
+}
+
+/* Video Header Floating Info (Top Gradient Bar) */
+.video-header-info {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    padding: 24px 28px;
+    background: linear-gradient(to bottom, rgba(11, 20, 26, 0.85) 0%, rgba(11, 20, 26, 0) 100%);
+    z-index: 15;
+    pointer-events: none;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    align-items: flex-start;
+}
+
+.peer-info-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    background: rgba(17, 28, 33, 0.75);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    padding: 8px 18px;
+    border-radius: 24px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    pointer-events: auto;
+}
+
+.peer-info-chip .peer-name {
+    font-size: 1.05rem;
+    font-weight: 600;
+    color: #e9edef;
+}
+
+.peer-info-chip .call-duration-badge {
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: #00a884;
+    font-family: monospace;
+}
+
+.screen-share-indicator,
+.local-screen-share-indicator {
+    background: rgba(0, 168, 132, 0.85);
+    color: #ffffff;
+    padding: 6px 14px;
+    border-radius: 16px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    backdrop-filter: blur(8px);
+    pointer-events: auto;
+}
+
+/* Bottom Controls Sheet Over Video (WhatsApp Style) */
+.active-video-controls {
+    position: absolute;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 25;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: rgba(11, 20, 26, 0.78);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    padding: 8px 18px;
+    border-radius: 36px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+}
+
+.active-group-call-panel .active-video-controls {
+    position: relative;
+    bottom: auto;
+    left: auto;
+    transform: none;
+    margin: 8px auto 16px auto;
+    flex-shrink: 0;
+    z-index: 25;
+}
+
+.call-control-btn {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.12);
+    border: none;
+    color: #e9edef;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.call-control-btn:hover {
+    background: rgba(255, 255, 255, 0.25);
+    transform: scale(1.08);
+}
+
+.call-control-btn.muted {
+    background: #ea0038;
+    color: #ffffff;
+}
+
+.call-control-btn.sharing {
+    background: #00a884;
+    color: #ffffff;
+}
+
+.call-control-btn.speaker-active {
+    background: #00a884;
+    color: #ffffff;
+    box-shadow: 0 4px 16px rgba(0, 168, 132, 0.4);
+}
+
+.call-end-btn {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: #ea0038;
+    border: none;
+    color: #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: 0 4px 16px rgba(234, 0, 56, 0.45);
+    transition: all 0.2s ease;
+}
+
+.call-end-btn:hover {
+    background: #c90030;
+    transform: scale(1.08);
+    box-shadow: 0 6px 20px rgba(234, 0, 56, 0.6);
+}
+
+.call-end-btn:hover {
+    background: #d00030;
+    transform: scale(1.1);
+}
+
+/* Mobile Responsiveness */
+@media (max-width: 600px) {
+    .local-video-container {
+        width: 100px;
+        height: 145px;
+        top: 16px;
+        right: 16px;
+        border-radius: 12px;
+    }
+
+    .video-header-info {
+        padding: 16px 18px;
+    }
+
+    .active-video-controls {
+        bottom: 20px;
+        padding: 10px 18px;
+        gap: 12px;
+        border-radius: 32px;
+    }
+
+    .call-control-btn {
+        width: 46px;
+        height: 46px;
+        font-size: 1.15rem;
+    }
+
+    .call-end-btn {
+        width: 50px;
+        height: 50px;
+        font-size: 1.25rem;
+    }
+}
+
+/* WhatsApp Style Minimized Top Green Banner Bar */
+.whatsapp-minimized-banner {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 44px;
+    background: #00a884;
+    color: #ffffff;
+    z-index: 10000;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 20px;
+    cursor: pointer;
+    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.25);
+    font-weight: 500;
+    font-size: 0.92rem;
+    user-select: none;
+    animation: slideDownBanner 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.whatsapp-minimized-banner .minimized-info {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.whatsapp-minimized-banner .minimized-live-pulse {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: #25d366;
+    box-shadow: 0 0 8px #25d366;
+    animation: livePulse 1.5s infinite;
+}
+
+.whatsapp-minimized-banner .minimized-text {
+    font-weight: 500;
+    color: #ffffff;
+    letter-spacing: 0.2px;
+}
+
+.whatsapp-minimized-banner .minimized-end-btn {
+    background: #ea0038;
+    color: #ffffff;
+    border: none;
+    padding: 5px 16px;
+    border-radius: 20px;
+    font-weight: 600;
+    font-size: 0.82rem;
+    cursor: pointer;
+    transition: background 0.2s ease, transform 0.15s ease;
+}
+
+.whatsapp-minimized-banner .minimized-end-btn:hover {
+    background: #c90030;
+    transform: scale(1.05);
+}
+
+@keyframes slideDownBanner {
+    from {
+        transform: translateY(-100%);
+    }
+    to {
+        transform: translateY(0);
+    }
+}
+
+@keyframes livePulse {
+    0% {
+        transform: scale(0.95);
+        box-shadow: 0 0 0 0 rgba(37, 211, 102, 0.7);
+    }
+    70% {
+        transform: scale(1);
+        box-shadow: 0 0 0 6px rgba(37, 211, 102, 0);
+    }
+    100% {
+        transform: scale(0.95);
+        box-shadow: 0 0 0 0 rgba(37, 211, 102, 0);
+    }
+}
+
+/* ============================================================ */
+/* FLOATING DRAGGABLE PICTURE-IN-PICTURE CALL WIDGET (WHATSAPP STYLE) */
+.whatsapp-floating-call-widget {
+    position: fixed;
+    z-index: 99999;
+    user-select: none;
+    cursor: grab;
+    touch-action: none;
+    transition: box-shadow 0.2s ease, transform 0.15s ease;
+}
+
+.whatsapp-floating-call-widget.dragging {
+    cursor: grabbing;
+    opacity: 0.92;
+    transform: scale(1.02);
+}
+
+/* Video Floating Widget */
+.whatsapp-floating-call-widget.video-widget {
+    width: 220px;
+    height: 140px;
+    border-radius: 14px;
+    overflow: hidden;
+    background: #0b141a;
+    border: 2px solid rgba(0, 168, 132, 0.6);
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(255, 255, 255, 0.1);
+}
+
+.floating-video-container {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    background: #0b141a;
+}
+
+/* Remote video overrides in mini widget */
+.floating-video-container .remote-video-container {
+    position: absolute !important;
+    top: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+}
+
+.floating-video-container .remote-video-element {
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: cover !important;
+}
+
+/* Local video PiP box overrides in mini widget */
+.floating-local-preview {
+    position: absolute;
+    bottom: 8px;
+    right: 8px;
+    width: 54px;
+    height: 76px;
+    border-radius: 8px;
+    overflow: hidden;
+    border: 1.5px solid rgba(255, 255, 255, 0.8);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.7);
+    z-index: 5;
+    background: #1f2c34;
+}
+
+.floating-local-preview .local-video-container {
+    position: absolute !important;
+    top: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    margin: 0 !important;
+}
+
+.floating-local-preview .local-video-element {
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: cover !important;
+    transform: scaleX(-1) !important;
+}
+
+.floating-widget-header {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    padding: 6px 10px;
+    background: linear-gradient(to bottom, rgba(0, 0, 0, 0.85), transparent);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    z-index: 6;
+}
+
+.widget-peer-info {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+}
+
+.widget-peer-name {
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: #ffffff;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 130px;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
+}
+
+.widget-timer {
+    font-size: 0.7rem;
+    color: #25d366;
+    font-weight: 600;
+    font-family: monospace;
+}
+
+.widget-action-btn {
+    background: rgba(17, 27, 33, 0.75);
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    color: #ffffff;
+    border-radius: 50%;
+    width: 28px;
+    height: 28px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    backdrop-filter: blur(4px);
+    transition: all 0.2s ease;
+}
+
+.widget-action-btn:hover {
+    background: rgba(0, 168, 132, 0.9);
+    border-color: #00a884;
+    transform: scale(1.1);
+}
+
+.floating-widget-controls {
+    position: absolute;
+    bottom: 8px;
+    left: 8px;
+    display: flex;
+    gap: 6px;
+    z-index: 6;
+}
+
+.widget-control-icon {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    background: rgba(17, 27, 33, 0.85);
+    backdrop-filter: blur(6px);
+    color: #ffffff;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s ease;
+}
+
+.widget-control-icon.off {
+    background: #ea0038;
+    border-color: #ea0038;
+}
+
+.widget-control-icon.end-btn {
+    background: #ea0038;
+    border-color: #ea0038;
+}
+
+.widget-control-icon:hover {
+    transform: scale(1.12);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+}
+
+/* Audio Floating Widget */
+.whatsapp-floating-call-widget.audio-widget {
+    background: #111b21;
+    border: 1.5px solid rgba(0, 168, 132, 0.7);
+    border-radius: 30px;
+    padding: 6px 12px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-width: 200px;
+    z-index: 10000;
+}
+
+.whatsapp-floating-call-widget.group-floating-widget {
+    min-width: auto;
+    max-width: calc(100vw - 20px);
+    box-sizing: border-box;
+    background: #111b21;
+    border: 1px solid rgba(0, 168, 132, 0.45);
+    border-radius: 32px;
+    padding: 6px 12px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.65);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    z-index: 10000;
+}
+
+.whatsapp-floating-call-widget.group-floating-widget .floating-audio-container {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    width: 100%;
+}
+
+.whatsapp-floating-call-widget.group-floating-widget .audio-widget-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+
+.whatsapp-floating-call-widget.group-floating-widget .audio-peer-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    min-width: 0;
+}
+
+.whatsapp-floating-call-widget.group-floating-widget .audio-peer-name {
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: #e9edef;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 130px;
+}
+
+.whatsapp-floating-call-widget.group-floating-widget .audio-timer {
+    font-size: 0.72rem;
+    color: #00a884;
+    font-weight: 700;
+    font-family: monospace;
+}
+
+.whatsapp-floating-call-widget.group-floating-widget .audio-widget-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+}
+
+.whatsapp-floating-call-widget.group-floating-widget .widget-control-icon,
+.whatsapp-floating-call-widget.group-floating-widget .widget-action-btn {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    color: #e9edef;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    flex-shrink: 0;
+}
+
+.whatsapp-floating-call-widget.group-floating-widget .widget-control-icon:hover,
+.whatsapp-floating-call-widget.group-floating-widget .widget-action-btn:hover {
+    background: rgba(255, 255, 255, 0.2);
+    transform: scale(1.08);
+}
+
+.whatsapp-floating-call-widget.group-floating-widget .widget-control-icon.off {
+    background: rgba(234, 0, 56, 0.2);
+    border-color: #ea0038;
+    color: #ea0038;
+}
+
+.whatsapp-floating-call-widget.group-floating-widget .widget-control-icon.speaker-active {
+    background: rgba(0, 168, 132, 0.25);
+    border-color: #00a884;
+    color: #00a884;
+}
+
+@media (max-width: 768px) {
+    .whatsapp-floating-call-widget.group-floating-widget {
+        padding: 5px 10px;
+        gap: 6px;
+        border-radius: 24px;
+    }
+
+    .whatsapp-floating-call-widget.group-floating-widget .audio-peer-name {
+        font-size: 0.75rem;
+        max-width: 90px;
+    }
+
+    .whatsapp-floating-call-widget.group-floating-widget .audio-timer {
+        font-size: 0.68rem;
+    }
+
+    .whatsapp-floating-call-widget.group-floating-widget .widget-control-icon,
+    .whatsapp-floating-call-widget.group-floating-widget .widget-action-btn {
+        width: 26px;
+        height: 26px;
+    }
+}
+
+.floating-audio-container {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    gap: 10px;
+}
+
+.audio-widget-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.live-audio-pulse {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #25d366;
+    box-shadow: 0 0 8px #25d366;
+    animation: livePulse 1.5s infinite;
+}
+
+.audio-peer-meta {
+    display: flex;
+    flex-direction: column;
+}
+
+.audio-peer-name {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: #e9edef;
+    max-width: 110px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.audio-timer {
+    font-size: 0.7rem;
+    color: #00a884;
+    font-weight: 600;
+    font-family: monospace;
+}
+
+.audio-widget-actions {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.widget-action-btn.end-call-small {
+    background: #ea0038;
+    color: white;
+    font-size: 0.75rem;
+    font-weight: bold;
+}
+
+/* Mobile Responsiveness for Floating Call Widget & PiP */
+@media (max-width: 600px) {
+    .pip-video-container {
+        width: 90px;
+        height: 130px;
+        border-radius: 10px;
+        top: 16px;
+        right: 16px;
+    }
+
+    .whatsapp-floating-call-widget.video-widget {
+        width: 180px;
+        height: 125px;
+        border-radius: 12px;
+    }
+
+    .floating-local-preview {
+        width: 44px;
+        height: 62px;
+        bottom: 6px;
+        right: 6px;
+    }
+
+    .widget-peer-name {
+        max-width: 95px;
+        font-size: 0.72rem;
+    }
+
+    .widget-control-icon {
+        width: 24px;
+        height: 24px;
+        font-size: 0.7rem;
+    }
+
+    .whatsapp-floating-call-widget.audio-widget {
+        min-width: 175px;
+        padding: 5px 10px;
+    }
+
+    .active-video-controls {
+        bottom: 16px;
+        padding: 6px 12px;
+        gap: 8px;
+        border-radius: 30px;
+    }
+
+    .call-control-btn,
+    .call-end-btn {
+        width: 38px;
+        height: 38px;
+    }
+
+    .call-control-btn svg,
+    .call-end-btn svg {
+        width: 18px;
+        height: 18px;
+    }
+}
+
+@media (max-width: 600px) {
+    .whatsapp-peer-name,
+    .call-user-name {
+        font-size: 1.1rem;
+    }
+
+    .whatsapp-peer-number,
+    .call-user-number {
+        font-size: 0.78rem;
+    }
+
+    .whatsapp-call-subtitle,
+    .call-status-text {
+        font-size: 0.8rem;
+    }
+
+    .whatsapp-main-avatar {
+        width: 120px;
+        height: 120px;
+        font-size: 3.2rem;
+    }
+
+    .group-call-grid {
+        grid-template-columns: 1fr;
+        grid-auto-rows: 1fr;
+        gap: 10px;
+        padding: 6px 10px;
+    }
+
+    .active-group-call-panel .active-video-controls {
+        margin: 4px auto 10px auto;
+        padding: 6px 12px;
+        gap: 8px;
+    }
+
+    .group-tile.audio-tile {
+        width: 155px;
+        height: 155px;
+        border-radius: 16px;
+    }
+
+    .group-tile .call-avatar.large {
+        width: 54px;
+        height: 54px;
+        font-size: 1.5rem;
+    }
+
+    .participant-card-name {
+        font-size: 0.88rem;
+    }
+
+    .participant-card-phone {
+        font-size: 0.72rem;
+    }
+
+    .tile-user-label {
+        font-size: 0.75rem;
+        padding: 2px 8px;
+        bottom: 8px;
+        left: 8px;
+    }
+}

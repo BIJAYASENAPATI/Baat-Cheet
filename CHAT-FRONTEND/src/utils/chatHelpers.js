@@ -1,0 +1,813 @@
+import { normalizePhoneNumber } from "./userIdentity";
+import { GROUP_ROLES } from "./groupConstants";
+
+const normalizePhone = (value) => {
+    return normalizePhoneNumber(value);
+};
+
+
+export const isGroupChat = (chat) =>
+    chat?.chat_type === "GROUP";
+
+
+export const canAddGroupParticipants = (
+    metadata,
+    currentUser
+) => {
+    if (!metadata) {
+        return false;
+    }
+
+    const isSystemAdmin =
+        currentUser?.system_role ===
+        "SYSTEM_ADMIN";
+
+    if (isSystemAdmin) {
+        return true;
+    }
+
+    if (
+        metadata.isCurrentUserAdmin
+    ) {
+        return true;
+    }
+
+    return (
+        metadata.isCurrentUserMember &&
+        metadata.membersCanAddParticipants
+    );
+};
+
+
+export const isLastGroupAdmin = (
+    metadata,
+    participant
+) => {
+    if (
+        !metadata ||
+        !participant
+    ) {
+        return false;
+    }
+
+    const role =
+        participant
+            ?.ChatParticipant
+            ?.role;
+
+    return (
+        role === GROUP_ROLES.ADMIN &&
+        metadata.adminCount === 1 &&
+        metadata.participantCount > 1
+    );
+};
+
+
+export const canManageGroupRoles = (
+    metadata,
+    currentUser
+) => {
+    if (!metadata || !currentUser) {
+        return false;
+    }
+
+    if (
+        currentUser.system_role ===
+        "SYSTEM_ADMIN"
+    ) {
+        return true;
+    }
+
+    return Boolean(
+        metadata.isCurrentUserAdmin
+    );
+};
+
+
+export const canChangeGroupParticipantRole = (
+    metadata,
+    currentUser,
+    participant
+) => {
+    if (
+        !metadata ||
+        !currentUser ||
+        !participant
+    ) {
+        return false;
+    }
+
+    if (
+        !canManageGroupRoles(
+            metadata,
+            currentUser
+        )
+    ) {
+        return false;
+    }
+
+    const currentPhone =
+        normalizePhoneNumber(
+            currentUser.phone_number
+        );
+
+    const targetPhone =
+        normalizePhoneNumber(
+            participant.phone_number
+        );
+
+    if (
+        !currentPhone ||
+        !targetPhone
+    ) {
+        return false;
+    }
+
+    // Backend forbids changing own role.
+    if (
+        currentPhone === targetPhone
+    ) {
+        return false;
+    }
+
+    return true;
+};
+
+
+export const canDemoteGroupAdmin = (
+    metadata,
+    participant
+) => {
+    if (
+        !metadata ||
+        !participant
+    ) {
+        return false;
+    }
+
+    const role =
+        participant
+            ?.ChatParticipant
+            ?.role;
+
+    if (
+        role !== GROUP_ROLES.ADMIN
+    ) {
+        return false;
+    }
+
+    return !(
+        metadata.adminCount === 1
+    );
+};
+
+
+export const getGroupRoleLabel = (
+    role
+) => {
+    switch (role) {
+        case GROUP_ROLES.ADMIN:
+            return "Admin";
+
+        case GROUP_ROLES.MEMBER:
+            return "Member";
+
+        default:
+            return "Unknown";
+    }
+};
+
+
+export const canEditGroupMetadata = (
+    metadata,
+    currentUser
+) => {
+    if (
+        !metadata ||
+        !currentUser
+    ) {
+        return false;
+    }
+
+    if (
+        currentUser.system_role ===
+        "SYSTEM_ADMIN"
+    ) {
+        return true;
+    }
+
+    return Boolean(
+        metadata.isCurrentUserAdmin
+    );
+};
+
+
+export const canRemoveGroupParticipant = (
+    metadata,
+    currentUser,
+    targetUser
+) => {
+    if (
+        !metadata ||
+        !currentUser ||
+        !targetUser
+    ) {
+        return false;
+    }
+
+    const currentPhone =
+        normalizePhoneNumber(
+            currentUser.phone_number
+        );
+
+    const targetPhone =
+        normalizePhoneNumber(
+            targetUser.phone_number
+        );
+
+    const isSelf =
+        Boolean(
+            currentPhone &&
+            targetPhone &&
+            currentPhone ===
+                targetPhone
+        );
+
+    if (isSelf) {
+        return true;
+    }
+
+    if (
+        currentUser.system_role ===
+        "SYSTEM_ADMIN"
+    ) {
+        return true;
+    }
+
+    return Boolean(
+        metadata.isCurrentUserAdmin
+    );
+};
+
+
+export const getGroupMetadata = (
+    chat,
+    currentUserPhone
+) => {
+    if (!isGroupChat(chat)) {
+        return null;
+    }
+
+    const rawParticipants =
+        Array.isArray(chat?.participants)
+            ? chat.participants
+            : [];
+
+    const activeParticipants = rawParticipants.filter(
+        (participant) => !participant?.ChatParticipant?.is_left
+    );
+
+    const currentPhone =
+        normalizePhone(
+            currentUserPhone
+        );
+
+    const currentParticipant =
+        rawParticipants.find(
+            (participant) =>
+                normalizePhone(
+                    participant
+                        ?.phone_number
+                ) === currentPhone
+        );
+
+    const participantState =
+        currentParticipant
+            ?.ChatParticipant ||
+        {};
+
+    const admins =
+        activeParticipants.filter(
+            (participant) =>
+                participant
+                    ?.ChatParticipant
+                    ?.role ===
+                "GROUP_ADMIN"
+        );
+
+    return {
+        id:
+            chat?.id ?? null,
+
+        name:
+            chat?.group_name ||
+            "Unnamed Group",
+
+        icon:
+            chat?.group_icon ||
+            null,
+
+        createdBy:
+            chat?.created_by ||
+            null,
+
+        participants: activeParticipants,
+
+        participantCount:
+            activeParticipants.length,
+
+        admins,
+
+        adminCount:
+            admins.length,
+
+        membersCanAddParticipants:
+            Boolean(
+                chat
+                    ?.members_can_add_participants
+            ),
+
+        currentUserRole:
+            participantState
+                ?.role ||
+            null,
+
+        isCurrentUserAdmin:
+            participantState
+                ?.role ===
+            "GROUP_ADMIN",
+
+        isCurrentUserMember:
+            Boolean(
+                currentParticipant && !participantState?.is_left
+            ),
+
+        currentParticipant,
+    };
+};
+
+
+export const getGroupInitial = (
+    groupName
+) => {
+    const value =
+        String(
+            groupName || ""
+        ).trim();
+
+    return value
+        ? value
+              .charAt(0)
+              .toUpperCase()
+        : "G";
+};
+
+
+export const getOtherParticipant = (
+    chat,
+    currentUserPhone
+) => {
+    if (!chat || chat.chat_type !== "DIRECT") {
+        return null;
+    }
+
+    const participants = Array.isArray(chat.participants)
+        ? chat.participants
+        : [];
+
+    const currentPhone =
+        normalizePhone(currentUserPhone);
+
+    return (
+        participants.find(
+            (participant) =>
+                normalizePhone(
+                    participant?.phone_number
+                ) !== currentPhone
+        ) || null
+    );
+};
+
+
+export const isSelfChat = (
+    chat,
+    currentUserPhone
+) => {
+    if (!chat || chat.chat_type !== "DIRECT") {
+        return false;
+    }
+
+    const participants = Array.isArray(chat.participants)
+        ? chat.participants
+        : [];
+
+    if (participants.length === 0) {
+        return false;
+    }
+
+    const currentPhone =
+        normalizePhone(currentUserPhone);
+
+    return participants.every(
+        (participant) =>
+            normalizePhone(
+                participant?.phone_number
+            ) === currentPhone
+    );
+};
+
+
+export const getChatDisplayData = (
+    chat,
+    currentUser,
+    contactsMap = {}
+) => {
+    if (!chat) {
+        return {
+            title: "Unknown Chat",
+            avatar: null,
+            avatarUrl: "",
+            phoneNumber: "",
+            subtitle: "",
+            isGroup: false,
+            isSelf: false,
+            otherParticipant: null,
+        };
+    }
+
+
+    if (chat.chat_type === "GROUP") {
+        const participantCount = Array.isArray(chat.participants)
+            ? chat.participants.length
+            : 0;
+
+        return {
+            title:
+                chat.group_name ||
+                "Unnamed Group",
+
+            avatar:
+                chat.group_icon || null,
+
+            avatarUrl:
+                chat.group_icon || "",
+
+            phoneNumber: "",
+
+            subtitle:
+                `${participantCount} members`,
+
+            isGroup: true,
+
+            isSelf: false,
+            otherParticipant: null,
+        };
+    }
+
+
+    const selfChat =
+        isSelfChat(
+            chat,
+            currentUser?.phone_number
+        );
+
+
+    if (selfChat) {
+        return {
+            title:
+                currentUser?.display_name
+                    ? `${currentUser.display_name} (You)`
+                    : "You",
+
+            avatar:
+                currentUser?.avatar_url || null,
+
+            avatarUrl:
+                currentUser?.avatar_url || "",
+
+            phoneNumber:
+                currentUser?.phone_number || "",
+
+            subtitle:
+                "Message yourself",
+
+            isGroup: false,
+
+            isSelf: true,
+            otherParticipant: null,
+        };
+    }
+
+
+    const other =
+        getOtherParticipant(
+            chat,
+            currentUser?.phone_number
+        );
+
+    const savedName = (other?.phone_number && contactsMap?.[other.phone_number]) || other?.saved_name;
+
+    return {
+        title:
+            savedName ||
+            other?.display_name ||
+            other?.phone_number ||
+            "Unknown User",
+
+        avatar:
+            other?.avatar_url || null,
+
+        avatarUrl:
+            other?.avatar_url || "",
+
+        phoneNumber:
+            other?.phone_number || "",
+
+        subtitle: "",
+
+        isGroup: false,
+
+        isSelf: false,
+        otherParticipant: other,
+    };
+};
+
+
+export const getCurrentParticipantSettings =
+    (
+        chat,
+        currentUserPhone
+    ) => {
+
+        const participants =
+            Array.isArray(
+                chat?.participants
+            )
+                ? chat.participants
+                : [];
+
+
+        const normalizedCurrent =
+            normalizePhone(
+                currentUserPhone
+            );
+
+
+        const currentParticipant =
+            participants.find(
+                (participant) =>
+                    normalizePhone(
+                        participant
+                            ?.phone_number
+                    ) ===
+                    normalizedCurrent
+            );
+
+
+        const settings =
+            currentParticipant
+                ?.ChatParticipant ||
+            {};
+
+
+        return {
+            isPinned:
+                Boolean(
+                    settings.is_pinned
+                ),
+
+            isFavourite:
+                Boolean(
+                    settings.is_favourite
+                ),
+
+            pinnedUntil:
+                settings.pinned_until ||
+                null,
+
+            isMuted:
+                Boolean(
+                    settings.is_muted
+                ),
+
+            muteUntil:
+                settings.mute_until ||
+                null,
+
+            isArchived:
+                Boolean(
+                    settings.is_archived
+                ),
+
+            role:
+                settings.role ||
+                null,
+        };
+    };
+
+
+export const getMessageLabel = (
+    message,
+    currentUser
+) => {
+    if (!message) {
+        return "";
+    }
+
+    if (
+        message.deleted_for_everyone
+    ) {
+        return "Deleted message";
+    }
+
+    const type = message.type || "";
+    const content = message.content || message.text || "";
+
+    if (type === "SYSTEM" || content.startsWith('{"action"')) {
+        try {
+            const data = typeof content === "string" ? JSON.parse(content) : content;
+            const currentPhone = currentUser?.phone_number;
+
+            const isActorSelf = data.actor && currentPhone && normalizePhoneNumber(data.actor) === normalizePhoneNumber(currentPhone);
+            const isTargetSelf = data.target && currentPhone && normalizePhoneNumber(data.target) === normalizePhoneNumber(currentPhone);
+
+            const actorName = isActorSelf ? "You" : (data.actor_name || data.actor || "Someone");
+            const targetName = isTargetSelf ? "You" : (data.target_name || data.target || "Someone");
+
+            switch (data.action) {
+                case "ADD_PARTICIPANT":
+                    if (isTargetSelf) return `${actorName} added you`;
+                    return `${actorName} added ${targetName}`;
+                case "REMOVE_PARTICIPANT":
+                    if (isTargetSelf) return `${actorName} removed you`;
+                    return `${actorName} removed ${targetName}`;
+                case "LEAVE_GROUP":
+                    return `${targetName} left`;
+                case "MAKE_ADMIN":
+                    if (isTargetSelf) return "You are now a group admin";
+                    return `${targetName} is now a group admin`;
+                case "DEMOTE_ADMIN":
+                    if (isTargetSelf) return "You are no longer a group admin";
+                    return `${targetName} is no longer a group admin`;
+                case "CREATE_GROUP":
+                    return `${actorName} created group "${data.group_name || ""}"`;
+                default:
+                    return "System notification";
+            }
+        } catch {
+            return "System notification";
+        }
+    }
+
+    if (type === "CALL" || content.startsWith('{"callType"')) {
+        try {
+            const data = typeof content === "string" ? JSON.parse(content) : content;
+            const isVideo = data?.callType === "VIDEO";
+            const isOwn = isOwnMessage(message, currentUser);
+            const isMissed = data?.status === "MISSED" || data?.status === "REJECTED";
+
+            if (isMissed) {
+                if (isOwn) {
+                    return isVideo ? "📹 Video call" : "📞 Voice call";
+                }
+                return isVideo ? "📹 Missed video call" : "📞 Missed voice call";
+            }
+            return isVideo ? "📹 Video call" : "📞 Voice call";
+        } catch {
+            return "📞 Call";
+        }
+    }
+
+    if (
+        type === "LOCATION" ||
+        (typeof content === "string" &&
+            (content.startsWith('{"type":"location"') ||
+                content.startsWith('{"type":"live_location"')))
+    ) {
+        if (typeof content === "string" && content.includes('"type":"live_location"')) {
+            return "📍 Live location";
+        }
+        return "📍 Location";
+    }
+
+    if (type === "IMAGE" || content.match(/\.(jpg|jpeg|png|gif|webp)/i)) {
+
+        return "📷 Image";
+    }
+
+    if (type === "VIDEO" || content.match(/\.(mp4|webm|mov)/i)) {
+        return "🎥 Video";
+    }
+
+    if (type === "AUDIO" || content.match(/\.(mp3|wav|ogg)/i)) {
+        return "🎵 Audio";
+    }
+
+    if (type === "DOCUMENT" || content.match(/\.(pdf|doc|docx|txt)/i)) {
+        return "📄 Document";
+    }
+
+    if (content.startsWith("http://") || content.startsWith("https://")) {
+        if (content.includes("cloudinary") || content.includes("/upload/")) {
+            return "📎 Attachment";
+        }
+    }
+
+    return content || "Message";
+};
+
+
+export const getMessageSenderName = (
+    message
+) => {
+    return (
+        message?.sender?.display_name ||
+        message?.sender?.phone_number ||
+        message?.sender_id ||
+        "Unknown user"
+    );
+};
+
+
+export const getMessageSenderAvatar = (
+    message
+) => {
+    return (
+        message?.sender?.avatar_url ||
+        null
+    );
+};
+
+
+export const isOwnMessage = (
+    message,
+    currentUser
+) => {
+    const senderPhone =
+        normalizePhoneNumber(
+            message?.sender_id ||
+            message?.sender
+                ?.phone_number
+        );
+
+    const currentPhone =
+        normalizePhoneNumber(
+            currentUser
+                ?.phone_number
+        );
+
+    return Boolean(
+        senderPhone &&
+        currentPhone &&
+        senderPhone ===
+            currentPhone
+    );
+};
+
+
+export const getTypingText = (
+    typingUserIds,
+    chat,
+    currentUser
+) => {
+    if (!typingUserIds || typingUserIds.length === 0) {
+        return "";
+    }
+
+    if (chat?.chat_type !== "GROUP") {
+        return "Typing...";
+    }
+
+    const participants = Array.isArray(chat?.participants)
+        ? chat.participants
+        : [];
+
+    const names = typingUserIds.map((userId) => {
+        const participant = participants.find(
+            (p) =>
+                normalizePhoneNumber(p?.phone_number || p?.user_id) ===
+                normalizePhoneNumber(userId)
+        );
+
+        return (
+            participant?.display_name ||
+            participant?.phone_number ||
+            userId
+        );
+    });
+
+    if (names.length === 1) {
+        return `${names[0]} is typing...`;
+    }
+
+    if (names.length === 2) {
+        return `${names[0]} and ${names[1]} are typing...`;
+    }
+
+    if (names.length === 3) {
+        return `${names[0]}, ${names[1]} and ${names[2]} are typing...`;
+    }
+
+    const remaining = names.length - 2;
+    return `${names[0]}, ${names[1]} and ${remaining} others are typing...`;
+};

@@ -1,0 +1,777 @@
+/* =========================================================
+   MESSAGE COMPOSER STYLES (WHATSAPP-STYLE BOTTOM BAR)
+========================================================= */
+
+.chat-composer-area {
+    padding: 10px 16px;
+    background: #f0f2f5;
+    border-top: 1px solid #d1d7db;
+    position: relative;
+    z-index: 10;
+}
+
+.message-file-input {
+    display: none !important;
+}
+
+.message-composer-wrapper {
+    position: relative;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+/* Reply Preview Banner above Composer */
+.reply-preview-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: #e9edef;
+    border-left: 4px solid #00a884;
+    border-radius: 8px;
+    padding: 8px 12px;
+    width: 100%;
+    box-sizing: border-box;
+    animation: replyBannerPop 0.15s ease-out;
+}
+
+@keyframes replyBannerPop {
+    from {
+        opacity: 0;
+        transform: translateY(6px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.reply-preview-info {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+    flex: 1;
+}
+
+.reply-label {
+    font-size: 12px;
+    font-weight: 600;
+    color: #00a884;
+}
+
+.reply-content {
+    margin: 0;
+    font-size: 13.5px;
+    color: #54656f;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.cancel-reply-btn {
+    border: none;
+    background: transparent;
+    color: #64748b;
+    font-size: 14px;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition: background 0.12s ease, color 0.12s ease;
+}
+
+.cancel-reply-btn:hover {
+    background: #cbd5e1;
+    color: #0f172a;
+}
+
+/* Selected File Attachment Banner */
+.selected-file-preview {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: #e6f4ea;
+    border: 1px solid #a7f3d0;
+    border-radius: 8px;
+    padding: 8px 12px;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.selected-file-info {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+
+.file-name {
+    font-size: 13.5px;
+    color: #0f172a;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.file-size {
+    font-size: 11.5px;
+    color: #64748b;
+}
+
+.remove-file-btn {
+    border: none;
+    background: transparent;
+    color: #ef4444;
+    font-size: 18px;
+    cursor: pointer;
+    padding: 0 4px;
+}
+
+/* File Error Banner */
+.composer-file-error {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background-color: #fef2f2;
+    border: 1px solid #fecaca;
+    border-radius: 8px;
+    padding: 8px 12px;
+    width: 100%;
+    box-sizing: border-box;
+    animation: fileErrorPop 0.15s ease-out;
+}
+
+@keyframes fileErrorPop {
+    from {
+        opacity: 0;
+        transform: translateY(4px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.composer-file-error-text {
+    font-size: 13px;
+    font-weight: 500;
+    color: #dc2626;
+}
+
+.dismiss-error-btn {
+    border: none;
+    background: transparent;
+    color: #ef4444;
+    font-size: 13px;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition: background 0.12s ease;
+}
+
+.dismiss-error-btn:hover {
+    background: #fca5a5;
+    color: #7f1d1d;
+}
+
+.message-composer-pill {
+    display: flex;
+    align-items: center;
+    background-color: #ffffff;
+    border-radius: 24px;
+    padding: 4px 8px 4px 12px;
+    gap: 8px;
+    width: 100%;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+    border: 1px solid #e2e8f0;
+    box-sizing: border-box;
+}
+
+.composer-icon-btn {
+    background: transparent;
+    border: none;
+    color: #54656f;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    cursor: pointer;
+    padding: 0;
+    flex-shrink: 0;
+    transition: color 0.15s ease, background-color 0.15s ease;
+}
+
+.composer-icon-btn:hover:not(:disabled) {
+    color: #111b21;
+    background-color: rgba(0, 0, 0, 0.06);
+}
+
+.composer-icon-btn.active {
+    color: #00a884;
+}
+
+.composer-icon-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.composer-text-input {
+    flex: 1;
+    min-width: 0;
+    background: transparent;
+    border: none;
+    outline: none;
+    color: #111b21;
+    font-size: 15px;
+    font-family: inherit;
+    padding: 8px 4px;
+    caret-color: #00a884;
+}
+
+.composer-text-input::placeholder {
+    color: #667781;
+    opacity: 1;
+}
+
+.composer-send-btn {
+    background-color: #00a884;
+    color: #ffffff;
+    border: none;
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+    box-shadow: 0 2px 5px rgba(0, 168, 132, 0.3);
+    transition: transform 0.15s ease, background-color 0.15s ease;
+}
+
+.composer-send-btn:hover:not(:disabled) {
+    background-color: #008f6f;
+    transform: scale(1.05);
+}
+
+.composer-send-btn:active:not(:disabled) {
+    transform: scale(0.95);
+}
+
+.composer-send-btn:disabled {
+    background-color: #94a3b8;
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+/* Emoji Popover */
+.composer-emoji-popover {
+    position: absolute;
+    bottom: calc(100% + 10px);
+    left: 8px;
+    background-color: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 14px;
+    padding: 10px;
+    width: 310px;
+    max-height: 200px;
+    overflow-y: auto;
+    display: grid;
+    grid-template-columns: repeat(8, 1fr);
+    gap: 4px;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.15);
+    z-index: 1000;
+}
+
+.composer-emoji-item {
+    background: transparent;
+    border: none;
+    font-size: 20px;
+    padding: 4px;
+    border-radius: 8px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.12s ease, background-color 0.12s ease;
+}
+
+.composer-emoji-item:hover {
+    background-color: #f1f5f9;
+    transform: scale(1.25);
+}
+
+/* Attachment Popup Menu */
+.composer-attach-popover {
+    position: absolute;
+    bottom: calc(100% + 12px);
+    left: 8px;
+    background-color: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 16px;
+    padding: 8px;
+    width: 215px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.15);
+    z-index: 1050;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    animation: attachMenuPop 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes attachMenuPop {
+    from {
+        opacity: 0;
+        transform: translateY(10px) scale(0.95);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+.composer-attach-item {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    width: 100%;
+    padding: 10px 14px;
+    background: transparent;
+    border: none;
+    border-radius: 10px;
+    color: #0f172a;
+    font-size: 14px;
+    font-weight: 500;
+    font-family: inherit;
+    cursor: pointer;
+    text-align: left;
+    transition: background-color 0.12s ease;
+}
+
+.composer-attach-item:hover {
+    background-color: #f1f5f9;
+}
+
+.composer-attach-icon-wrapper {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    flex-shrink: 0;
+}
+
+/* =========================================================
+   LIVE CAMERA MODAL OVERLAY STYLES
+========================================================= */
+
+.camera-modal-backdrop {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-color: rgba(11, 19, 25, 0.75);
+    backdrop-filter: blur(6px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    z-index: 3000;
+    animation: fadeInBackdrop 0.15s ease-out;
+}
+
+.camera-modal-card {
+    background: #111b21;
+    color: #ffffff;
+    border-radius: 20px;
+    box-shadow: 0 24px 48px rgba(0, 0, 0, 0.4);
+    width: 100%;
+    max-width: 520px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    animation: modalPopIn 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.camera-modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 20px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.camera-modal-header h3 {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 600;
+    color: #ffffff;
+}
+
+.camera-close-btn {
+    background: transparent;
+    border: none;
+    font-size: 16px;
+    color: #8696a0;
+    cursor: pointer;
+    padding: 4px;
+    border-radius: 50%;
+    transition: color 0.12s ease;
+}
+
+.camera-close-btn:hover {
+    color: #ffffff;
+}
+
+.camera-modal-body {
+    padding: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 320px;
+    background: #000000;
+    position: relative;
+}
+
+.camera-video-container,
+.camera-preview-container {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 12px;
+    overflow: hidden;
+    max-height: 360px;
+}
+
+.camera-video-stream,
+.captured-photo-img {
+    width: 100%;
+    max-height: 360px;
+    object-fit: cover;
+    border-radius: 12px;
+}
+
+.camera-error-box {
+    text-align: center;
+    padding: 24px;
+    color: #f87171;
+}
+
+.camera-modal-footer {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 18px 20px;
+    background: #111b21;
+}
+
+.camera-shutter-btn {
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    border: 4px solid #ffffff;
+    background: transparent;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    transition: transform 0.12s ease;
+}
+
+.camera-shutter-btn:hover {
+    transform: scale(1.08);
+}
+
+.camera-shutter-btn:active {
+    transform: scale(0.95);
+}
+
+.shutter-inner {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: #ffffff;
+}
+
+.camera-actions-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    gap: 16px;
+}
+
+.camera-btn-secondary,
+.camera-btn-primary {
+    flex: 1;
+    padding: 11px 18px;
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+    border: none;
+    transition: background 0.15s ease;
+}
+
+.camera-btn-secondary {
+    background: #202c33;
+    color: #e9edef;
+}
+
+.camera-btn-secondary:hover {
+    background: #2a3942;
+}
+
+.camera-btn-primary {
+    background: #00a884;
+    color: #ffffff;
+}
+
+.camera-btn-primary:hover {
+    background: #008f6f;
+}
+
+@media (max-width: 768px) {
+    .camera-modal-card {
+        max-width: 100%;
+        border-radius: 20px 20px 0 0;
+        margin-top: auto;
+    }
+}
+
+/* =========================================================
+   VOICE NOTE RECORDING BAR STYLES
+========================================================= */
+
+.voice-recording-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background-color: #ffffff;
+    border-radius: 24px;
+    padding: 6px 12px;
+    width: 100%;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+    box-sizing: border-box;
+    animation: voiceBarSlideIn 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes voiceBarSlideIn {
+    from {
+        opacity: 0;
+        transform: translateY(6px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.voice-trash-btn {
+    background: transparent;
+    border: none;
+    color: #ef4444;
+    padding: 8px;
+    border-radius: 50%;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background-color 0.12s ease, transform 0.12s ease;
+}
+
+.voice-trash-btn:hover {
+    background-color: #fef2f2;
+    transform: scale(1.1);
+}
+
+.voice-recording-info {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.recording-pulsing-dot {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background-color: #ef4444;
+    animation: pulseRecordingDot 1.2s infinite ease-in-out;
+}
+
+@keyframes pulseRecordingDot {
+    0% {
+        transform: scale(0.9);
+        opacity: 0.8;
+    }
+    50% {
+        transform: scale(1.3);
+        opacity: 1;
+        box-shadow: 0 0 10px rgba(239, 68, 68, 0.6);
+    }
+    100% {
+        transform: scale(0.9);
+        opacity: 0.8;
+    }
+}
+
+.recording-timer {
+    font-size: 15px;
+    font-weight: 600;
+    font-family: monospace, inherit;
+    color: #0f172a;
+    letter-spacing: 0.5px;
+}
+
+.voice-send-btn {
+    background-color: #00a884 !important;
+}
+
+.voice-send-btn:hover {
+    background-color: #008f6f !important;
+}
+
+/* =========================================================
+   DARK MODE OVERRIDES FOR MESSAGE COMPOSER
+========================================================= */
+body.dark-mode .chat-composer-area {
+    background: #202c33;
+    border-top-color: #222d34;
+}
+
+body.dark-mode .message-composer-pill {
+    background-color: #2a3942;
+    border-color: #3b4a54;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+}
+
+body.dark-mode .composer-text-input {
+    color: #e9edef;
+    caret-color: #00a884;
+}
+
+body.dark-mode .composer-text-input::placeholder {
+    color: #8696a0;
+}
+
+body.dark-mode .composer-icon-btn {
+    color: #8696a0;
+}
+
+body.dark-mode .composer-icon-btn:hover:not(:disabled) {
+    color: #e9edef;
+    background-color: rgba(255, 255, 255, 0.1);
+}
+
+body.dark-mode .composer-icon-btn.active {
+    color: #00a884;
+}
+
+body.dark-mode .reply-preview-banner {
+    background: #1f2c34;
+    border-left-color: #00a884;
+}
+
+body.dark-mode .reply-content {
+    color: #8696a0;
+}
+
+body.dark-mode .selected-file-preview {
+    background: rgba(0, 168, 132, 0.15);
+    border-color: rgba(0, 168, 132, 0.3);
+}
+
+body.dark-mode .file-name {
+    color: #e9edef;
+}
+
+body.dark-mode .file-size {
+    color: #8696a0;
+}
+
+body.dark-mode .composer-emoji-popover,
+body.dark-mode .composer-attach-popover {
+    background-color: #233138;
+    border-color: #2a3942;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
+}
+
+body.dark-mode .composer-attach-item {
+    color: #e9edef;
+}
+
+body.dark-mode .composer-attach-item:hover {
+    background-color: #182229;
+}
+
+body.dark-mode .voice-recording-bar {
+    background-color: #2a3942;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+}
+
+body.dark-mode .recording-timer {
+    color: #e9edef;
+}
+
+/* Backdrop for composer popovers */
+.composer-popover-backdrop {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 1040;
+    background: transparent;
+}
+
+@media (max-width: 640px) {
+    .composer-popover-backdrop {
+        background: rgba(11, 19, 25, 0.45);
+        backdrop-filter: blur(4px);
+        z-index: 2450;
+    }
+
+    .composer-attach-popover {
+        position: fixed !important;
+        bottom: 0 !important;
+        left: 0 !important;
+        right: 0 !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        border-radius: 20px 20px 0 0 !important;
+        padding: 16px 14px calc(16px + env(safe-area-inset-bottom, 12px)) !important;
+        z-index: 2500 !important;
+        box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.25) !important;
+        animation: slideUpSheet 0.2s cubic-bezier(0.16, 1, 0.3, 1) !important;
+        gap: 6px !important;
+    }
+
+    .composer-attach-item {
+        padding: 12px 16px !important;
+        font-size: 15px !important;
+        border-radius: 12px !important;
+    }
+
+    .composer-attach-icon-wrapper {
+        width: 36px !important;
+        height: 36px !important;
+    }
+}

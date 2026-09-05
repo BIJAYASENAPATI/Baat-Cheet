@@ -1,0 +1,553 @@
+/* =========================================================
+   BAAT-CHEET FIND PEOPLE / FRIENDS STYLES (SIMPLE & RESPONSIVE)
+========================================================= */
+
+.user-search-page-container {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    background: #f8fafc;
+    overflow: hidden;
+}
+
+/* Loading & Page State */
+.user-search-page-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 80px 20px;
+    text-align: center;
+    color: #64748b;
+    height: 100%;
+}
+
+.user-search-spinner {
+    width: 32px;
+    height: 32px;
+    border: 3px solid #e2e8f0;
+    border-top-color: #00a884;
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+    margin-bottom: 12px;
+}
+
+@keyframes spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+/* Header Bar */
+.user-search-header-bar {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 28px;
+    background: #ffffff;
+    border-bottom: 1px solid #e2e8f0;
+    box-sizing: border-box;
+    flex-shrink: 0;
+    gap: 16px;
+}
+
+.user-search-header-left {
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
+}
+
+.user-search-title {
+    font-size: 20px;
+    font-weight: 700;
+    color: #0f172a;
+    margin: 0;
+}
+
+.user-search-header-center {
+    flex: 1;
+    display: flex;
+    justify-content: center;
+    text-align: center;
+    padding: 0 12px;
+}
+
+.user-search-subtitle {
+    font-size: 14.5px;
+    font-weight: 500;
+    color: #64748b;
+    margin: 0;
+}
+
+.user-search-header-right {
+    width: 40px;
+    flex-shrink: 0;
+}
+
+/* Search Box Section */
+.user-search-box {
+    width: 100%;
+    max-width: 800px;
+    margin: 0 auto;
+    padding: 16px 24px 8px;
+    box-sizing: border-box;
+    flex-shrink: 0;
+}
+
+.user-search-input-wrapper {
+    position: relative;
+    display: flex;
+    align-items: center;
+    width: 100%;
+}
+
+.user-search-icon {
+    position: absolute;
+    left: 16px;
+    font-size: 15px;
+    color: #94a3b8;
+    pointer-events: none;
+}
+
+.user-search-input {
+    width: 100%;
+    height: 44px;
+    padding: 0 44px;
+    border: 1.5px solid #cbd5e1;
+    border-radius: 22px;
+    font-size: 14.5px;
+    font-family: inherit;
+    color: #0f172a;
+    background: #ffffff;
+    outline: none;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.02);
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    box-sizing: border-box;
+}
+
+/* Hide native WebKit search clear icon to avoid double x icons */
+.user-search-input::-webkit-search-cancel-button {
+    -webkit-appearance: none;
+    appearance: none;
+    display: none;
+}
+
+.user-search-input:focus {
+    border-color: #00a884;
+    box-shadow: 0 0 0 3px rgba(0, 168, 132, 0.15);
+}
+
+.user-search-clear {
+    position: absolute;
+    right: 12px;
+    background: #e2e8f0;
+    border: none;
+    border-radius: 50%;
+    width: 22px;
+    height: 22px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    color: #475569;
+    cursor: pointer;
+    transition: background 0.15s ease;
+}
+
+.user-search-clear:hover {
+    background: #cbd5e1;
+    color: #0f172a;
+}
+
+.user-search-hint {
+    font-size: 12.5px;
+    color: #64748b;
+    margin: 6px 0 0 16px;
+}
+
+/* Main Content Area */
+.user-search-main-content {
+    flex: 1;
+    overflow-y: auto;
+    padding: 12px 24px 32px;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    width: 100%;
+    max-width: 800px;
+    margin: 0 auto;
+}
+
+.user-search-main-content::-webkit-scrollbar {
+    width: 6px;
+}
+
+.user-search-main-content::-webkit-scrollbar-thumb {
+    background-color: #cbd5e1;
+    border-radius: 4px;
+}
+
+/* State Cards */
+.user-search-action-error {
+    padding: 10px 14px;
+    background: #fef2f2;
+    border: 1px solid #fecaca;
+    border-radius: 10px;
+    color: #dc2626;
+    font-size: 13.5px;
+    font-weight: 500;
+}
+
+.user-search-empty,
+.user-search-loading,
+.user-search-error,
+.user-search-pending {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 40px 20px;
+    text-align: center;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.02);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.user-search-empty-icon {
+    font-size: 36px;
+    margin-bottom: 2px;
+}
+
+.user-search-empty h3,
+.user-search-error h3 {
+    font-size: 17px;
+    font-weight: 700;
+    color: #0f172a;
+    margin: 0;
+}
+
+.user-search-empty p,
+.user-search-error p {
+    font-size: 13.5px;
+    color: #64748b;
+    margin: 0;
+}
+
+/* Results Section */
+.user-search-results {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.user-search-results-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 4px;
+}
+
+.user-search-results-header h2 {
+    font-size: 16px;
+    font-weight: 700;
+    color: #0f172a;
+    margin: 0;
+}
+
+.user-search-results-query {
+    font-size: 13px;
+    color: #64748b;
+    margin: 0;
+}
+
+.user-search-fetching {
+    font-size: 12px;
+    color: #00a884;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.user-search-fetching-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #00a884;
+}
+
+/* Single Column Clean List */
+.user-search-results-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    width: 100%;
+}
+
+/* Individual Clean User Card Row */
+.user-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 12px 18px;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.user-card:hover {
+    border-color: #cbd5e1;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+}
+
+/* Avatar: Clean 50x50 Circle */
+.user-card-avatar {
+    width: 50px;
+    height: 50px;
+    min-width: 50px;
+    min-height: 50px;
+    border-radius: 50%;
+    overflow: hidden;
+    background: #00a884;
+    color: #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+    font-weight: 700;
+    flex-shrink: 0;
+    border: 1px solid #e2e8f0;
+}
+
+.user-card-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 50%;
+    display: block;
+}
+
+/* User Information */
+.user-card-info {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 2px;
+}
+
+.user-card-info h3 {
+    font-size: 15px;
+    font-weight: 600;
+    color: #0f172a;
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.user-card-you-label {
+    font-size: 11px;
+    font-weight: 600;
+    background: #e0e7ff;
+    color: #4338ca;
+    padding: 1px 6px;
+    border-radius: 8px;
+    text-transform: uppercase;
+}
+
+.user-card-bio {
+    font-size: 13px;
+    color: #64748b;
+    margin: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* Action Buttons Container */
+.user-card-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+}
+
+.user-card-friend-response {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+/* Clean Pill Buttons */
+.user-card-profile-button,
+.user-card-secondary-button {
+    padding: 7px 15px;
+    background: #f1f5f9;
+    color: #334155;
+    border: 1px solid #cbd5e1;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    white-space: nowrap;
+}
+
+.user-card-profile-button:hover:not(:disabled),
+.user-card-secondary-button:hover:not(:disabled) {
+    background: #e2e8f0;
+    color: #0f172a;
+}
+
+.user-card-friend-button {
+    padding: 7px 16px;
+    background: #00a884;
+    color: #ffffff;
+    border: 1px solid transparent;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    white-space: nowrap;
+}
+
+.user-card-friend-button:hover:not(:disabled) {
+    background: #008f70;
+}
+
+.user-card-profile-button:disabled,
+.user-card-secondary-button:disabled,
+.user-card-friend-button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+/* =========================================================
+   DARK MODE OVERRIDES
+========================================================= */
+body.dark-mode .user-search-page-container,
+body.dark-mode .user-search-header-bar {
+    background: #111b21;
+}
+
+body.dark-mode .user-search-header-bar {
+    border-bottom-color: #222d34;
+}
+
+body.dark-mode .user-search-title,
+body.dark-mode .user-search-empty h3,
+body.dark-mode .user-search-error h3,
+body.dark-mode .user-search-results-header h2,
+body.dark-mode .user-card-info h3 {
+    color: #e9edef;
+}
+
+body.dark-mode .user-search-subtitle,
+body.dark-mode .user-search-empty p,
+body.dark-mode .user-search-error p,
+body.dark-mode .user-search-hint,
+body.dark-mode .user-search-results-query,
+body.dark-mode .user-card-bio {
+    color: #8696a0;
+}
+
+body.dark-mode .user-search-input {
+    background: #202c33;
+    border-color: #2a3942;
+    color: #e9edef;
+}
+
+body.dark-mode .user-search-clear {
+    background: #2a3942;
+    color: #8696a0;
+}
+
+body.dark-mode .user-search-empty,
+body.dark-mode .user-search-loading,
+body.dark-mode .user-search-error,
+body.dark-mode .user-search-pending,
+body.dark-mode .user-card {
+    background: #111b21;
+    border-color: #222d34;
+}
+
+body.dark-mode .user-card:hover {
+    border-color: #00a884;
+}
+
+body.dark-mode .user-card-profile-button,
+body.dark-mode .user-card-secondary-button {
+    background: #202c33;
+    border-color: #2a3942;
+    color: #d1d5db;
+}
+
+body.dark-mode .user-card-profile-button:hover:not(:disabled),
+body.dark-mode .user-card-secondary-button:hover:not(:disabled) {
+    background: #2a3942;
+    color: #ffffff;
+}
+
+/* =========================================================
+   RESPONSIVE DESIGN (MOBILE & TABLET)
+========================================================= */
+@media (max-width: 640px) {
+    .user-search-header-bar {
+        padding: 12px 16px;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 4px;
+    }
+
+    .user-search-header-center,
+    .user-search-header-right {
+        display: none;
+    }
+
+    .user-search-box {
+        padding: 12px 16px 4px;
+    }
+
+    .user-search-main-content {
+        padding: 8px 16px 24px;
+    }
+
+    .user-card {
+        padding: 12px;
+        gap: 12px;
+        flex-wrap: wrap;
+    }
+
+    .user-card-actions {
+        width: 100%;
+        justify-content: flex-end;
+        border-top: 1px solid #f1f5f9;
+        padding-top: 8px;
+        margin-top: 2px;
+    }
+
+    body.dark-mode .user-card-actions {
+        border-top-color: #222d34;
+    }
+}

@@ -1,0 +1,528 @@
+/* =========================================================
+   GROUP DETAILS PANEL STYLES (WHATSAPP WEB MODERN STYLE)
+========================================================= */
+
+.group-details-panel {
+    width: 360px;
+    max-width: 100%;
+    height: 100%;
+    background: #ffffff;
+    border-left: 1px solid #e2e8f0;
+    display: flex;
+    flex-direction: column;
+    overflow-x: hidden;
+    overflow-y: auto;
+    position: relative;
+    z-index: 20;
+    box-shadow: -4px 0 16px rgba(0, 0, 0, 0.05);
+    font-family: inherit;
+    box-sizing: border-box;
+}
+
+.group-details-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 18px;
+    background: #f8fafc;
+    border-bottom: 1px solid #e2e8f0;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    box-sizing: border-box;
+}
+
+.group-details-header h2 {
+    margin: 0;
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: #0f172a;
+}
+
+.group-details-header .group-details-close-btn,
+.group-details-header button {
+    background: transparent;
+    border: none;
+    font-size: 20px;
+    line-height: 1;
+    color: #64748b;
+    cursor: pointer;
+    padding: 6px 10px;
+    border-radius: 8px;
+    transition: all 0.15s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.group-details-header .group-details-close-btn:hover,
+.group-details-header button:hover {
+    background: #e2e8f0;
+    color: #0f172a;
+}
+
+.group-details-identity {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 20px 16px;
+    background: #ffffff;
+    border-bottom: 8px solid #f8fafc;
+    text-align: center;
+    gap: 12px;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.group-icon-editor {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+}
+
+.group-details-avatar {
+    width: 90px;
+    height: 90px;
+    border-radius: 50%;
+    background: #00a884;
+    color: #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 2.4rem;
+    font-weight: 700;
+    overflow: hidden;
+    box-shadow: 0 4px 14px rgba(0, 168, 132, 0.25);
+    flex-shrink: 0;
+}
+
+.group-details-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.group-icon-change-btn,
+.group-icon-remove {
+    background: #f1f5f9;
+    color: #475569;
+    border: none;
+    padding: 5px 12px;
+    border-radius: 8px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s ease;
+}
+
+.group-icon-change-btn:hover,
+.group-icon-remove:hover {
+    background: #e2e8f0;
+    color: #0f172a;
+}
+
+.group-icon-remove {
+    color: #ef4444;
+}
+
+.group-icon-actions {
+    display: flex;
+    gap: 8px;
+}
+
+.group-icon-actions button {
+    padding: 5px 12px;
+    border-radius: 6px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    border: none;
+    cursor: pointer;
+}
+
+.group-icon-actions button:first-child {
+    background: #00a884;
+    color: #ffffff;
+}
+
+.group-icon-actions button:last-child {
+    background: #f1f5f9;
+    color: #64748b;
+}
+
+.group-name-display {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    width: 100%;
+    box-sizing: border-box;
+    padding: 0 8px;
+}
+
+.group-name-display h3 {
+    margin: 0;
+    font-size: 1.2rem;
+    font-weight: 700;
+    color: #0f172a;
+    text-align: center;
+    word-break: break-word;
+    line-height: 1.35;
+    max-width: 100%;
+}
+
+.group-name-edit-btn {
+    background: rgba(0, 168, 132, 0.08);
+    border: none;
+    padding: 4px 12px;
+    border-radius: 12px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: #00a884;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    transition: all 0.15s ease;
+}
+
+.group-name-edit-btn:hover {
+    background: rgba(0, 168, 132, 0.18);
+}
+
+.group-rename-form {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.group-rename-form input {
+    width: 100%;
+    padding: 8px 12px;
+    border: 1.5px solid #00a884;
+    border-radius: 8px;
+    font-size: 0.92rem;
+    outline: none;
+    box-sizing: border-box;
+}
+
+.group-rename-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+}
+
+.group-rename-actions button {
+    padding: 5px 12px;
+    border-radius: 6px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    border: none;
+    cursor: pointer;
+}
+
+.group-rename-actions button[type="submit"] {
+    background: #00a884;
+    color: #ffffff;
+}
+
+.group-details-section {
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    border-bottom: 8px solid #f8fafc;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.group-details-section-title {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.group-details-section-title strong {
+    font-size: 0.92rem;
+    color: #0f172a;
+}
+
+.group-details-section-title span {
+    margin-left: 6px;
+    font-size: 0.8rem;
+    color: #64748b;
+    background: #f1f5f9;
+    padding: 2px 8px;
+    border-radius: 10px;
+}
+
+.group-add-button {
+    background: rgba(0, 168, 132, 0.1);
+    color: #00a884;
+    border: none;
+    padding: 5px 12px;
+    border-radius: 6px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.group-add-button:hover {
+    background: rgba(0, 168, 132, 0.2);
+}
+
+.group-add-participant {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 12px;
+    background: #f8fafc;
+    border-radius: 10px;
+    border: 1px solid #e2e8f0;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.group-add-participant h4 {
+    margin: 0;
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: #475569;
+}
+
+.group-add-status {
+    font-size: 0.82rem;
+    color: #64748b;
+    margin: 0;
+}
+
+.group-member-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.group-add-candidate,
+.group-member-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 10px;
+    border-radius: 10px;
+    background: #ffffff;
+    border: 1px solid #f1f5f9;
+    gap: 8px;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.group-member-avatar {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: #00a884;
+    color: #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 0.85rem;
+    flex-shrink: 0;
+    overflow: hidden;
+}
+
+.group-member-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.group-member-info {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    flex: 1;
+    overflow: hidden;
+}
+
+.group-member-info strong {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: #0f172a;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.group-member-info span {
+    font-size: 0.75rem;
+    color: #64748b;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.group-member-actions {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex-shrink: 0;
+}
+
+.group-candidate-add-btn,
+.group-role-action,
+.group-remove-button {
+    background: #f1f5f9;
+    border: none;
+    padding: 3px 8px;
+    border-radius: 6px;
+    font-size: 0.74rem;
+    font-weight: 600;
+    color: #475569;
+    cursor: pointer;
+    transition: background 0.15s ease;
+    white-space: nowrap;
+}
+
+.group-candidate-add-btn {
+    background: #00a884;
+    color: #ffffff;
+}
+
+.group-candidate-add-btn:hover {
+    background: #008f70;
+}
+
+.group-role-action:hover {
+    background: #e2e8f0;
+    color: #0f172a;
+}
+
+.group-remove-button {
+    color: #ef4444;
+}
+
+.group-remove-button:hover {
+    background: rgba(239, 68, 68, 0.1);
+}
+
+.group-role-badge {
+    font-size: 0.7rem;
+    font-weight: 700;
+    color: #00a884;
+    background: rgba(0, 168, 132, 0.12);
+    padding: 2px 6px;
+    border-radius: 10px;
+    white-space: nowrap;
+}
+
+.group-permission-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 6px 0;
+    font-size: 0.85rem;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.group-permission-row span {
+    color: #475569;
+}
+
+.group-permission-row strong {
+    color: #0f172a;
+    font-weight: 600;
+}
+
+.group-permission-toggle-btn {
+    padding: 4px 12px;
+    border-radius: 12px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    border: 1.5px solid transparent;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    white-space: nowrap;
+}
+
+.group-permission-toggle-btn.enabled {
+    background: rgba(0, 168, 132, 0.12);
+    color: #00a884;
+    border-color: rgba(0, 168, 132, 0.3);
+}
+
+.group-permission-toggle-btn.enabled:hover {
+    background: rgba(0, 168, 132, 0.25);
+}
+
+.group-permission-toggle-btn.disabled {
+    background: #f1f5f9;
+    color: #64748b;
+    border-color: #cbd5e1;
+}
+
+.group-permission-toggle-btn.disabled:hover {
+    background: #e2e8f0;
+    color: #334155;
+}
+
+.group-permission-toggle-btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.group-leave-section {
+    margin-top: auto;
+    border-bottom: none;
+}
+
+.group-leave-notice {
+    font-size: 0.8rem;
+    color: #eab308;
+    background: #fefce8;
+    padding: 8px 12px;
+    border-radius: 8px;
+    margin: 0;
+}
+
+.group-leave-button {
+    width: 100%;
+    padding: 10px;
+    background: rgba(239, 68, 68, 0.08);
+    color: #ef4444;
+    border: none;
+    border-radius: 10px;
+    font-size: 0.88rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.15s ease;
+}
+
+.group-leave-button:hover {
+    background: rgba(239, 68, 68, 0.18);
+}
+
+.group-leave-button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+@media (max-width: 768px) {
+    .group-details-panel {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        z-index: 1100;
+    }
+}
