@@ -22,13 +22,17 @@ const { generalLimiter, } = require("./middleware/rateLimiter");
 const app = express();
 
 // CORS
-const FRONTEND_URL = process.env.FRONTEND_URL || "http://localhost:5173";
+const configuredFrontendUrls = (process.env.FRONTEND_URL || "http://localhost:5173")
+  .split(",")
+  .map((u) => u.trim())
+  .filter(Boolean);
+
 const allowedOrigins = [
   "http://localhost:5173",
   "http://127.0.0.1:5173",
   "http://localhost:5174",
   "http://127.0.0.1:5174",
-  FRONTEND_URL
+  ...configuredFrontendUrls,
 ];
 
 app.use(

@@ -1,4 +1,7 @@
 const requiredEnvVariables = [
+    "DB_NAME",
+    "DB_USER",
+    "DB_HOST",
     "JWT_SECRET",
     "MAIL_USER",
     "MAIL_APP_PASSWORD",

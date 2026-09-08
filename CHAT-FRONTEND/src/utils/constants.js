@@ -1,5 +1,5 @@
-const resolveBackendUrl = () => {
-    const envUrl = import.meta.env.VITE_API_URL || "http://localhost:5000";
+const resolveBackendUrl = (configuredUrl, fallbackDefault = "http://localhost:5000") => {
+    const envUrl = configuredUrl || fallbackDefault;
     if (typeof window !== "undefined" && window.location?.hostname) {
         const currentHost = window.location.hostname;
         if (currentHost !== "localhost" && currentHost !== "127.0.0.1") {
@@ -9,8 +9,8 @@ const resolveBackendUrl = () => {
     return envUrl;
 };
 
-export const API_URL = resolveBackendUrl();
-export const SOCKET_URL = resolveBackendUrl();
+export const API_URL = resolveBackendUrl(import.meta.env.VITE_API_URL);
+export const SOCKET_URL = resolveBackendUrl(import.meta.env.VITE_SOCKET_URL || import.meta.env.VITE_API_URL);
 
 
 export const USER_ROLES = {
