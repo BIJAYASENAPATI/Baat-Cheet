@@ -411,14 +411,29 @@ router.post("/login", strictLimiter,
   async (req, res) => {
     try {
       const { identifier, password, } = req.body;
+      const trimmed = (identifier || "").trim();
+
+      // Auto-handle 10-digit phone numbers without +91
+      let phoneVariant = trimmed;
+      if (!trimmed.includes("@")) {
+        const cleaned = trimmed.replace(/[\s()-]/g, "");
+        if (/^\d{10}$/.test(cleaned)) {
+          phoneVariant = `+91${cleaned}`;
+        } else if (/^0\d{10}$/.test(cleaned)) {
+          phoneVariant = `+91${cleaned.slice(1)}`;
+        } else if (/^91\d{10}$/.test(cleaned)) {
+          phoneVariant = `+${cleaned}`;
+        }
+      }
 
       const user = await User
         .scope("withPassword")
         .findOne({
           where: {
             [Op.or]: [
-              { phone_number: identifier, },
-              { email: identifier, },
+              { phone_number: trimmed, },
+              { phone_number: phoneVariant, },
+              { email: trimmed, },
             ],
           },
         });

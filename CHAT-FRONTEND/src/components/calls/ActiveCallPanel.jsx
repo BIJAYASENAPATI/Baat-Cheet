@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { useSelector, useDispatch } from "react-redux";
 import { useNavigate } from "react-router-dom";
 import { useAudioCallControls } from "../../hooks/useAudioCallControls";
@@ -5,7 +6,7 @@ import {
     useCallDuration,
     formatCallDuration,
 } from "../../hooks/useCallDuration";
-import { setMinimizedCall } from "../../store/slices/callSlice";
+import { setMinimizedCall, setCallError } from "../../store/slices/callSlice";
 
 const ActiveCallPanel = ({ onEndCall }) => {
     const dispatch = useDispatch();
@@ -16,6 +17,17 @@ const ActiveCallPanel = ({ onEndCall }) => {
 
     const { isMicEnabled, isSpeakerEnabled, toggleMic, toggleSpeaker } = useAudioCallControls();
     const duration = useCallDuration(connectedAt);
+
+    // Auto-dismiss transient call error after 5 seconds
+    useEffect(() => {
+        if (!error) return;
+
+        const timer = setTimeout(() => {
+            dispatch(setCallError(null));
+        }, 5000);
+
+        return () => clearTimeout(timer);
+    }, [error, dispatch]);
 
     const peer = call?.recipient || call?.caller;
     const peerName = peer?.display_name || peer?.phone_number || "User";

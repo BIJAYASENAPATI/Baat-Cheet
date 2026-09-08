@@ -1,6 +1,6 @@
 const express = require("express");
 const router = express.Router();
-const { Message, ChatParticipant } = require("../db/db");
+const { Message, ChatParticipant, Chat } = require("../db/db");
 const authN = require("../middleware/authN");
 
 router.use(authN);
@@ -50,6 +50,8 @@ router.post("/", async (req, res) => {
             is_forwarded: true,
             forwarded_from_id: original.id,
         });
+
+        await Chat.update({ updated_at: new Date() }, { where: { id: chat_id } });
 
         res.status(201).json({ message: "Message forwarded", data: forwarded });
     } catch (error) {

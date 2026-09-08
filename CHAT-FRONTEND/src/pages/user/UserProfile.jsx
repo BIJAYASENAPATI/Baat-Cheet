@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect } from "react";
+import { useSelector } from "react-redux";
 import "./UserProfile.css";
 
 import {
@@ -64,6 +65,10 @@ import {
 import {
     isUserBlocked,
 } from "../../utils/blockHelpers";
+
+import {
+    formatLastSeen,
+} from "../../utils/chatHelpers";
 
 
 function UserProfile() {
@@ -221,6 +226,29 @@ function UserProfile() {
             currentUserPhone: currentUser?.phone_number,
             otherUserPhone: user?.phone_number,
         });
+
+    const isFriend = friendshipState === FRIENDSHIP_STATE.FRIENDS || user?.is_friend === true;
+
+    const targetPhone = user?.phone_number || decodedPhoneNumber;
+    const realtimePresence = useSelector((state) => (targetPhone ? state.presence?.byPhone?.[targetPhone] : null));
+
+    const isUserOnline = realtimePresence !== undefined && realtimePresence !== null
+        ? realtimePresence.is_online
+        : Boolean(user?.is_online);
+
+    const userLastSeen = realtimePresence?.last_seen !== undefined && realtimePresence?.last_seen !== null
+        ? realtimePresence.last_seen
+        : user?.last_seen;
+
+    // Live ticker to automatically update relative last seen (e.g. from "just now" to "today at ...")
+    const [, setTimeTick] = useState(0);
+    useEffect(() => {
+        if (isUserOnline || !userLastSeen || !isFriend) return;
+        const interval = setInterval(() => {
+            setTimeTick((t) => t + 1);
+        }, 10000); // Ticks every 10 seconds
+        return () => clearInterval(interval);
+    }, [isUserOnline, userLastSeen, isFriend]);
 
 
     const [showMenu, setShowMenu] = useState(false);
@@ -897,10 +925,10 @@ function UserProfile() {
                                 <span>{initial}</span>
                             )}
                         </div>
-                        {user?.is_online !== undefined && (
+                        {isUserOnline !== undefined && (
                             <span
-                                className={`public-profile-online-dot ${user.is_online ? "online" : "offline"}`}
-                                title={user.is_online ? "Online" : "Offline"}
+                                className={`public-profile-online-dot ${isUserOnline ? "online" : "offline"}`}
+                                title={isUserOnline ? "Online" : "Offline"}
                             />
                         )}
                     </div>
@@ -932,10 +960,14 @@ function UserProfile() {
                                 </div>
                             )}
 
-                            {user?.is_online !== undefined && (
-                                <div className={`public-profile-pill status-pill ${user.is_online ? "online" : "offline"}`}>
-                                    <span className="status-dot-icon">{user.is_online ? "🟢" : "⚪"}</span>
-                                    <span className="pill-text">{user.is_online ? "Online" : "Offline"}</span>
+                            {isUserOnline !== undefined && (
+                                <div className={`public-profile-pill status-pill ${isUserOnline ? "online" : "offline"}`}>
+                                    <span className="status-dot-icon">{isUserOnline ? "🟢" : "⚪"}</span>
+                                    <span className="pill-text">
+                                        {isUserOnline
+                                            ? "Online"
+                                            : (isFriend && userLastSeen ? formatLastSeen(userLastSeen) : "Offline")}
+                                    </span>
                                 </div>
                             )}
                         </div>

@@ -115,6 +115,19 @@ export const registerNotificationListeners = (socket, dispatch) => {
         const chatId = message.chat_id;
 
         dispatch(
+            baseApi.util.updateQueryData("getChats", undefined, (draftChats) => {
+                if (Array.isArray(draftChats)) {
+                    const target = draftChats.find((c) => Number(c.id) === Number(chatId));
+                    if (target) {
+                        target.last_message_at = message.created_at || new Date().toISOString();
+                        target.updated_at = message.created_at || new Date().toISOString();
+                        target.last_message = message;
+                    }
+                }
+            })
+        );
+
+        dispatch(
             baseApi.util.invalidateTags([
                 {
                     type: "Chat",

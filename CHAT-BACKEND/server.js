@@ -1,5 +1,13 @@
 require("dotenv").config();
 
+process.on("uncaughtException", (err) => {
+  console.error("❌ UNCAUGHT EXCEPTION:", err);
+});
+
+process.on("unhandledRejection", (reason, promise) => {
+  console.error("❌ UNHANDLED REJECTION:", reason);
+});
+
 const validateEnv = require("./utils/validateEnv");
 const { verifyMailConnection, } = require("./utils/mailer");
 validateEnv();
@@ -64,6 +72,7 @@ const adminModerationRouter = require("./router/admin-moderation");
 const adminAuditRouter = require("./router/admin-audit");
 const warningRouter = require("./router/warning");
 const contactRoutes = require("./router/contact");
+const locationRoutes = require("./router/location");
 const adminSettingsRouter = require("./router/admin-settings");
 const maintenanceCheck = require("./middleware/maintenanceCheck");
 
@@ -81,6 +90,7 @@ app.use("/api", adminSettingsRouter);              // /api/system/status, /api/a
 app.use("/auth", authRoutes);              // /auth/signup, /auth/login
 app.use("/api/chats", maintenanceCheck, chatRoutes);         // /api/chats, /api/chats/:id
 app.use("/api/messages", maintenanceCheck, messageRoutes);   // /api/messages
+app.use("/api/location", maintenanceCheck, locationRoutes);  // /api/location/reverse-geocode
 app.use("/upload", maintenanceCheck, uploadRoutes);          // /upload/profile
 app.use("/friend-request", maintenanceCheck, friendRequestRoutes);
 app.use("/conversation", maintenanceCheck, conversationRoutes);

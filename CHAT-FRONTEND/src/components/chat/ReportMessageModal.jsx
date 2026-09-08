@@ -102,8 +102,10 @@ function ReportMessageModal({ message, chatId, isOpen, onClose, onSuccess }) {
                     </div>
 
                     <div className="form-group checkbox-group">
-                        <label className="checkbox-label">
+                        <label className="checkbox-label" htmlFor="report-block-user-checkbox">
                             <input
+                                id="report-block-user-checkbox"
+                                name="blockUser"
                                 type="checkbox"
                                 checked={blockUser}
                                 onChange={(e) => setBlockUser(e.target.checked)}

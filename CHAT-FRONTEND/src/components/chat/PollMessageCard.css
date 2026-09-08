@@ -1,0 +1,229 @@
+/* =========================================================
+   WHATSAPP-STYLE POLL MESSAGE CARD STYLES
+========================================================= */
+
+.wa-poll-card {
+    min-width: 250px;
+    max-width: 320px;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 2px 2px 4px 2px;
+    user-select: none;
+}
+
+.wa-poll-card-fallback {
+    padding: 12px;
+    font-size: 13.5px;
+    color: #64748b;
+    font-style: italic;
+}
+
+.wa-poll-title-row {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    padding: 2px 4px;
+}
+
+.wa-poll-question {
+    margin: 0;
+    font-size: 15.5px;
+    font-weight: 700;
+    color: #111b21;
+    line-height: 1.35;
+    word-break: break-word;
+}
+
+.wa-poll-type-badge {
+    font-size: 11.5px;
+    color: #667781;
+    font-weight: 500;
+}
+
+/* Options Container */
+.wa-poll-options {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.wa-poll-option-item {
+    position: relative;
+    border-radius: 10px;
+    background: rgba(15, 23, 42, 0.04);
+    overflow: hidden;
+    cursor: pointer;
+    border: 1px solid rgba(0, 0, 0, 0.06);
+    transition: all 0.16s ease;
+}
+
+.wa-poll-option-item:hover {
+    background: rgba(15, 23, 42, 0.07);
+}
+
+.wa-poll-option-item.voted {
+    border-color: rgba(0, 168, 132, 0.4);
+}
+
+/* Progress bar fill */
+.wa-poll-option-progress {
+    position: absolute;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    background: rgba(0, 168, 132, 0.16);
+    border-radius: 9px;
+    transition: width 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    pointer-events: none;
+    z-index: 1;
+}
+
+.wa-poll-option-progress.leading {
+    background: rgba(0, 168, 132, 0.26);
+}
+
+.wa-poll-option-content {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+}
+
+/* Checkbox (Multi-answer) */
+.wa-poll-checkbox {
+    width: 18px;
+    height: 18px;
+    border-radius: 4px;
+    border: 2px solid #8696a0;
+    background: #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #ffffff;
+    flex-shrink: 0;
+    transition: all 0.15s ease;
+}
+
+.wa-poll-checkbox.checked {
+    background: #00a884;
+    border-color: #00a884;
+}
+
+/* Radio (Single-answer) */
+.wa-poll-radio {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    border: 2px solid #8696a0;
+    background: #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition: all 0.15s ease;
+}
+
+.wa-poll-radio.checked {
+    border-color: #00a884;
+}
+
+.wa-poll-radio-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: #00a884;
+}
+
+.wa-poll-option-label {
+    flex: 1;
+    font-size: 14.5px;
+    color: #111b21;
+    font-weight: 500;
+    word-break: break-word;
+}
+
+.wa-poll-option-meta {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex-shrink: 0;
+}
+
+.wa-poll-vote-count {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: #667781;
+}
+
+.wa-poll-option-item.voted .wa-poll-vote-count {
+    color: #00a884;
+}
+
+/* Footer view votes */
+.wa-poll-footer {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-top: 1px solid rgba(0, 0, 0, 0.06);
+    padding-top: 6px;
+    margin-top: 2px;
+}
+
+.wa-poll-view-votes-btn {
+    border: none;
+    background: transparent;
+    color: #00a884;
+    font-size: 13.5px;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+    padding: 4px 10px;
+    border-radius: 8px;
+    transition: background 0.15s ease, color 0.15s ease;
+}
+
+.wa-poll-view-votes-btn:hover {
+    background: rgba(0, 168, 132, 0.08);
+    color: #008f6f;
+}
+
+/* Dark Mode */
+body.dark-mode .wa-poll-question {
+    color: #e9edef;
+}
+
+body.dark-mode .wa-poll-type-badge {
+    color: #8696a0;
+}
+
+body.dark-mode .wa-poll-option-item {
+    background: rgba(255, 255, 255, 0.05);
+    border-color: rgba(255, 255, 255, 0.08);
+}
+
+body.dark-mode .wa-poll-option-item:hover {
+    background: rgba(255, 255, 255, 0.08);
+}
+
+body.dark-mode .wa-poll-option-label {
+    color: #e9edef;
+}
+
+body.dark-mode .wa-poll-checkbox,
+body.dark-mode .wa-poll-radio {
+    background: #111b21;
+    border-color: #64748b;
+}
+
+body.dark-mode .wa-poll-checkbox.checked {
+    background: #00a884;
+    border-color: #00a884;
+}
+
+body.dark-mode .wa-poll-footer {
+    border-top-color: rgba(255, 255, 255, 0.08);
+}

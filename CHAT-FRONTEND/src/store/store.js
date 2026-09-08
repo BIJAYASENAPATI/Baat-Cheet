@@ -6,6 +6,7 @@ import callReducer from "./slices/callSlice";
 import groupCallReducer from "./slices/groupCallSlice";
 import whiteboardReducer from "./slices/whiteboardSlice";
 import settingsReducer from "./slices/settingsSlice";
+import presenceReducer from "./slices/presenceSlice";
 
 export const store = configureStore({
     reducer: {
@@ -15,6 +16,7 @@ export const store = configureStore({
         groupCall: groupCallReducer,
         whiteboard: whiteboardReducer,
         settings: settingsReducer,
+        presence: presenceReducer,
         [baseApi.reducerPath]: baseApi.reducer,
     },
     middleware: (getDefaultMiddleware) =>

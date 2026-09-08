@@ -1,7 +1,7 @@
 const { Server } = require("socket.io");
 const jwt = require("jsonwebtoken");
 
-const { User, Chat, ChatParticipant, Message, MessageReaction, StarredMessage, Notification, BlockedUser, RefreshToken, Sequelize, } = require("../db/db");
+const { User, Chat, ChatParticipant, FriendRequest, Message, MessageReaction, StarredMessage, Notification, BlockedUser, RefreshToken, LiveLocation, Sequelize, } = require("../db/db");
 
 const { Op } = Sequelize;
 
@@ -231,7 +231,8 @@ function initSocket(httpServer) {
 
             if (onlineUsers.get(me).size === 1) {
                 await User.update({ is_online: true }, { where: { phone_number: me } });
-                io.emit("userOnline", { userId: me });
+                io.emit("userOnline", { userId: me, is_online: true });
+                io.emit("user_status_changed", { userId: me, is_online: true });
             }
 
             // Auto deliver pending messages when this user reconnects
@@ -301,7 +302,7 @@ function initSocket(httpServer) {
         // ============================================================
         // SEND MESSAGE
         socket.on("sendMessage",
-            async ({ chat_id, type, content, reply_to_id, mentions, }) => {
+            async ({ chat_id, type, content, reply_to_id, mentions, location_latitude, location_longitude, location_address, location_label, location_accuracy }) => {
                 try {
                     if (!chat_id || !content) {
                         return socket.emit("errorEvent", { error: "chat_id and content are required", });
@@ -351,12 +352,36 @@ function initSocket(httpServer) {
                     }
 
                     // ------------------------------------------------
+                    // EXTRACT LOCATION FIELDS
+                    let locLat = location_latitude ?? null;
+                    let locLng = location_longitude ?? null;
+                    let locAddr = location_address ?? null;
+                    let locLabel = location_label ?? null;
+                    let locAcc = location_accuracy ?? null;
+
+                    if ((!locLat || !locLng) && (type === "LOCATION" || (typeof content === "string" && (content.startsWith('{"type":"location"') || content.startsWith('{"type":"live_location"'))))) {
+                        try {
+                            const parsed = JSON.parse(content);
+                            if (parsed.lat != null) locLat = parsed.lat;
+                            if (parsed.lng != null) locLng = parsed.lng;
+                            if (parsed.address) locAddr = parsed.address;
+                            if (parsed.label) locLabel = parsed.label;
+                            if (parsed.accuracy != null) locAcc = parsed.accuracy;
+                        } catch (e) {}
+                    }
+
+                    // ------------------------------------------------
                     // CREATE MESSAGE
                     const message = await Message.create({
                         chat_id,
                         sender_id: me,
-                        type: type || "TEXT",
+                        type: type || (locLat != null ? "LOCATION" : "TEXT"),
                         content,
+                        location_latitude: locLat,
+                        location_longitude: locLng,
+                        location_address: locAddr,
+                        location_label: locLabel,
+                        location_accuracy: locAcc,
                         status: "SENT",
                         reply_to_id: reply_to_id || null,
 
@@ -850,12 +875,48 @@ function initSocket(httpServer) {
                 message.deleted_for_everyone = true;
                 await message.save();
 
+                await StarredMessage.destroy({ where: { message_id: message.id } });
+
                 io.to(`chat:${message.chat_id}`).emit("messageDeleted",
                     { chat_id: message.chat_id, message_id: message.id, }
                 );
 
             } catch (err) {
                 socket.emit("errorEvent", { error: err.message, });
+            }
+        });
+
+        // Batch delete messages for everyone
+        socket.on("batchDeleteMessages", async ({ message_ids }) => {
+            try {
+                if (!Array.isArray(message_ids) || message_ids.length === 0) {
+                    return;
+                }
+
+                const messages = await Message.findAll({
+                    where: { id: { [Sequelize.Op.in]: message_ids } },
+                });
+
+                const meUser = await User.findByPk(me);
+                const isAdmin = meUser && meUser.system_role === "SYSTEM_ADMIN";
+
+                for (const msg of messages) {
+                    const isOwner = msg.sender_id === me;
+                    if (!isOwner && !isAdmin) continue;
+                    if (msg.deleted_for_everyone) continue;
+
+                    msg.deleted_for_everyone = true;
+                    await msg.save();
+
+                    await StarredMessage.destroy({ where: { message_id: msg.id } });
+
+                    io.to(`chat:${msg.chat_id}`).emit("messageDeleted", {
+                        chat_id: msg.chat_id,
+                        message_id: msg.id,
+                    });
+                }
+            } catch (err) {
+                socket.emit("errorEvent", { error: err.message });
             }
         });
 
@@ -927,15 +988,23 @@ function initSocket(httpServer) {
         });
 
         // Toggle Star Message
-        socket.on("toggleStarMessage", async ({ message_id }) => {
+        socket.on("toggleStarMessage", async ({ message_id, action }) => {
             try {
-                if (!message_id) {
-                    return socket.emit("errorEvent", { error: "message_id is required" });
-                }
+                const me = socket.user?.phone_number;
+                if (!me) return;
 
                 const message = await Message.findByPk(message_id);
                 if (!message) {
                     return socket.emit("errorEvent", { error: "Message not found" });
+                }
+
+                const isCall =
+                    message.type === "CALL" ||
+                    message.message_type === "CALL" ||
+                    (message.type === "TEXT" && typeof message.content === "string" && message.content.startsWith('{"callType"'));
+                const isSystem = message.type === "SYSTEM" || message.message_type === "SYSTEM";
+                if (isCall || isSystem || message.deleted_for_everyone) {
+                    return socket.emit("errorEvent", { error: "Deleted messages, call logs and system messages cannot be starred" });
                 }
 
                 const membership = await ChatParticipant.findOne({
@@ -951,16 +1020,33 @@ function initSocket(httpServer) {
                 });
 
                 let is_starred = false;
-                if (existing) {
-                    await existing.destroy();
+                if (action === "star") {
+                    if (!existing) {
+                        await StarredMessage.create({
+                            user_id: me,
+                            message_id,
+                            chat_id: message.chat_id,
+                        });
+                    }
+                    is_starred = true;
+                } else if (action === "unstar") {
+                    if (existing) {
+                        await existing.destroy();
+                    }
                     is_starred = false;
                 } else {
-                    await StarredMessage.create({
-                        user_id: me,
-                        message_id,
-                        chat_id: message.chat_id,
-                    });
-                    is_starred = true;
+                    // default toggle
+                    if (existing) {
+                        await existing.destroy();
+                        is_starred = false;
+                    } else {
+                        await StarredMessage.create({
+                            user_id: me,
+                            message_id,
+                            chat_id: message.chat_id,
+                        });
+                        is_starred = true;
+                    }
                 }
 
                 // Notify room so active clients update UI in real-time
@@ -975,11 +1061,97 @@ function initSocket(httpServer) {
             }
         });
 
+        // batchToggleStarMessages → star/unstar multiple messages in batch
+        socket.on("batchToggleStarMessages", async ({ chat_id, message_ids, action = "toggle" }) => {
+            try {
+                const me = socket.user?.phone_number;
+                if (!me) return;
+
+                if (!Array.isArray(message_ids) || message_ids.length === 0) return;
+
+                const messages = await Message.findAll({
+                    where: { id: { [Sequelize.Op.in]: message_ids } },
+                    attributes: ["id", "chat_id", "type", "content", "deleted_for_everyone"],
+                });
+
+                const eligibleMessages = messages.filter((m) => {
+                    const isCall =
+                        m.type === "CALL" ||
+                        m.message_type === "CALL" ||
+                        (m.type === "TEXT" && typeof m.content === "string" && m.content.startsWith('{"callType"'));
+                    const isSystem = m.type === "SYSTEM" || m.message_type === "SYSTEM";
+                    return !isCall && !isSystem && !m.deleted_for_everyone;
+                });
+
+                if (eligibleMessages.length === 0) return;
+
+                const eligibleIds = eligibleMessages.map((m) => m.id);
+                const existingStarred = await StarredMessage.findAll({
+                    where: {
+                        user_id: me,
+                        message_id: { [Sequelize.Op.in]: eligibleIds },
+                    },
+                });
+
+                const existingStarredMap = new Set(existingStarred.map((s) => s.message_id));
+
+                let shouldStar = true;
+                if (action === "star") {
+                    shouldStar = true;
+                } else if (action === "unstar") {
+                    shouldStar = false;
+                } else {
+                    const allStarred = eligibleIds.every((id) => existingStarredMap.has(id));
+                    shouldStar = !allStarred;
+                }
+
+                const updates = {};
+                if (shouldStar) {
+                    const toCreate = [];
+                    for (const m of eligibleMessages) {
+                        if (!existingStarredMap.has(m.id)) {
+                            toCreate.push({
+                                user_id: me,
+                                message_id: m.id,
+                                chat_id: m.chat_id,
+                            });
+                        }
+                        updates[m.id] = true;
+                    }
+                    if (toCreate.length > 0) {
+                        await StarredMessage.bulkCreate(toCreate, { ignoreDuplicates: true });
+                    }
+                } else {
+                    await StarredMessage.destroy({
+                        where: {
+                            user_id: me,
+                            message_id: { [Sequelize.Op.in]: eligibleIds },
+                        },
+                    });
+                    for (const id of eligibleIds) {
+                        updates[id] = false;
+                    }
+                }
+
+                const chatIds = Array.from(new Set(eligibleMessages.map((m) => m.chat_id)));
+                for (const cId of chatIds) {
+                    io.to(`chat:${cId}`).emit("messageBatchStarUpdated", {
+                        chat_id: cId,
+                        userId: me,
+                        updates,
+                        is_starred: shouldStar,
+                    });
+                }
+            } catch (err) {
+                socket.emit("errorEvent", { error: err.message });
+            }
+        });
+
         // ============================================================
         // LIVE LOCATION HANDLERS
 
         // startLiveLocation → begin a live-location session
-        socket.on("startLiveLocation", async ({ chat_id, lat, lng, address, duration_seconds }) => {
+        socket.on("startLiveLocation", async ({ chat_id, lat, lng, address, accuracy, duration_seconds, duration_minutes }) => {
             try {
                 if (!chat_id || lat == null || lng == null) {
                     return socket.emit("errorEvent", { error: "chat_id, lat, and lng are required" });
@@ -997,7 +1169,7 @@ function initSocket(httpServer) {
                     return socket.emit("errorEvent", { error: "You cannot message this user" });
                 }
 
-                const durationSecs = Number(duration_seconds) || 3600;
+                const durationSecs = duration_minutes ? Number(duration_minutes) * 60 : (Number(duration_seconds) || 3600);
                 const expiresAt = new Date(Date.now() + durationSecs * 1000);
 
                 // Create the initial location message
@@ -1005,6 +1177,7 @@ function initSocket(httpServer) {
                     type: "live_location",
                     lat,
                     lng,
+                    accuracy: accuracy ? Number(accuracy) : null,
                     address: address || "",
                     expires_at: expiresAt.toISOString(),
                     duration: durationSecs,
@@ -1013,9 +1186,27 @@ function initSocket(httpServer) {
                 const message = await Message.create({
                     chat_id,
                     sender_id: me,
-                    type: "TEXT",
+                    type: "LIVE_LOCATION",
                     content: contentPayload,
+                    location_latitude: lat,
+                    location_longitude: lng,
+                    location_accuracy: accuracy ? Number(accuracy) : null,
+                    location_address: address || null,
+                    location_label: "Live location",
                     status: "SENT",
+                });
+
+                // Persist LiveLocation tracking record
+                await LiveLocation.create({
+                    message_id: message.id,
+                    chat_id,
+                    user_id: me,
+                    latitude: lat,
+                    longitude: lng,
+                    accuracy: accuracy ? Number(accuracy) : null,
+                    started_at: new Date(),
+                    expires_at: expiresAt,
+                    is_active: true,
                 });
 
                 const fullMessage = await Message.findByPk(message.id, {
@@ -1055,8 +1246,12 @@ function initSocket(httpServer) {
                 }
 
                 // Auto-expire after duration
-                const expiryTimer = setTimeout(() => {
+                const expiryTimer = setTimeout(async () => {
                     liveLocationSessions.delete(sessionKey);
+                    await LiveLocation.update(
+                        { is_active: false },
+                        { where: { message_id: message.id } }
+                    );
                     io.to(`chat:${chat_id}`).emit("liveLocationStopped", {
                         chat_id,
                         message_id: message.id,
@@ -1093,7 +1288,7 @@ function initSocket(httpServer) {
         });
 
         // updateLiveLocation → push new coordinates
-        socket.on("updateLiveLocation", async ({ chat_id, message_id, lat, lng, address }) => {
+        socket.on("updateLiveLocation", async ({ chat_id, message_id, lat, lng, accuracy, address }) => {
             try {
                 if (!chat_id || !message_id || lat == null || lng == null) {
                     return socket.emit("errorEvent", { error: "chat_id, message_id, lat, and lng are required" });
@@ -1107,7 +1302,7 @@ function initSocket(httpServer) {
                     return; // Session expired or mismatch — silently ignore
                 }
 
-                // Update the message content with latest position
+                // Update the message content and LiveLocation model with latest position
                 const message = await Message.findByPk(message_id);
                 if (!message) return;
 
@@ -1119,11 +1314,27 @@ function initSocket(httpServer) {
                     ...currentContent,
                     lat,
                     lng,
+                    accuracy: accuracy ? Number(accuracy) : currentContent.accuracy,
                     address: address || currentContent.address || "",
                     last_updated: new Date().toISOString(),
                 });
 
-                await message.update({ content: updatedContent });
+                await message.update({
+                    content: updatedContent,
+                    location_latitude: lat,
+                    location_longitude: lng,
+                    location_accuracy: accuracy ? Number(accuracy) : message.location_accuracy,
+                    location_address: address || message.location_address || null,
+                });
+
+                await LiveLocation.update(
+                    {
+                        latitude: lat,
+                        longitude: lng,
+                        accuracy: accuracy ? Number(accuracy) : null,
+                    },
+                    { where: { message_id } }
+                );
 
                 const payload = {
                     chat_id,
@@ -1131,6 +1342,7 @@ function initSocket(httpServer) {
                     user_id: me,
                     lat,
                     lng,
+                    accuracy: accuracy ? Number(accuracy) : null,
                     address: address || "",
                     last_updated: new Date().toISOString(),
                     expires_at: session.expires_at.toISOString(),
@@ -1158,8 +1370,14 @@ function initSocket(httpServer) {
                     clearTimeout(session.timer);
                     liveLocationSessions.delete(sessionKey);
 
+                    const targetMsgId = session.message_id || message_id;
+                    await LiveLocation.update(
+                        { is_active: false },
+                        { where: { message_id: targetMsgId } }
+                    );
+
                     const allParticipants = await ChatParticipant.findAll({ where: { chat_id } });
-                    const payload = { chat_id, message_id: session.message_id || message_id, user_id: me };
+                    const payload = { chat_id, message_id: targetMsgId, user_id: me };
                     io.to(`chat:${chat_id}`).emit("liveLocationStopped", payload);
                     allParticipants.forEach((p) => {
                         io.to(`user:${p.user_id}`).emit("liveLocationStopped", payload);
@@ -1242,9 +1460,51 @@ function initSocket(httpServer) {
                     }
                 );
 
-                io.emit("userOffline", {
+                // Find friends of `me`
+                const friendRelations = await FriendRequest.findAll({
+                    where: {
+                        status: "accepted",
+                        [Op.or]: [{ sender: me }, { receiver: me }],
+                    },
+                    attributes: ["sender", "receiver"],
+                });
+
+                const friendPhones = new Set(
+                    friendRelations.map((fr) => (fr.sender === me ? fr.receiver : fr.sender))
+                );
+
+                // Emit to each friend's personal room with last_seen
+                for (const friendPhone of friendPhones) {
+                    io.to(`user:${friendPhone}`).emit("user_status_changed", {
+                        userId: me,
+                        is_online: false,
+                        last_seen: lastSeen,
+                        lastSeen,
+                        isFriend: true,
+                    });
+                    io.to(`user:${friendPhone}`).emit("userOffline", {
+                        userId: me,
+                        is_online: false,
+                        last_seen: lastSeen,
+                        lastSeen,
+                        isFriend: true,
+                    });
+                }
+
+                // Broadcast to everyone else (non-friends) WITHOUT last_seen
+                socket.broadcast.emit("user_status_changed", {
                     userId: me,
-                    lastSeen,
+                    is_online: false,
+                    last_seen: null,
+                    lastSeen: null,
+                    isFriend: false,
+                });
+                socket.broadcast.emit("userOffline", {
+                    userId: me,
+                    is_online: false,
+                    last_seen: null,
+                    lastSeen: null,
+                    isFriend: false,
                 });
 
             } catch (err) {

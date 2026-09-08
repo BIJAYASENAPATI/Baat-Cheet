@@ -1,4 +1,4 @@
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import { useSelector, useDispatch } from "react-redux";
 import { useVideoCallControls } from "../../hooks/useVideoCallControls";
 import { useAudioCallControls } from "../../hooks/useAudioCallControls";
@@ -28,6 +28,17 @@ const ActiveVideoCallPanel = ({ onEndCall }) => {
     const { isSpeakerEnabled, toggleSpeaker } = useAudioCallControls();
     const { isStarting, toggleScreenShare, dismissScreenShareError } = useScreenShare();
     const duration = useCallDuration(connectedAt);
+
+    // Auto-dismiss screen share error after 5 seconds (only shown to the local user who initiated)
+    useEffect(() => {
+        if (!screenShareError) return;
+
+        const timer = setTimeout(() => {
+            dismissScreenShareError();
+        }, 5000);
+
+        return () => clearTimeout(timer);
+    }, [screenShareError, dismissScreenShareError]);
 
     const peer = call?.recipient || call?.caller;
     const peerName = peer?.display_name || peer?.phone_number || "User";

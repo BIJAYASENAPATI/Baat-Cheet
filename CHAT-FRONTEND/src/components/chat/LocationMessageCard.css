@@ -262,6 +262,18 @@
     color: #a0aec0;
 }
 
+.loc-card-accuracy {
+    display: inline-block;
+    font-size: 10.5px;
+    font-weight: 600;
+    color: #00a884;
+    background: rgba(0, 168, 132, 0.1);
+    padding: 1px 6px;
+    border-radius: 4px;
+    width: fit-content;
+    margin-top: 2px;
+}
+
 /* Stop Sharing Action Bar */
 .loc-card-action-bar {
     margin-top: 10px;

@@ -403,14 +403,49 @@
 }
 
 .call-error {
-    background: rgba(239, 68, 68, 0.15);
+    background: rgba(239, 68, 68, 0.18);
     color: #fca5a5;
-    border: 1px solid rgba(239, 68, 68, 0.3);
+    border: 1px solid rgba(239, 68, 68, 0.35);
     padding: 8px 14px;
     border-radius: 12px;
     font-size: 0.85rem;
     font-weight: 600;
     width: 100%;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.call-error.screen-share-error-chip {
+    width: auto;
+    max-width: 90%;
+    margin: 8px auto 0 auto;
+    background: rgba(239, 68, 68, 0.25);
+    backdrop-filter: blur(10px);
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+    animation: fadeInSlide 0.25s ease-out;
+}
+
+.call-error .dismiss-error-btn {
+    background: transparent;
+    border: none;
+    color: #fca5a5;
+    font-size: 0.95rem;
+    cursor: pointer;
+    padding: 2px 6px;
+    border-radius: 6px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
+    transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.call-error .dismiss-error-btn:hover {
+    background: rgba(239, 68, 68, 0.35);
+    color: #ffffff;
 }
 
 /* Responsive adjustments */

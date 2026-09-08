@@ -19,6 +19,7 @@ import {
     getAccountStatusFromUser,
     getModerationDetailsFromUser,
 } from "../../utils/moderationHelpers";
+import { normalizePhoneNumber } from "../../utils/userIdentity";
 
 
 function Login() {
@@ -121,7 +122,10 @@ function Login() {
             return;
         }
 
-        const identifier = formData.identifier.trim();
+        let identifier = formData.identifier.trim();
+        if (!identifier.includes("@")) {
+            identifier = normalizePhoneNumber(identifier);
+        }
 
         try {
             const result = await login({
@@ -383,7 +387,7 @@ function Login() {
                             id="identifier"
                             name="identifier"
                             type="text"
-                            placeholder="you@example.com or +919876543210"
+                            placeholder="you@example.com or 9876543210"
                             value={formData.identifier}
                             onChange={handleChange}
                             disabled={isLoading}

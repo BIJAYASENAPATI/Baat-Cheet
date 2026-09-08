@@ -1,14 +1,33 @@
 const { body, param, query, } = require("express-validator");
 
 
+// Helper: auto-prepend +91 to 10-digit Indian numbers
+const sanitizeIndianPhone = (val) => {
+    if (typeof val === "string") {
+        const cleaned = val.trim().replace(/[\s()-]/g, "");
+        if (/^\d{10}$/.test(cleaned)) {
+            return `+91${cleaned}`;
+        }
+        if (/^0\d{10}$/.test(cleaned)) {
+            return `+91${cleaned.slice(1)}`;
+        }
+        if (/^91\d{10}$/.test(cleaned)) {
+            return `+${cleaned}`;
+        }
+        return cleaned;
+    }
+    return val;
+};
+
 // ============================================================
 // PHONE NUMBER
 const phoneNumber = (field = "phone_number") =>
     body(field)
         .trim()
+        .customSanitizer(sanitizeIndianPhone)
         .matches(/^\+91[6-9]\d{9}$/)
         .withMessage(
-            `${field} must be a valid Indian mobile number with +91 country code`
+            `${field} must be a valid 10-digit Indian mobile number`
         );
 
 
@@ -116,9 +135,10 @@ const idParam = ( field = "id" ) =>
 const userIdBody = (field = "user_id") =>
     body(field)
         .trim()
+        .customSanitizer(sanitizeIndianPhone)
         .matches(/^\+91[6-9]\d{9}$/)
         .withMessage(
-            `${field} must be a valid Indian mobile number with +91 country code`
+            `${field} must be a valid 10-digit Indian mobile number`
         );
 
 

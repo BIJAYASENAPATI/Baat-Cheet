@@ -45,6 +45,7 @@ export const connectSocket = (
             auth: {
                 token: accessToken,
             },
+            transports: ["websocket", "polling"],
             autoConnect: true,
             reconnection: true,
             reconnectionAttempts: Infinity,

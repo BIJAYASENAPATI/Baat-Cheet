@@ -3,6 +3,7 @@ import "./Signup.css";
 import { Link, useNavigate } from "react-router-dom";
 
 import { useSignupMutation } from "../../api/authApi";
+import { normalizePhoneNumber } from "../../utils/userIdentity";
 
 
 function Signup() {
@@ -66,7 +67,7 @@ function Signup() {
 
 
         const phone =
-            formData.phone_number.trim();
+            normalizePhoneNumber(formData.phone_number.trim());
 
         const displayName =
             formData.display_name.trim();
@@ -88,7 +89,7 @@ function Signup() {
         ) {
 
             errors.phone_number =
-                "Enter phone number with country code, for example +919876543210.";
+                "Enter a valid 10-digit mobile number.";
         }
 
 
@@ -175,7 +176,7 @@ function Signup() {
             const payload = {
 
                 phone_number:
-                    formData.phone_number.trim(),
+                    normalizePhoneNumber(formData.phone_number.trim()),
 
                 display_name:
                     formData.display_name.trim(),
@@ -322,7 +323,7 @@ function Signup() {
                             id="phone_number"
                             name="phone_number"
                             type="tel"
-                            placeholder="+919876543210"
+                            placeholder="9876543210"
                             value={
                                 formData.phone_number
                             }

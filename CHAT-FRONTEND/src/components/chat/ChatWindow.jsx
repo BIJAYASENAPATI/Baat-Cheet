@@ -17,6 +17,7 @@ import {
     useGetPinnedMessagesQuery,
     useUnpinMessageMutation,
     useToggleStarMessageMutation,
+    useBatchToggleStarMessagesMutation,
     useMarkChatAsReadMutation,
 } from "../../api/chatApi";
 
@@ -27,6 +28,8 @@ import {
 } from "../../api/messageApi";
 
 import { useGetContactsQuery } from "../../api/contactApi";
+import { useGetFriendRequestsQuery } from "../../api/friendRequestApi";
+import { getFriendshipState, FRIENDSHIP_STATE } from "../../utils/friendship";
 
 import useAuth
     from "../../hooks/useAuth";
@@ -42,11 +45,17 @@ import {
     getGroupInitial,
     getGroupMetadata,
     getTypingText,
+    formatLastSeen,
+    isMessageCallOrSystem,
+    isCallMessage,
+    isOwnMessage,
 } from "../../utils/chatHelpers";
 
 import {
     getApiErrorMessage,
 } from "../../utils/errorHelpers";
+
+import { API_URL } from "../../utils/constants";
 
 import {
     getSocket,
@@ -84,6 +93,12 @@ function ChatWindow({
     const [isGroupDetailsOpen, setIsGroupDetailsOpen] = useState(false);
     const [showCallMenu, setShowCallMenu] = useState(false);
     const callMenuRef = useRef(null);
+
+    // Multi-message selection mode
+    const [isSelectionMode, setIsSelectionMode] = useState(false);
+    const [selectedMessageIds, setSelectedMessageIds] = useState(new Set());
+    const [showBatchDeleteModal, setShowBatchDeleteModal] = useState(false);
+    const [batchToggleStarMessagesMutation] = useBatchToggleStarMessagesMutation();
 
     // Live location updates: messageId → { lat, lng, address, expires_at, stopped }
     const [liveLocationUpdates, setLiveLocationUpdates] = useState({});
@@ -262,6 +277,9 @@ function ChatWindow({
         setIsGroupDetailsOpen(false);
         setShowMoreMenu(false);
         setShowCallMenu(false);
+        setIsSelectionMode(false);
+        setSelectedMessageIds(new Set());
+        setShowBatchDeleteModal(false);
 
         const shouldSearch = searchParams.get("search") === "true";
         setShowSearch(shouldSearch);
@@ -532,6 +550,26 @@ function ChatWindow({
             }
         };
 
+        const handleMessageBatchStarUpdated = ({ chat_id, message_ids, userId, is_starred, results }) => {
+            if (Number(chat_id) !== Number(chatId)) return;
+            if (userId === currentUser?.phone_number) {
+                const idSet = new Set((message_ids || []).map(Number));
+                const resultMap = new Map((results || []).map((r) => [Number(r.message_id), Boolean(r.is_starred)]));
+                setRealtimeMessages((prev) =>
+                    prev.map((msg) => {
+                        if (idSet.has(Number(msg.id))) {
+                            const starVal = resultMap.has(Number(msg.id))
+                                ? resultMap.get(Number(msg.id))
+                                : Boolean(is_starred);
+                            return { ...msg, is_starred: starVal };
+                        }
+                        return msg;
+                    })
+                );
+                refetchMessages();
+            }
+        };
+
         const handleLiveLocationUpdate = ({ chat_id, message_id, lat, lng, address, expires_at }) => {
             if (Number(chat_id) !== Number(chatId)) return;
             setLiveLocationUpdates((prev) => ({
@@ -570,8 +608,18 @@ function ChatWindow({
             );
         };
 
+        const handlePollUpdated = (data) => {
+            if (!data) return;
+            if (Number(data.chat_id) !== Number(chatId)) return;
+            if (data.message) {
+                handleUpdateMessage(data.message);
+            }
+        };
+
         socket.on("receiveMessage", handleReceiveMessage);
         socket.on("updateMessage", handleUpdateMessage);
+        socket.on("message_updated", handleUpdateMessage);
+        socket.on("poll_updated", handlePollUpdated);
         socket.on("typing", handleTyping);
         socket.on("stopTyping", handleStopTyping);
         socket.on("messageDelivered", handleMessageDelivered);
@@ -581,12 +629,15 @@ function ChatWindow({
         socket.on("messagePinned", handleMessagePinned);
         socket.on("messageUnpinned", handleMessageUnpinned);
         socket.on("messageStarUpdated", handleMessageStarUpdated);
+        socket.on("messageBatchStarUpdated", handleMessageBatchStarUpdated);
         socket.on("liveLocationUpdate", handleLiveLocationUpdate);
         socket.on("liveLocationStopped", handleLiveLocationStopped);
 
         return () => {
             socket.off("receiveMessage", handleReceiveMessage);
             socket.off("updateMessage", handleUpdateMessage);
+            socket.off("message_updated", handleUpdateMessage);
+            socket.off("poll_updated", handlePollUpdated);
             socket.off("typing", handleTyping);
             socket.off("stopTyping", handleStopTyping);
             socket.off("messageDelivered", handleMessageDelivered);
@@ -596,6 +647,7 @@ function ChatWindow({
             socket.off("messagePinned", handleMessagePinned);
             socket.off("messageUnpinned", handleMessageUnpinned);
             socket.off("messageStarUpdated", handleMessageStarUpdated);
+            socket.off("messageBatchStarUpdated", handleMessageBatchStarUpdated);
             socket.off("liveLocationUpdate", handleLiveLocationUpdate);
             socket.off("liveLocationStopped", handleLiveLocationStopped);
         };
@@ -772,49 +824,280 @@ function ChatWindow({
     const [toggleStarMessageMutation] = useToggleStarMessageMutation();
 
     const handleToggleStarMessage = useCallback(
-        async (messageId) => {
-            try {
-                setRealtimeMessages((prev) =>
-                    prev.map((msg) => {
-                        if (Number(msg.id) === Number(messageId)) {
-                            return { ...msg, is_starred: !msg.is_starred };
-                        }
-                        return msg;
-                    })
-                );
+        async (messageId, requestedAction = null) => {
+            const currentMsg = combinedMessages.find((m) => Number(m.id) === Number(messageId));
+            const isCurrentlyStarred = Boolean(currentMsg?.is_starred);
+            const willBeStarred = requestedAction ? requestedAction === "star" : !isCurrentlyStarred;
+            const action = willBeStarred ? "star" : "unstar";
 
-                const socket = getSocket();
-                if (socket && socket.connected) {
-                    socket.emit("toggleStarMessage", { message_id: messageId });
+            // Optimistic update
+            setRealtimeMessages((prev) =>
+                prev.map((msg) => {
+                    if (Number(msg.id) === Number(messageId)) {
+                        return { ...msg, is_starred: willBeStarred };
+                    }
+                    return msg;
+                })
+            );
+
+            const socket = getSocket();
+            if (socket && socket.connected) {
+                socket.emit("toggleStarMessage", { message_id: messageId, action });
+            } else {
+                try {
+                    await toggleStarMessageMutation({ messageId, action, chatId }).unwrap();
+                } catch (error) {
+                    console.error("Star message error:", error);
                 }
-
-                await toggleStarMessageMutation({ messageId }).unwrap();
-            } catch (error) {
-                console.error("Star message error:", error);
             }
         },
-        [toggleStarMessageMutation]
+        [combinedMessages, toggleStarMessageMutation, chatId]
     );
+
+    // ── MULTI-SELECT HANDLERS & BATCH OPERATIONS ───────────────────
+    const eligibleMessages = useMemo(() => {
+        return messagesToRender.filter((m) => !isMessageCallOrSystem(m));
+    }, [messagesToRender]);
+
+    const handleStartSelection = useCallback((msgId) => {
+        setIsSelectionMode(true);
+        if (msgId != null) {
+            const currentMsg = combinedMessages.find((m) => Number(m.id) === Number(msgId));
+            if (currentMsg && !isMessageCallOrSystem(currentMsg)) {
+                setSelectedMessageIds(new Set([Number(msgId)]));
+            } else {
+                setSelectedMessageIds(new Set());
+            }
+        } else {
+            setSelectedMessageIds(new Set());
+        }
+    }, [combinedMessages]);
+
+    const handleToggleSelect = useCallback((msgId) => {
+        const idNum = Number(msgId);
+        const currentMsg = combinedMessages.find((m) => Number(m.id) === idNum);
+        if (currentMsg && isMessageCallOrSystem(currentMsg)) {
+            return;
+        }
+
+        setSelectedMessageIds((prev) => {
+            const next = new Set(prev);
+            if (next.has(idNum)) {
+                next.delete(idNum);
+            } else {
+                next.add(idNum);
+            }
+            if (next.size === 0) {
+                setIsSelectionMode(false);
+            }
+            return next;
+        });
+    }, [combinedMessages]);
+
+    const handleSelectAllEligible = useCallback(() => {
+        const eligibleIds = eligibleMessages.map((m) => Number(m.id));
+        if (eligibleIds.length === 0) return;
+
+        setSelectedMessageIds((prev) => {
+            const allSelected = eligibleIds.every((id) => prev.has(id));
+            if (allSelected) {
+                return new Set();
+            } else {
+                return new Set(eligibleIds);
+            }
+        });
+    }, [eligibleMessages]);
+
+    const handleCancelSelection = useCallback(() => {
+        setIsSelectionMode(false);
+        setSelectedMessageIds(new Set());
+        setShowBatchDeleteModal(false);
+    }, []);
+
+    const handleBatchStarToggle = useCallback(async () => {
+        if (selectedMessageIds.size === 0) return;
+        const eligibleSelected = combinedMessages.filter(
+            (m) => selectedMessageIds.has(Number(m.id)) && !isMessageCallOrSystem(m) && !m.deleted_for_everyone
+        );
+        if (eligibleSelected.length === 0) {
+            handleCancelSelection();
+            return;
+        }
+
+        const eligibleIds = eligibleSelected.map((m) => Number(m.id));
+        const allStarred = eligibleSelected.every((m) => Boolean(m.is_starred));
+        const action = allStarred ? "unstar" : "star";
+        const nextStarState = !allStarred;
+
+        // Optimistic UI update only for eligible, non-deleted messages
+        setRealtimeMessages((prev) =>
+            prev.map((msg) => {
+                if (selectedMessageIds.has(Number(msg.id)) && !isMessageCallOrSystem(msg) && !msg.deleted_for_everyone) {
+                    return { ...msg, is_starred: nextStarState };
+                }
+                return msg;
+            })
+        );
+
+        const socket = getSocket();
+        if (socket && socket.connected) {
+            socket.emit("batchToggleStarMessages", {
+                message_ids: eligibleIds,
+                chat_id: chatId,
+                action,
+            });
+        } else {
+            try {
+                await batchToggleStarMessagesMutation({
+                    message_ids: eligibleIds,
+                    chatId,
+                    action,
+                }).unwrap();
+            } catch (err) {
+                console.error("Batch star mutation failed:", err);
+            }
+        }
+
+        handleCancelSelection();
+    }, [selectedMessageIds, combinedMessages, chatId, batchToggleStarMessagesMutation, handleCancelSelection]);
+
+    const handleBatchCopy = useCallback(() => {
+        if (selectedMessageIds.size === 0) return;
+        const selectedMsgsList = combinedMessages
+            .filter(
+                (m) =>
+                    selectedMessageIds.has(Number(m.id)) &&
+                    !isMessageCallOrSystem(m) &&
+                    !m.deleted_for_everyone
+            )
+            .sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
+
+        const text = selectedMsgsList
+            .map((m) => m.content || m.text || (m.media_url ? `[Attachment: ${m.media_url}]` : ""))
+            .filter(Boolean)
+            .join("\n");
+
+        if (text) {
+            navigator.clipboard.writeText(text);
+        }
+        handleCancelSelection();
+    }, [selectedMessageIds, combinedMessages, handleCancelSelection]);
+
+    const handleBatchDelete = useCallback((mode = "me") => {
+        if (selectedMessageIds.size === 0) return;
+        const ids = Array.from(selectedMessageIds);
+
+        if (mode === "everyone") {
+            const socket = getSocket();
+            if (socket && socket.connected) {
+                socket.emit("batchDeleteMessages", { message_ids: ids });
+            } else {
+                ids.forEach((id) => handleDeleteMessage(id, "everyone"));
+            }
+        } else {
+            setHiddenMessageIds((prev) => {
+                const next = new Set(prev);
+                ids.forEach((id) => next.add(Number(id)));
+                return next;
+            });
+            setRealtimeMessages((prev) => prev.filter((m) => !selectedMessageIds.has(Number(m.id))));
+        }
+        setShowBatchDeleteModal(false);
+        handleCancelSelection();
+    }, [selectedMessageIds, handleDeleteMessage, handleCancelSelection]);
+
+    const selectedMsgs = useMemo(
+        () => combinedMessages.filter((m) => selectedMessageIds.has(Number(m.id))),
+        [combinedMessages, selectedMessageIds]
+    );
+
+    const starrableSelectedMsgs = useMemo(
+        () => selectedMsgs.filter((m) => !m.deleted_for_everyone && !isMessageCallOrSystem(m)),
+        [selectedMsgs]
+    );
+    const canBatchStar = starrableSelectedMsgs.length > 0;
+
+    const copyableSelectedMsgs = useMemo(
+        () =>
+            selectedMsgs.filter(
+                (m) =>
+                    !m.deleted_for_everyone &&
+                    !isMessageCallOrSystem(m) &&
+                    (m.content || m.text || m.media_url)
+            ),
+        [selectedMsgs]
+    );
+    const canBatchCopy = copyableSelectedMsgs.length > 0;
+
+    const areAllSelectedStarred = useMemo(
+        () => starrableSelectedMsgs.length > 0 && starrableSelectedMsgs.every((m) => Boolean(m.is_starred)),
+        [starrableSelectedMsgs]
+    );
+
+    const canDeleteForEveryone = useMemo(() => {
+        if (selectedMsgs.length === 0) return false;
+        // Cannot delete for everyone if ANY selected message is already deleted for everyone
+        if (selectedMsgs.some((m) => m.deleted_for_everyone)) {
+            return false;
+        }
+        if (currentUser?.system_role === "SYSTEM_ADMIN") return true;
+        return selectedMsgs.every((m) => isOwnMessage(m, currentUser));
+    }, [selectedMsgs, currentUser]);
 
     // ── LOCATION HANDLERS ─────────────────────────────────────────
     const activeLiveSessionRef = useRef(null); // { messageId, watchId, chatId }
 
-    const handleSendLocation = useCallback(({ lat, lng, address }) => {
+    const accessToken = useSelector((state) => state.auth?.accessToken);
+
+    const handleSendLocation = useCallback(async ({ lat, lng, address, label, accuracy }) => {
         if (!chatId) return;
-        const content = JSON.stringify({ type: "location", lat, lng, address });
+        const content = JSON.stringify({
+            type: "location",
+            lat,
+            lng,
+            address,
+            label,
+            accuracy,
+        });
         const socket = getSocket();
         if (socket && socket.connected) {
             socket.emit("sendMessage", {
                 chat_id: chatId,
-                type: "TEXT",
+                type: "LOCATION",
                 content,
+                location_latitude: lat,
+                location_longitude: lng,
+                location_address: address,
+                location_label: label,
+                location_accuracy: accuracy,
                 reply_to_id: null,
                 mentions: [],
             });
+        } else {
+            // Fallback to REST endpoint
+            try {
+                await fetch(`${API_URL}/api/messages/location`, {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                        ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
+                    },
+                    body: JSON.stringify({
+                        chat_id: chatId,
+                        latitude: lat,
+                        longitude: lng,
+                        accuracy,
+                        address,
+                        label,
+                    }),
+                });
+            } catch (err) {
+                console.error("Failed to send location via REST:", err);
+            }
         }
-    }, [chatId]);
+    }, [chatId, accessToken]);
 
-    const handleShareLiveLocation = useCallback(({ lat, lng, address, duration_seconds }) => {
+    const handleShareLiveLocation = useCallback(({ lat, lng, address, label, accuracy, duration_seconds }) => {
         if (!chatId) return;
         const socket = getSocket();
         if (!socket || !socket.connected) return;
@@ -825,6 +1108,8 @@ function ChatWindow({
             lat,
             lng,
             address,
+            label,
+            accuracy,
             duration_seconds,
         });
 
@@ -877,6 +1162,44 @@ function ChatWindow({
         }
     }, [chatId]);
 
+    const handleSendPoll = useCallback(async ({ question, options, allow_multiple }) => {
+        if (!chatId) return;
+        try {
+            const res = await fetch(`${API_URL}/api/messages/poll`, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
+                },
+                body: JSON.stringify({
+                    chat_id: chatId,
+                    question,
+                    options,
+                    allow_multiple,
+                    reply_to_id: replyingTo?.id || null,
+                }),
+            });
+
+            if (!res.ok) {
+                const errData = await res.json().catch(() => ({}));
+                throw new Error(errData.error || "Failed to create poll");
+            }
+
+            const data = await res.json();
+            if (data?.data) {
+                setRealtimeMessages((prev) => {
+                    const exists = prev.some((m) => Number(m.id) === Number(data.data.id));
+                    if (exists) return prev;
+                    return [...prev, data.data];
+                });
+            }
+            setReplyingTo(null);
+        } catch (err) {
+            console.error("Failed to create poll:", err);
+            throw err;
+        }
+    }, [chatId, accessToken, replyingTo]);
+
 
     const groupMetadata =
         getGroupMetadata(
@@ -896,12 +1219,78 @@ function ChatWindow({
             contactsMap
         );
 
+    const otherParticipant = displayData?.otherParticipant;
+    const otherPhone = otherParticipant?.phone_number;
+
+    // Real-time presence from Redux presence slice
+    const realtimePresence = useSelector((state) => (otherPhone ? state.presence?.byPhone?.[otherPhone] : null));
+
+    // Current online status (realtime state takes precedence if defined)
+    const isOtherOnline = realtimePresence !== undefined && realtimePresence !== null
+        ? realtimePresence.is_online
+        : Boolean(otherParticipant?.is_online);
+
+    // Current last seen timestamp
+    const otherLastSeen = realtimePresence?.last_seen !== undefined && realtimePresence?.last_seen !== null
+        ? realtimePresence.last_seen
+        : otherParticipant?.last_seen;
+
+    // Fetch friend requests to check friendship status if not already on participant
+    const { data: friendRequests = [] } = useGetFriendRequestsQuery(
+        { type: "all" },
+        { skip: !otherPhone || displayData.isGroup || displayData.isSelf }
+    );
+
+    const isFriend = useMemo(() => {
+        if (!otherPhone || displayData.isGroup || displayData.isSelf) return false;
+        if (otherParticipant?.is_friend !== undefined) {
+            return Boolean(otherParticipant.is_friend);
+        }
+        if (!currentUser?.phone_number) return false;
+        const { state } = getFriendshipState({
+            requests: friendRequests,
+            currentUserPhone: currentUser.phone_number,
+            otherUserPhone: otherPhone,
+        });
+        return state === FRIENDSHIP_STATE.FRIENDS;
+    }, [otherParticipant?.is_friend, friendRequests, currentUser?.phone_number, otherPhone, displayData.isGroup, displayData.isSelf]);
 
     const typingText = getTypingText(
         Array.from(typingUsers),
         chat,
         currentUser
     );
+
+    // Live ticker to automatically update relative last seen (e.g. from "just now" to "today at ...")
+    const [timeTick, setTimeTick] = useState(0);
+    useEffect(() => {
+        if (isOtherOnline || !otherLastSeen || !isFriend) return;
+        const interval = setInterval(() => {
+            setTimeTick((t) => t + 1);
+        }, 10000); // Ticks every 10 seconds to transition time smoothly
+        return () => clearInterval(interval);
+    }, [isOtherOnline, otherLastSeen, isFriend]);
+
+    // Subtitle logic: Friends show last seen when offline; non-friends only show online when active
+    const headerSubtitle = useMemo(() => {
+        if (typingText) return typingText;
+        if (displayData.isGroup) {
+            return `${chat?.participants?.length || 0} members`;
+        }
+        if (displayData.isSelf) {
+            return "Message yourself";
+        }
+        // Direct 1-on-1 chat:
+        if (isOtherOnline) {
+            return "online";
+        }
+        // If offline: only show last seen if friend!
+        if (isFriend && otherLastSeen) {
+            return formatLastSeen(otherLastSeen);
+        }
+        // If not friend: do not show last seen
+        return "";
+    }, [typingText, displayData.isGroup, displayData.isSelf, chat?.participants?.length, isOtherOnline, isFriend, otherLastSeen, timeTick]);
 
 
     const errorMessage =
@@ -971,280 +1360,373 @@ function ChatWindow({
         <div className="chat-window-container">
             <section className="chat-window">
 
-                <header className="chat-window-header">
-                    <button
-                        type="button"
-                        className="chat-mobile-back-button"
-                        onClick={onBack}
-                        aria-label="Back to conversations"
-                    >
-                        ←
-                    </button>
-
-                    {showSearch ? (
-                        <div className="chat-header-search-wrap" ref={searchWrapRef}>
-                            <input
-                                ref={searchInputRef}
-                                id="chat-header-messages-search-input"
-                                name="searchMessages"
-                                type="text"
-                                className="chat-header-search-input"
-                                placeholder="Search messages..."
-                                value={searchQuery}
-                                onChange={(e) => setSearchQuery(e.target.value)}
-                                autoFocus
-                                autoComplete="off"
-                            />
+                {isSelectionMode ? (
+                    <header className="chat-window-header chat-selection-header">
+                        <div className="chat-selection-left">
                             <button
                                 type="button"
-                                className="chat-header-search-clear"
-                                onClick={() => {
-                                    setShowSearch(false);
-                                    setSearchQuery("");
-                                }}
-                                title="Close search"
-                                aria-label="Close search"
+                                className="chat-header-btn chat-selection-close-btn"
+                                onClick={handleCancelSelection}
+                                aria-label="Cancel selection"
+                                title="Cancel selection"
                             >
-                                ✕
+                                <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
+                                    <path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z" />
+                                </svg>
                             </button>
-                        </div>
-                    ) : (
-                        <div
-                            className={
-                                chat?.chat_type === "GROUP" || displayData?.otherParticipant?.phone_number
-                                    ? "chat-window-header-content clickable"
-                                    : "chat-window-header-content"
-                            }
-                            onClick={() => {
-                                if (chat?.chat_type === "GROUP") {
-                                    setIsGroupDetailsOpen(
-                                        (prev) => !prev
-                                    );
-                                } else if (displayData?.otherParticipant?.phone_number) {
-                                    navigate(`/users/${encodeURIComponent(displayData.otherParticipant.phone_number)}`);
-                                }
-                            }}
-                        >
-                            <div className="chat-window-avatar">
-                                {displayData.avatar ? (
-                                    <img
-                                        src={displayData.avatar}
-                                        alt=""
-                                        crossOrigin="anonymous"
-                                        referrerPolicy="no-referrer"
-                                    />
-                                ) : (
-                                    <span>
-                                        {displayData.isGroup
-                                            ? getGroupInitial(displayData.title)
-                                            : displayData.title
-                                                  .trim()
-                                                  .charAt(0)
-                                                  .toUpperCase() || "C"}
-                                    </span>
-                                )}
-                            </div>
-
-                            <div className="chat-window-header-info">
-                                <h2>{displayData.title}</h2>
-                                {typingText ? (
-                                    <p className="chat-header-subtitle typing">{typingText}</p>
-                                ) : (
-                                    (displayData.isGroup
-                                        ? `${chat?.participants?.length || 0} members`
-                                        : (displayData?.otherParticipant?.is_online ? "online" : "")) && (
-                                        <p className="chat-header-subtitle">
-                                            {displayData.isGroup
-                                                ? `${chat?.participants?.length || 0} members`
-                                                : (displayData?.otherParticipant?.is_online ? "online" : "")}
-                                        </p>
-                                    )
-                                )}
-                            </div>
-                        </div>
-                    )}
-
-                    <div className="chat-window-header-actions">
-                        {/* 1. CALL COMBO BUTTON (Video Icon + Down Arrow) - Hidden for self chats */}
-                        {!(
-                            chat?.is_self ||
-                            (chat?.participants?.length === 1 && chat?.participants[0]?.phone_number === currentUser?.phone_number) ||
-                            (displayData?.otherParticipant?.phone_number === currentUser?.phone_number)
-                        ) && (
-                            <div className="call-menu-container" ref={callMenuRef}>
+                            <span className="chat-selection-count">
+                                {selectedMessageIds.size} selected
+                            </span>
+                            {eligibleMessages.length > 0 && (
                                 <button
                                     type="button"
-                                    className="chat-header-btn call-combo-btn"
-                                    disabled={callInProgress || groupCallInProgress}
-                                    onClick={() => setShowCallMenu((prev) => !prev)}
-                                    aria-label="Call Options"
-                                    title={
-                                        callInProgress || groupCallInProgress
-                                            ? "Call in progress"
-                                            : "Start Audio or Video Call"
-                                    }
+                                    className="chat-selection-select-all-btn"
+                                    onClick={handleSelectAllEligible}
+                                    title={selectedMessageIds.size === eligibleMessages.length ? "Deselect all" : "Select all eligible messages"}
                                 >
-                                    <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
-                                        <path d="M17 10.5V7a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-3.5l4 4v-11l-4 4z" />
-                                    </svg>
-                                    <svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor" className="call-arrow-icon">
-                                        <path d="M7 10l5 5 5-5z" />
-                                    </svg>
+                                    {selectedMessageIds.size === eligibleMessages.length ? "Deselect all" : "Select all"}
                                 </button>
+                            )}
+                        </div>
 
-                                {showCallMenu && (
-                                    <div className="call-menu-dropdown">
-                                        <button
-                                            type="button"
-                                            className="call-menu-item"
-                                            onClick={() => {
-                                                setShowCallMenu(false);
-                                                if (chat?.chat_type === "GROUP") {
-                                                    startOrJoinGroupCall({ chatId: chat.id, video: false });
-                                                } else {
-                                                    const targetRecipient =
-                                                        displayData?.otherParticipant ||
-                                                        chat?.participants?.find((p) => p.phone_number !== currentUser?.phone_number) ||
-                                                        chat?.otherParticipant;
-                                                    if (targetRecipient) {
-                                                        startAudioCall({
-                                                            chat,
-                                                            recipient: targetRecipient,
-                                                        });
-                                                    } else {
-                                                        console.error("No valid call recipient found in chat", chat);
-                                                    }
-                                                }
-                                            }}
-                                        >
-                                            <div className="call-menu-icon voice">
-                                                <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
-                                                    <path d="M6.62 10.79a15.053 15.053 0 0 0 6.59 6.59l2.2-2.2a1 1 0 0 1 1.11-.21c1.12.45 2.33.69 3.58.69a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1C10.5 21 3 13.5 3 3.5a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.24 2.46.69 3.57a1 1 0 0 1-.21 1.11l-2.37 2.61z" />
-                                                </svg>
-                                            </div>
-                                            <div className="call-menu-text">
-                                                <span className="title">Voice call</span>
-                                                <span className="subtitle">Start audio call</span>
-                                            </div>
-                                        </button>
-
-                                        <button
-                                            type="button"
-                                            className="call-menu-item"
-                                            onClick={() => {
-                                                setShowCallMenu(false);
-                                                if (chat?.chat_type === "GROUP") {
-                                                    startOrJoinGroupCall({ chatId: chat.id, video: true });
-                                                } else {
-                                                    const targetRecipient =
-                                                        displayData?.otherParticipant ||
-                                                        chat?.participants?.find((p) => p.phone_number !== currentUser?.phone_number) ||
-                                                        chat?.otherParticipant;
-                                                    if (targetRecipient) {
-                                                        startVideoCall({
-                                                            chat,
-                                                            recipient: targetRecipient,
-                                                        });
-                                                    } else {
-                                                        console.error("No valid call recipient found in chat", chat);
-                                                    }
-                                                }
-                                            }}
-                                        >
-                                            <div className="call-menu-icon video">
-                                                <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
-                                                    <path d="M17 10.5V7a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-3.5l4 4v-11l-4 4z" />
-                                                </svg>
-                                            </div>
-                                            <div className="call-menu-text">
-                                                <span className="title">Video call</span>
-                                                <span className="subtitle">Start video call</span>
-                                            </div>
-                                        </button>
-                                    </div>
-                                )}
-                            </div>
-                        )}
-
-                        {/* 2. SEARCH ICON / SEARCH BAR TOGGLE */}
-                        <button
-                            ref={searchBtnRef}
-                            type="button"
-                            className={`chat-header-btn ${showSearch ? "active" : ""}`}
-                            onClick={() => {
-                                setShowSearch((prev) => !prev);
-                                if (showSearch) setSearchQuery("");
-                            }}
-                            aria-label="Search Messages"
-                            title="Search in conversation"
-                        >
-                            <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
-                                <path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z" />
-                            </svg>
-                        </button>
-
-                        {/* 3. THREE-DOTS MENU (MORE OPTIONS) */}
-                        <div className="header-more-menu-container" ref={moreMenuRef}>
+                        <div className="chat-selection-actions">
                             <button
                                 type="button"
                                 className="chat-header-btn"
-                                onClick={() => setShowMoreMenu((prev) => !prev)}
-                                aria-label="More options"
-                                title="More options"
+                                onClick={handleBatchStarToggle}
+                                disabled={selectedMessageIds.size === 0 || !canBatchStar}
+                                title={
+                                    !canBatchStar
+                                        ? "Deleted messages cannot be starred"
+                                        : areAllSelectedStarred
+                                        ? "Unstar selected"
+                                        : "Star selected"
+                                }
+                                aria-label={areAllSelectedStarred ? "Unstar selected" : "Star selected"}
                             >
-                                <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
-                                    <path d="M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z" />
+                                {areAllSelectedStarred ? (
+                                    <svg viewBox="0 0 24 24" width="20" height="20" fill="#f59e0b" stroke="#f59e0b" strokeWidth="1.5">
+                                        <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+                                    </svg>
+                                ) : (
+                                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2">
+                                        <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+                                    </svg>
+                                )}
+                            </button>
+
+                            <button
+                                type="button"
+                                className="chat-header-btn"
+                                onClick={handleBatchCopy}
+                                disabled={selectedMessageIds.size === 0 || !canBatchCopy}
+                                title={!canBatchCopy ? "Deleted messages cannot be copied" : "Copy selected"}
+                                aria-label="Copy selected"
+                            >
+                                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                    <rect x="9" y="9" width="11" height="11" rx="2" />
+                                    <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
                                 </svg>
                             </button>
 
-                            {showMoreMenu && (
-                                <div className="header-more-dropdown">
+                            <button
+                                type="button"
+                                className="chat-header-btn danger-action"
+                                onClick={() => setShowBatchDeleteModal(true)}
+                                disabled={selectedMessageIds.size === 0}
+                                title="Delete selected"
+                                aria-label="Delete selected"
+                            >
+                                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                    <polyline points="3 6 5 6 21 6" />
+                                    <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+                                </svg>
+                            </button>
+                        </div>
+                    </header>
+                ) : (
+                    <header className="chat-window-header">
+                        <button
+                            type="button"
+                            className="chat-mobile-back-button"
+                            onClick={onBack}
+                            aria-label="Back to conversations"
+                        >
+                            ←
+                        </button>
+
+                        {showSearch ? (
+                            <div className="chat-header-search-wrap" ref={searchWrapRef}>
+                                <input
+                                    ref={searchInputRef}
+                                    id="chat-header-messages-search-input"
+                                    name="searchMessages"
+                                    type="text"
+                                    className="chat-header-search-input"
+                                    placeholder="Search messages..."
+                                    value={searchQuery}
+                                    onChange={(e) => setSearchQuery(e.target.value)}
+                                    autoFocus
+                                    autoComplete="off"
+                                />
+                                <button
+                                    type="button"
+                                    className="chat-header-search-clear"
+                                    onClick={() => {
+                                        setShowSearch(false);
+                                        setSearchQuery("");
+                                    }}
+                                    title="Close search"
+                                    aria-label="Close search"
+                                >
+                                    ✕
+                                </button>
+                            </div>
+                        ) : (
+                            <div
+                                className={
+                                    chat?.chat_type === "GROUP" || displayData?.otherParticipant?.phone_number
+                                        ? "chat-window-header-content clickable"
+                                        : "chat-window-header-content"
+                                }
+                                onClick={() => {
+                                    if (chat?.chat_type === "GROUP") {
+                                        setIsGroupDetailsOpen(
+                                            (prev) => !prev
+                                        );
+                                    } else if (displayData?.otherParticipant?.phone_number) {
+                                        navigate(`/users/${encodeURIComponent(displayData.otherParticipant.phone_number)}`);
+                                    }
+                                }}
+                            >
+                                <div className="chat-window-avatar">
+                                    {displayData.avatar ? (
+                                        <img
+                                            src={displayData.avatar}
+                                            alt=""
+                                            crossOrigin="anonymous"
+                                            referrerPolicy="no-referrer"
+                                        />
+                                    ) : (
+                                        <span>
+                                            {displayData.isGroup
+                                                ? getGroupInitial(displayData.title)
+                                                : displayData.title
+                                                      .trim()
+                                                      .charAt(0)
+                                                      .toUpperCase() || "C"}
+                                        </span>
+                                    )}
+                                    {!displayData.isGroup && !displayData.isSelf && isOtherOnline && (
+                                        <span className="chat-header-avatar-online-dot" title="Online" />
+                                    )}
+                                </div>
+
+                                <div className="chat-window-header-info">
+                                    <h2>{displayData.title}</h2>
+                                    {headerSubtitle && (
+                                        <p className={`chat-header-subtitle ${typingText ? "typing" : isOtherOnline && !displayData.isGroup && !displayData.isSelf ? "online" : ""}`}>
+                                            {headerSubtitle}
+                                        </p>
+                                    )}
+                                </div>
+                            </div>
+                        )}
+
+                        <div className="chat-window-header-actions">
+                            {/* 1. CALL COMBO BUTTON (Video Icon + Down Arrow) - Hidden for self chats */}
+                            {!(
+                                chat?.is_self ||
+                                (chat?.participants?.length === 1 && chat?.participants[0]?.phone_number === currentUser?.phone_number) ||
+                                (displayData?.otherParticipant?.phone_number === currentUser?.phone_number)
+                            ) && (
+                                <div className="call-menu-container" ref={callMenuRef}>
                                     <button
                                         type="button"
-                                        className="header-dropdown-item"
-                                        onClick={() => {
-                                            setShowMoreMenu(false);
-                                            dispatch(openWhiteboard(chat.id));
-                                        }}
+                                        className="chat-header-btn call-combo-btn"
+                                        disabled={callInProgress || groupCallInProgress}
+                                        onClick={() => setShowCallMenu((prev) => !prev)}
+                                        aria-label="Call Options"
+                                        title={
+                                            callInProgress || groupCallInProgress
+                                                ? "Call in progress"
+                                                : "Start Audio or Video Call"
+                                        }
                                     >
-                                        <span className="dropdown-icon">🎨</span>
-                                        <span>Collaborative Whiteboard</span>
+                                        <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
+                                            <path d="M17 10.5V7a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-3.5l4 4v-11l-4 4z" />
+                                        </svg>
+                                        <svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor" className="call-arrow-icon">
+                                            <path d="M7 10l5 5 5-5z" />
+                                        </svg>
                                     </button>
 
-                                    <button
-                                        type="button"
-                                        className="header-dropdown-item"
-                                        onClick={() => {
-                                            setShowMoreMenu(false);
-                                            if (chat?.chat_type === "GROUP") {
-                                                setIsGroupDetailsOpen(true);
-                                            } else if (displayData?.otherParticipant?.phone_number) {
-                                                navigate(`/users/${encodeURIComponent(displayData.otherParticipant.phone_number)}`);
-                                            }
-                                        }}
-                                    >
-                                        <span className="dropdown-icon">👤</span>
-                                        <span>{chat?.chat_type === "GROUP" ? "Group Info" : "View Profile"}</span>
-                                    </button>
+                                    {showCallMenu && (
+                                        <div className="call-menu-dropdown">
+                                            <button
+                                                type="button"
+                                                className="call-menu-item"
+                                                onClick={() => {
+                                                    setShowCallMenu(false);
+                                                    if (chat?.chat_type === "GROUP") {
+                                                        startOrJoinGroupCall({ chatId: chat.id, video: false });
+                                                    } else {
+                                                        const targetRecipient =
+                                                            displayData?.otherParticipant ||
+                                                            chat?.participants?.find((p) => p.phone_number !== currentUser?.phone_number) ||
+                                                            chat?.otherParticipant;
+                                                        if (targetRecipient) {
+                                                            startAudioCall({
+                                                                chat,
+                                                                recipient: targetRecipient,
+                                                            });
+                                                        } else {
+                                                            console.error("No valid call recipient found in chat", chat);
+                                                        }
+                                                    }
+                                                }}
+                                            >
+                                                <div className="call-menu-icon voice">
+                                                    <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
+                                                        <path d="M6.62 10.79a15.053 15.053 0 0 0 6.59 6.59l2.2-2.2a1 1 0 0 1 1.11-.21c1.12.45 2.33.69 3.58.69a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1C10.5 21 3 13.5 3 3.5a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.24 2.46.69 3.57a1 1 0 0 1-.21 1.11l-2.37 2.61z" />
+                                                    </svg>
+                                                </div>
+                                                <div className="call-menu-text">
+                                                    <span className="title">Voice call</span>
+                                                    <span className="subtitle">Start audio call</span>
+                                                </div>
+                                            </button>
 
-                                    {chat?.chat_type !== "GROUP" && displayData?.otherParticipant && (
-                                        <button
-                                            type="button"
-                                            className="header-dropdown-item danger"
-                                            onClick={() => {
-                                                setShowMoreMenu(false);
-                                                handleReportUser(displayData.otherParticipant);
-                                            }}
-                                        >
-                                            <span className="dropdown-icon">🚩</span>
-                                            <span>Report User</span>
-                                        </button>
+                                            <button
+                                                type="button"
+                                                className="call-menu-item"
+                                                onClick={() => {
+                                                    setShowCallMenu(false);
+                                                    if (chat?.chat_type === "GROUP") {
+                                                        startOrJoinGroupCall({ chatId: chat.id, video: true });
+                                                    } else {
+                                                        const targetRecipient =
+                                                            displayData?.otherParticipant ||
+                                                            chat?.participants?.find((p) => p.phone_number !== currentUser?.phone_number) ||
+                                                            chat?.otherParticipant;
+                                                        if (targetRecipient) {
+                                                            startVideoCall({
+                                                                chat,
+                                                                recipient: targetRecipient,
+                                                            });
+                                                        } else {
+                                                            console.error("No valid call recipient found in chat", chat);
+                                                        }
+                                                    }
+                                                }}
+                                            >
+                                                <div className="call-menu-icon video">
+                                                    <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
+                                                        <path d="M17 10.5V7a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-3.5l4 4v-11l-4 4z" />
+                                                    </svg>
+                                                </div>
+                                                <div className="call-menu-text">
+                                                    <span className="title">Video call</span>
+                                                    <span className="subtitle">Start video call</span>
+                                                </div>
+                                            </button>
+                                        </div>
                                     )}
                                 </div>
                             )}
+
+                            {/* 2. SEARCH ICON / SEARCH BAR TOGGLE */}
+                            <button
+                                ref={searchBtnRef}
+                                type="button"
+                                className={`chat-header-btn ${showSearch ? "active" : ""}`}
+                                onClick={() => {
+                                    setShowSearch((prev) => !prev);
+                                    if (showSearch) setSearchQuery("");
+                                }}
+                                aria-label="Search Messages"
+                                title="Search in conversation"
+                            >
+                                <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
+                                    <path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z" />
+                                </svg>
+                            </button>
+
+                            {/* 3. THREE-DOTS MENU (MORE OPTIONS) */}
+                            <div className="header-more-menu-container" ref={moreMenuRef}>
+                                <button
+                                    type="button"
+                                    className="chat-header-btn"
+                                    onClick={() => setShowMoreMenu((prev) => !prev)}
+                                    aria-label="More options"
+                                    title="More options"
+                                >
+                                    <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
+                                        <path d="M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z" />
+                                    </svg>
+                                </button>
+
+                                {showMoreMenu && (
+                                    <div className="header-more-dropdown">
+                                        <button
+                                            type="button"
+                                            className="header-dropdown-item"
+                                            onClick={() => {
+                                                setShowMoreMenu(false);
+                                                dispatch(openWhiteboard(chat.id));
+                                            }}
+                                        >
+                                            <span className="dropdown-icon">🎨</span>
+                                            <span>Collaborative Whiteboard</span>
+                                        </button>
+
+                                        <button
+                                            type="button"
+                                            className="header-dropdown-item"
+                                            onClick={() => {
+                                                setShowMoreMenu(false);
+                                                if (chat?.chat_type === "GROUP") {
+                                                    setIsGroupDetailsOpen(true);
+                                                } else if (displayData?.otherParticipant?.phone_number) {
+                                                    navigate(`/users/${encodeURIComponent(displayData.otherParticipant.phone_number)}`);
+                                                }
+                                            }}
+                                        >
+                                            <span className="dropdown-icon">👤</span>
+                                            <span>{chat?.chat_type === "GROUP" ? "Group Info" : "View Profile"}</span>
+                                        </button>
+
+                                        <button
+                                            type="button"
+                                            className="header-dropdown-item"
+                                            onClick={() => {
+                                                setShowMoreMenu(false);
+                                                handleStartSelection(null);
+                                            }}
+                                        >
+                                            <span className="dropdown-icon">☑️</span>
+                                            <span>Select messages</span>
+                                        </button>
+
+                                        {chat?.chat_type !== "GROUP" && displayData?.otherParticipant && (
+                                            <button
+                                                type="button"
+                                                className="header-dropdown-item danger"
+                                                onClick={() => {
+                                                    setShowMoreMenu(false);
+                                                    handleReportUser(displayData.otherParticipant);
+                                                }}
+                                            >
+                                                <span className="dropdown-icon">🚩</span>
+                                                <span>Report User</span>
+                                            </button>
+                                        )}
+                                    </div>
+                                )}
+                            </div>
                         </div>
-                    </div>
-                </header>
+                    </header>
+                )}
 
 
                 <div className="chat-message-area" ref={chatMessageAreaRef}>
@@ -1311,6 +1793,10 @@ function ChatWindow({
                                         onToggleStar={handleToggleStarMessage}
                                         liveLocationUpdates={liveLocationUpdates}
                                         onStopLiveLocation={handleStopLiveLocation}
+                                        isSelectionMode={isSelectionMode}
+                                        isSelected={selectedMessageIds.has(Number(message.id))}
+                                        onToggleSelect={handleToggleSelect}
+                                        onStartSelection={handleStartSelection}
                                     />
                                 </div>
                             ))}
@@ -1343,11 +1829,52 @@ function ChatWindow({
                             disabled={isSendingRest || isUploading}
                             onSendLocation={handleSendLocation}
                             onShareLiveLocation={handleShareLiveLocation}
+                            isGroup={chat?.chat_type === "GROUP"}
+                            onSendPoll={handleSendPoll}
                         />
                     )}
                 </footer>
 
             </section>
+
+            {/* Batch Delete Confirmation Dialog Modal */}
+            {showBatchDeleteModal && (
+                <div className="whatsapp-delete-modal-backdrop" onClick={() => setShowBatchDeleteModal(false)}>
+                    <div className="whatsapp-delete-modal" onClick={(e) => e.stopPropagation()}>
+                        <div className="whatsapp-delete-modal-header">
+                            <h3>Delete {selectedMessageIds.size} {selectedMessageIds.size === 1 ? "message" : "messages"}?</h3>
+                        </div>
+                        <div className="whatsapp-delete-modal-body">
+                            <p>Select how you want to delete {selectedMessageIds.size === 1 ? "this message" : "these messages"}:</p>
+                            <div className="whatsapp-delete-actions">
+                                {canDeleteForEveryone && (
+                                    <button
+                                        type="button"
+                                        className="whatsapp-delete-btn danger"
+                                        onClick={() => handleBatchDelete("everyone")}
+                                    >
+                                        Delete for everyone
+                                    </button>
+                                )}
+                                <button
+                                    type="button"
+                                    className="whatsapp-delete-btn secondary"
+                                    onClick={() => handleBatchDelete("me")}
+                                >
+                                    Delete for me
+                                </button>
+                                <button
+                                    type="button"
+                                    className="whatsapp-delete-btn cancel"
+                                    onClick={() => setShowBatchDeleteModal(false)}
+                                >
+                                    Cancel
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            )}
 
             {isGroupDetailsOpen && chat?.chat_type === "GROUP" && (
                 <GroupDetailsPanel

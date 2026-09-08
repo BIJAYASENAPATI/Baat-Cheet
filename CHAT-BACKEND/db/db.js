@@ -52,12 +52,55 @@ Object.keys(db).forEach((modelName) => {
 // to alter:true below — otherwise you'll wipe your data on every restart.
 sequelize
   .authenticate()
-  .then(() => {
+  .then(async () => {
     console.log("✅ Database connected");
+
+    // Safe schema migrations to ensure new location columns exist without dropping tables
+    try {
+      const queryInterface = sequelize.getQueryInterface();
+      const tableDesc = await queryInterface.describeTable("messages").catch(() => null);
+
+      if (tableDesc) {
+        // Check and add missing location columns
+        if (!tableDesc.location_latitude) {
+          await sequelize.query(
+            "ALTER TABLE `messages` ADD COLUMN `location_latitude` DECIMAL(10, 7) NULL;"
+          ).catch((e) => console.log("Note on adding location_latitude:", e.message));
+        }
+        if (!tableDesc.location_longitude) {
+          await sequelize.query(
+            "ALTER TABLE `messages` ADD COLUMN `location_longitude` DECIMAL(10, 7) NULL;"
+          ).catch((e) => console.log("Note on adding location_longitude:", e.message));
+        }
+        if (!tableDesc.location_address) {
+          await sequelize.query(
+            "ALTER TABLE `messages` ADD COLUMN `location_address` VARCHAR(255) NULL;"
+          ).catch((e) => console.log("Note on adding location_address:", e.message));
+        }
+        if (!tableDesc.location_label) {
+          await sequelize.query(
+            "ALTER TABLE `messages` ADD COLUMN `location_label` VARCHAR(255) NULL;"
+          ).catch((e) => console.log("Note on adding location_label:", e.message));
+        }
+        if (!tableDesc.location_accuracy) {
+          await sequelize.query(
+            "ALTER TABLE `messages` ADD COLUMN `location_accuracy` FLOAT NULL;"
+          ).catch((e) => console.log("Note on adding location_accuracy:", e.message));
+        }
+
+        // Update ENUM for type column if needed
+        await sequelize.query(
+          "ALTER TABLE `messages` MODIFY COLUMN `type` ENUM('TEXT', 'IMAGE', 'VIDEO', 'AUDIO', 'DOCUMENT', 'LOCATION', 'LIVE_LOCATION', 'CALL', 'SYSTEM', 'POLL') NOT NULL DEFAULT 'TEXT';"
+        ).catch((e) => console.log("Note on modifying type enum:", e.message));
+      }
+    } catch (migErr) {
+      console.warn("Auto-migration note:", migErr.message);
+    }
+
     return sequelize.sync();
   })
   .then(() => {
-    console.log("✅ Models synchronized with DB (tables recreated)");
+    console.log("✅ Models synchronized with DB (tables verified)");
   })
   .catch((err) => {
     console.error("❌ Unable to connect to DB:", err.message);

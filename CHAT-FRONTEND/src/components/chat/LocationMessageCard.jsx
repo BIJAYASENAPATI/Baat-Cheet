@@ -62,19 +62,24 @@ function LocationMessageCard({ message, isOwn, liveUpdate, onStopLiveLocation })
         locationData = null;
     }
 
-    if (!locationData) return null;
+    const isLive = locationData?.type === "live_location" || message?.location_label === "Live location";
 
-    const isLive = locationData.type === "live_location";
-
-    // Merge live updates from socket
-    const lat = liveUpdate?.lat ?? locationData.lat;
-    const lng = liveUpdate?.lng ?? locationData.lng;
-    const address = liveUpdate?.address || locationData.address || "";
-    const expiresAt = liveUpdate?.expires_at || locationData.expires_at;
+    // Merge live updates from socket and model columns
+    const lat = liveUpdate?.lat ?? message?.location_latitude ?? locationData?.lat;
+    const lng = liveUpdate?.lng ?? message?.location_longitude ?? locationData?.lng;
+    const address = liveUpdate?.address || message?.location_address || locationData?.address || "";
+    const label = message?.location_label || locationData?.label || (isLive ? "Live Location" : "Current Location");
+    const accuracy = message?.location_accuracy ?? locationData?.accuracy ?? null;
+    const expiresAt = liveUpdate?.expires_at || locationData?.expires_at;
     const isExpired = isLive && expiresAt && new Date(expiresAt) <= new Date();
     const isStopped = isLive && liveUpdate?.stopped;
 
     const isLiveActive = isLive && !isExpired && !isStopped;
+
+    if (lat == null || lng == null) return null;
+
+    const numLat = Number(lat);
+    const numLng = Number(lng);
 
     // Countdown timer for live location
     useEffect(() => {
@@ -90,16 +95,13 @@ function LocationMessageCard({ message, isOwn, liveUpdate, onStopLiveLocation })
 
     // Tight street-level bbox (0.0015° ≈ 165 m) gives zoom ~17 view
     const DELTA = 0.0015;
-    const mapThumbnailUrl = lat != null && lng != null
-        ? `https://www.openstreetmap.org/export/embed.html?bbox=${lng - DELTA},${lat - DELTA},${lng + DELTA},${lat + DELTA}&layer=mapnik&marker=${lat},${lng}`
-        : null;
+    const mapThumbnailUrl =
+        `https://www.openstreetmap.org/export/embed.html?bbox=${numLng - DELTA},${numLat - DELTA},${numLng + DELTA},${numLat + DELTA}&layer=mapnik&marker=${numLat},${numLng}`;
 
-    const googleMapsUrl = lat != null && lng != null
-        ? `https://www.google.com/maps?q=${lat},${lng}&z=18`
-        : null;
+    const googleMapsUrl = `https://www.google.com/maps/search/?api=1&query=${numLat},${numLng}`;
 
     // Use lat+lng as iframe key so it force-reloads when live position changes
-    const mapKey = lat != null && lng != null ? `${lat.toFixed(6)},${lng.toFixed(6)}` : null;
+    const mapKey = `${numLat.toFixed(6)},${numLng.toFixed(6)}`;
 
     return (
         <div className={`loc-card ${isOwn ? "own" : "other"} ${isLive ? "live" : "static"}`}>
@@ -124,37 +126,34 @@ function LocationMessageCard({ message, isOwn, liveUpdate, onStopLiveLocation })
             )}
 
             {/* Map preview area */}
-            {mapThumbnailUrl && (
-                <a
-                    href={googleMapsUrl || "#"}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="loc-card-map-anchor"
-                    title="Click to open in Maps"
-                    onClick={(e) => {
-                        if (!googleMapsUrl) e.preventDefault();
-                        e.stopPropagation();
-                    }}
-                >
-                    <div className="loc-card-map-wrapper">
-                        <iframe
-                            key={mapKey}
-                            title={isLive ? "Live location map" : "Location map"}
-                            src={mapThumbnailUrl}
-                            className="loc-card-map-iframe"
-                            scrolling="no"
-                            frameBorder={0}
-                            loading="lazy"
-                        />
-                        <div className="loc-card-pin-layer">
-                            {isLiveActive ? <LiveRadarBeacon /> : <VectorMapPin />}
-                        </div>
-                        <div className="loc-map-glass-badge">
-                            <span>Open Map ↗</span>
-                        </div>
+            <a
+                href={googleMapsUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="loc-card-map-anchor"
+                title="Click to open in Maps"
+                onClick={(e) => {
+                    e.stopPropagation();
+                }}
+            >
+                <div className="loc-card-map-wrapper">
+                    <iframe
+                        key={mapKey}
+                        title={isLive ? "Live location map" : "Location map"}
+                        src={mapThumbnailUrl}
+                        className="loc-card-map-iframe"
+                        scrolling="no"
+                        frameBorder={0}
+                        loading="lazy"
+                    />
+                    <div className="loc-card-pin-layer">
+                        {isLiveActive ? <LiveRadarBeacon /> : <VectorMapPin />}
                     </div>
-                </a>
-            )}
+                    <div className="loc-map-glass-badge">
+                        <span>Open Map ↗</span>
+                    </div>
+                </div>
+            </a>
 
             {/* Address & Info Body */}
             <div className="loc-card-body">
@@ -173,12 +172,17 @@ function LocationMessageCard({ message, isOwn, liveUpdate, onStopLiveLocation })
                     </div>
                     <div className="loc-card-text-col">
                         <span className="loc-card-title">
-                            {isLive ? (isLiveActive ? "Live Location" : "Location (ended)") : "Location Pin"}
+                            {label || (isLive ? (isLiveActive ? "Live Location" : "Location (ended)") : "Current Location")}
                         </span>
                         {address ? (
                             <p className="loc-card-address" title={address}>{address}</p>
                         ) : (
                             <p className="loc-card-address empty">Shared Location</p>
+                        )}
+                        {accuracy != null && (
+                            <span className="loc-card-accuracy">
+                                Accurate to {Math.round(accuracy)}m
+                            </span>
                         )}
                     </div>
                 </div>

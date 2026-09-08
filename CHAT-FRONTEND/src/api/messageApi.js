@@ -84,6 +84,31 @@ export const messageApi = baseApi.injectEndpoints({
                 },
             }),
 
+            async onQueryStarted({ chatId, content, type }, { dispatch, queryFulfilled }) {
+                const now = new Date().toISOString();
+                const patch1 = dispatch(
+                    baseApi.util.updateQueryData("getChats", undefined, (draftChats) => {
+                        if (Array.isArray(draftChats)) {
+                            const target = draftChats.find((c) => Number(c.id) === Number(chatId));
+                            if (target) {
+                                target.last_message_at = now;
+                                target.updated_at = now;
+                                target.last_message = {
+                                    created_at: now,
+                                    content: typeof content === "string" ? content : (type || "Message"),
+                                    type: type || "TEXT",
+                                };
+                            }
+                        }
+                    })
+                );
+                try {
+                    await queryFulfilled;
+                } catch {
+                    patch1.undo();
+                }
+            },
+
             invalidatesTags: (
                 result,
                 error,
@@ -101,6 +126,14 @@ export const messageApi = baseApi.injectEndpoints({
                     {
                         type: "Message",
                         id: `LATEST-${chatId}`,
+                    },
+                    {
+                        type: "Chat",
+                        id: "LIST",
+                    },
+                    {
+                        type: "Chat",
+                        id: chatId,
                     },
                 ];
             },
@@ -134,6 +167,31 @@ export const messageApi = baseApi.injectEndpoints({
                 };
             },
 
+            async onQueryStarted({ chatId, content }, { dispatch, queryFulfilled }) {
+                const now = new Date().toISOString();
+                const patch1 = dispatch(
+                    baseApi.util.updateQueryData("getChats", undefined, (draftChats) => {
+                        if (Array.isArray(draftChats)) {
+                            const target = draftChats.find((c) => Number(c.id) === Number(chatId));
+                            if (target) {
+                                target.last_message_at = now;
+                                target.updated_at = now;
+                                target.last_message = {
+                                    created_at: now,
+                                    content: content || "Media",
+                                    type: "IMAGE",
+                                };
+                            }
+                        }
+                    })
+                );
+                try {
+                    await queryFulfilled;
+                } catch {
+                    patch1.undo();
+                }
+            },
+
             invalidatesTags: (
                 result,
                 error,
@@ -151,6 +209,14 @@ export const messageApi = baseApi.injectEndpoints({
                     {
                         type: "Message",
                         id: `LATEST-${chatId}`,
+                    },
+                    {
+                        type: "Chat",
+                        id: "LIST",
+                    },
+                    {
+                        type: "Chat",
+                        id: chatId,
                     },
                 ];
             },

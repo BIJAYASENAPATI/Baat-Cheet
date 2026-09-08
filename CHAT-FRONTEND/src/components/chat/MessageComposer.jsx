@@ -6,6 +6,7 @@ import {
 import "./MessageComposer.css";
 import MediaPickerPopover from "./MediaPickerPopover";
 import LocationShareModal from "./LocationShareModal";
+import CreatePollModal from "./CreatePollModal";
 
 import {
     formatFileSize,
@@ -159,6 +160,8 @@ function MessageComposer({
     disabled = false,
     onSendLocation,
     onShareLiveLocation,
+    isGroup = false,
+    onSendPoll,
 }) {
     const [content, setContent] = useState("");
     const [selectedFile, setSelectedFile] = useState(null);
@@ -166,6 +169,7 @@ function MessageComposer({
     const [showEmojiPicker, setShowEmojiPicker] = useState(false);
     const [showAttachMenu, setShowAttachMenu] = useState(false);
     const [showLocationModal, setShowLocationModal] = useState(false);
+    const [showPollModal, setShowPollModal] = useState(false);
 
     const [showCameraModal, setShowCameraModal] = useState(false);
     const [cameraStream, setCameraStream] = useState(null);
@@ -409,6 +413,10 @@ function MessageComposer({
             setShowLocationModal(true);
             return;
         }
+        if (item.id === "poll") {
+            setShowPollModal(true);
+            return;
+        }
         if (item.accept) {
             if (fileInputRef.current) {
                 fileInputRef.current.accept = item.accept;
@@ -573,7 +581,7 @@ function MessageComposer({
                         onClick={() => setShowAttachMenu(false)}
                     />
                     <div className="composer-attach-popover">
-                        {ATTACH_ITEMS.map((item) => (
+                        {ATTACH_ITEMS.filter((item) => (item.id === "poll" ? isGroup : true)).map((item) => (
                             <button
                                 key={item.id}
                                 type="button"
@@ -725,6 +733,17 @@ function MessageComposer({
                     }}
                     onShareLiveLocation={(locData) => {
                         onShareLiveLocation?.(locData);
+                    }}
+                />
+            )}
+
+            {/* Create Poll Modal */}
+            {showPollModal && (
+                <CreatePollModal
+                    isOpen={showPollModal}
+                    onClose={() => setShowPollModal(false)}
+                    onSubmit={(pollData) => {
+                        onSendPoll?.(pollData);
                     }}
                 />
             )}

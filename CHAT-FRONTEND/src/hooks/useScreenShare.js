@@ -33,10 +33,33 @@ export const useScreenShare = () => {
 
     const getRemotePhoneNumber = useCallback(() => {
         if (!call) return null;
-        if (call.from && call.from !== currentUser?.phone_number) {
+        const myPhone = currentUser?.phone_number;
+
+        if (call.from && call.from !== myPhone) {
             return call.from;
         }
-        return call.to || call.otherParticipant?.phone_number || null;
+        if (call.caller?.phone_number && call.caller.phone_number !== myPhone) {
+            return call.caller.phone_number;
+        }
+        if (call.recipient?.phone_number && call.recipient.phone_number !== myPhone) {
+            return call.recipient.phone_number;
+        }
+        if (call.recipient_id && call.recipient_id !== myPhone) {
+            return call.recipient_id;
+        }
+        if (call.to && call.to !== myPhone) {
+            return call.to;
+        }
+        if (call.otherParticipant?.phone_number && call.otherParticipant.phone_number !== myPhone) {
+            return call.otherParticipant.phone_number;
+        }
+        return (
+            call.to ||
+            call.recipient_id ||
+            call.recipient?.phone_number ||
+            call.otherParticipant?.phone_number ||
+            null
+        );
     }, [call, currentUser?.phone_number]);
 
     const restoreCameraTrack = useCallback(async () => {

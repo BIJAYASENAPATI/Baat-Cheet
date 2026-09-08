@@ -8,13 +8,38 @@ module.exports = (sequelize, DataTypes) => {
       sender_id: { type: DataTypes.STRING, allowNull: false, },
 
       type: {
-        type: DataTypes.ENUM("TEXT", "IMAGE", "VIDEO", "AUDIO", "DOCUMENT", "CALL", "SYSTEM"),
+        type: DataTypes.ENUM("TEXT", "IMAGE", "VIDEO", "AUDIO", "DOCUMENT", "LOCATION", "LIVE_LOCATION", "CALL", "SYSTEM", "POLL"),
         allowNull: false, defaultValue: "TEXT",
       },
 
 
-      // Text message OR Cloudinary URL
+      // Text message OR Cloudinary URL OR Location payload
       content: { type: DataTypes.TEXT("long"), allowNull: false, },
+
+      location_latitude: {
+        type: DataTypes.DECIMAL(10, 7),
+        allowNull: true,
+      },
+
+      location_longitude: {
+        type: DataTypes.DECIMAL(10, 7),
+        allowNull: true,
+      },
+
+      location_address: {
+        type: DataTypes.STRING,
+        allowNull: true,
+      },
+
+      location_label: {
+        type: DataTypes.STRING,
+        allowNull: true,
+      },
+
+      location_accuracy: {
+        type: DataTypes.FLOAT,
+        allowNull: true,
+      },
 
       status: {
         type: DataTypes.ENUM("SENT", "DELIVERED", "READ"), allowNull: false, defaultValue: "SENT",

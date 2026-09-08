@@ -247,6 +247,8 @@ function MediaPickerPopover({ onSelectEmoji, onSelectGif, onSelectSticker }) {
                 <div className="media-search-input-wrapper">
                     <span className="search-icon">🔍</span>
                     <input
+                        id="media-picker-search-input"
+                        name="mediaPickerSearch"
                         type="text"
                         className="media-search-input"
                         placeholder={
@@ -258,6 +260,7 @@ function MediaPickerPopover({ onSelectEmoji, onSelectGif, onSelectSticker }) {
                         }
                         value={searchTerm}
                         onChange={(e) => setSearchTerm(e.target.value)}
+                        autoComplete="off"
                     />
                 </div>
             </div>

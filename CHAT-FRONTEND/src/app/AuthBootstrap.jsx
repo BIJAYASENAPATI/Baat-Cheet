@@ -55,6 +55,10 @@ import {
     registerGroupCallListeners,
 } from "../socket/registerGroupCallListeners";
 
+import {
+    registerPresenceListeners,
+} from "../socket/registerPresenceListeners";
+
 import { useInactivityLogout } from "../hooks/useInactivityLogout";
 
 
@@ -99,6 +103,7 @@ function AuthBootstrap({
                 dispatch,
                 () => store.getState()
             );
+            const cleanupPresenceListeners = registerPresenceListeners(socket, dispatch);
 
             const handleSessionRevoked = () => {
                 dispatch(logoutLocal());
@@ -123,6 +128,9 @@ function AuthBootstrap({
                 }
                 if (typeof cleanupGroupCallListeners === "function") {
                     cleanupGroupCallListeners();
+                }
+                if (typeof cleanupPresenceListeners === "function") {
+                    cleanupPresenceListeners();
                 }
             };
         } else {

@@ -690,6 +690,15 @@ export const getMessageLabel = (
         return "📍 Location";
     }
 
+    if (
+        type === "POLL" ||
+        (typeof content === "string" &&
+            (content.startsWith('{"type":"poll"') || content.includes('"type":"poll"'))) ||
+        (typeof content === "object" && content?.type === "poll")
+    ) {
+        return "📊 Poll";
+    }
+
     if (type === "IMAGE" || content.match(/\.(jpg|jpeg|png|gif|webp)/i)) {
 
         return "📷 Image";
@@ -811,3 +820,70 @@ export const getTypingText = (
     const remaining = names.length - 2;
     return `${names[0]}, ${names[1]} and ${remaining} others are typing...`;
 };
+
+export const isCallMessage = (message) => {
+    if (!message) return false;
+    if (message.type === "CALL" || message.message_type === "CALL" || message.content_type === "CALL") return true;
+    if (Boolean(message.callType) || Boolean(message.call_id)) return true;
+    if (typeof message.content === "string") {
+        const c = message.content.trim();
+        if (
+            c.startsWith('{"callType"') ||
+            c.startsWith('{"type":"CALL"') ||
+            c.startsWith('{"action":"CALL"') ||
+            c.includes('"callType"')
+        ) {
+            return true;
+        }
+    }
+    return false;
+};
+
+export const isMessageCallOrSystem = (message) => {
+    if (!message) return false;
+    if (message.type === "SYSTEM" || message.message_type === "SYSTEM") return true;
+    return isCallMessage(message);
+};
+
+export const formatLastSeen = (dateInput) => {
+    if (!dateInput) return "";
+    const date = new Date(dateInput);
+    if (isNaN(date.getTime())) return "";
+
+    const now = new Date();
+    const diffMs = now.getTime() - date.getTime();
+    const diffMins = Math.floor(diffMs / 60000);
+
+    if (diffMins < 1) {
+        return "last seen just now";
+    }
+
+    const timeStr = date.toLocaleTimeString([], { hour: "numeric", minute: "2-digit", hour12: true });
+
+    // Check if same day
+    const isToday =
+        date.getDate() === now.getDate() &&
+        date.getMonth() === now.getMonth() &&
+        date.getFullYear() === now.getFullYear();
+
+    if (isToday) {
+        return `last seen today at ${timeStr}`;
+    }
+
+    // Check if yesterday
+    const yesterday = new Date(now);
+    yesterday.setDate(now.getDate() - 1);
+    const isYesterday =
+        date.getDate() === yesterday.getDate() &&
+        date.getMonth() === yesterday.getMonth() &&
+        date.getFullYear() === yesterday.getFullYear();
+
+    if (isYesterday) {
+        return `last seen yesterday at ${timeStr}`;
+    }
+
+    // Older
+    const dateStr = date.toLocaleDateString([], { day: "numeric", month: "short" });
+    return `last seen ${dateStr} at ${timeStr}`;
+};
+

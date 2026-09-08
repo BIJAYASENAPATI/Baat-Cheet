@@ -594,11 +594,27 @@ export const chatApi = baseApi.injectEndpoints({
         }),
 
         toggleStarMessage: builder.mutation({
-            query: ({ messageId }) => ({
+            query: ({ messageId, action, chatId }) => ({
                 url: `/api/messages/${messageId}/star`,
                 method: "POST",
+                body: action ? { action } : {},
             }),
-            invalidatesTags: (result, error) => (error ? [] : [{ type: "StarredMessages" }]),
+            invalidatesTags: (result, error, { chatId }) => [
+                { type: "StarredMessages" },
+                ...(chatId ? [{ type: "Message", id: `CHAT-${chatId}` }] : []),
+            ],
+        }),
+
+        batchToggleStarMessages: builder.mutation({
+            query: ({ chatId, chat_id, messageIds, message_ids, action = "toggle" }) => ({
+                url: "/api/messages/batch-star",
+                method: "POST",
+                body: { chat_id: chat_id || chatId, message_ids: message_ids || messageIds, action },
+            }),
+            invalidatesTags: (result, error, { chatId, chat_id }) => [
+                { type: "StarredMessages" },
+                ...((chatId || chat_id) ? [{ type: "Message", id: `CHAT-${chatId || chat_id}` }] : []),
+            ],
         }),
 
         getStarredMessages: builder.query({
@@ -738,6 +754,7 @@ export const {
     useGetPinnedMessagesQuery,
 
     useToggleStarMessageMutation,
+    useBatchToggleStarMessagesMutation,
     useGetStarredMessagesQuery,
     useMarkChatAsReadMutation,
     useMarkChatAsUnreadMutation,

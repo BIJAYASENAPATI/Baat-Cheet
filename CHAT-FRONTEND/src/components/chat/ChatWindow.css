@@ -67,13 +67,13 @@
 }
 
 .chat-window-avatar {
+    position: relative;
     width: 40px;
     height: 40px;
     flex: 0 0 40px;
     display: flex;
     align-items: center;
     justify-content: center;
-    overflow: hidden;
     border-radius: 50%;
     background: #00a884;
     color: #ffffff;
@@ -85,6 +85,19 @@
     width: 100%;
     height: 100%;
     object-fit: cover;
+    border-radius: 50%;
+}
+
+.chat-header-avatar-online-dot {
+    position: absolute;
+    bottom: 0;
+    right: 0;
+    width: 11px;
+    height: 11px;
+    background-color: #25d366;
+    border: 2px solid #ffffff;
+    border-radius: 50%;
+    z-index: 2;
 }
 
 .chat-window-header-info {
@@ -110,6 +123,11 @@
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+}
+
+.chat-window-header-info p.chat-header-subtitle.online {
+    color: #00a884;
+    font-weight: 500;
 }
 
 .chat-window-header-actions {
@@ -625,4 +643,116 @@ body.dark-mode .chat-header-btn.group-call-btn {
 
 body.dark-mode .chat-header-btn.group-call-btn:hover {
     background-color: rgba(0, 168, 132, 0.3);
+}
+
+/* =========================================================
+   SELECTION HEADER BAR (WHATSAPP WEB STYLE)
+========================================================= */
+.chat-selection-header {
+    background: #008069;
+    color: #ffffff;
+    justify-content: space-between;
+    padding: 10px 18px;
+    border-bottom: 1px solid #006a57;
+    animation: fadeInHeader 0.18s ease-out;
+}
+
+@keyframes fadeInHeader {
+    from {
+        opacity: 0;
+        transform: translateY(-4px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.chat-selection-left {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.chat-selection-close-btn {
+    color: #ffffff !important;
+    background: transparent !important;
+}
+
+.chat-selection-close-btn:hover {
+    background: rgba(255, 255, 255, 0.15) !important;
+}
+
+.chat-selection-count {
+    font-size: 1.05rem;
+    font-weight: 600;
+    color: #ffffff;
+    letter-spacing: 0.2px;
+}
+
+.chat-selection-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.chat-selection-actions .chat-header-btn {
+    color: #ffffff;
+    background: transparent;
+    padding: 8px;
+    border-radius: 50%;
+    transition: background 0.15s ease, opacity 0.15s ease;
+}
+
+.chat-selection-actions .chat-header-btn:hover:not(:disabled) {
+    background: rgba(255, 255, 255, 0.15);
+    color: #ffffff;
+}
+
+.chat-selection-actions .chat-header-btn:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+}
+
+.chat-selection-actions .chat-header-btn.danger-action:hover:not(:disabled) {
+    background: rgba(239, 68, 68, 0.3);
+    color: #fca5a5;
+}
+
+body.dark-mode .chat-selection-header {
+    background: #1f2c34;
+    border-bottom-color: #2a3942;
+}
+
+body.dark-mode .chat-selection-count {
+    color: #e9edef;
+}
+
+.chat-selection-select-all-btn {
+    background: rgba(255, 255, 255, 0.18);
+    color: #ffffff;
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    padding: 4px 12px;
+    border-radius: 16px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    margin-left: 4px;
+}
+
+.chat-selection-select-all-btn:hover {
+    background: rgba(255, 255, 255, 0.28);
+    border-color: rgba(255, 255, 255, 0.5);
+}
+
+body.dark-mode .chat-selection-select-all-btn {
+    background: rgba(255, 255, 255, 0.1);
+    color: #e9edef;
+    border-color: rgba(255, 255, 255, 0.2);
+}
+
+body.dark-mode .chat-selection-select-all-btn:hover {
+    background: rgba(255, 255, 255, 0.18);
+    border-color: rgba(255, 255, 255, 0.35);
 }

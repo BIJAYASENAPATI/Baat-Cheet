@@ -50,10 +50,25 @@ function maskDeleted(message) {
 // This prevents one participant from discovering another
 // participant's personal chat preferences.
 
-function maskParticipantPrivacy(chatInstance, requesterId) {
+async function getFriendPhoneNumbers(userId) {
+  const friendships = await FriendRequest.findAll({
+    where: {
+      status: "accepted",
+      [Op.or]: [{ sender: userId }, { receiver: userId }],
+    },
+    attributes: ["sender", "receiver"],
+  });
+  return new Set(
+    friendships.map((f) => (f.sender === userId ? f.receiver : f.sender))
+  );
+}
+
+async function maskParticipantPrivacy(chatInstance, requesterId, friendPhones = null) {
   const plain = chatInstance.toJSON ? chatInstance.toJSON() : chatInstance;
 
   if (Array.isArray(plain.participants)) {
+    const friends = friendPhones || await getFriendPhoneNumbers(requesterId);
+
     plain.participants = plain.participants.map((participant) => {
       // Never expose another user's personal chat settings
       if (
@@ -62,6 +77,13 @@ function maskParticipantPrivacy(chatInstance, requesterId) {
         const { role, joined_at } = participant.ChatParticipant;
 
         participant.ChatParticipant = { role, joined_at, };
+      }
+
+      const isSelf = participant.phone_number === requesterId;
+      const isFriend = isSelf || friends.has(participant.phone_number);
+      participant.is_friend = isFriend;
+      if (!isFriend) {
+        participant.last_seen = null;
       }
 
       return participant;
@@ -219,7 +241,7 @@ router.post("/", async (req, res) => {
 
         return res.status(200).json({
           message: "Conversation already exists",
-          conversation: maskParticipantPrivacy(fullExistingSelf, me),
+          conversation: await maskParticipantPrivacy(fullExistingSelf, me),
         });
       }
 
@@ -245,7 +267,7 @@ router.post("/", async (req, res) => {
 
       return res.status(201).json({
         message: "Conversation created",
-        conversation: maskParticipantPrivacy(
+        conversation: await maskParticipantPrivacy(
           fullSelfChat, me
         ),
       });
@@ -304,7 +326,7 @@ router.post("/", async (req, res) => {
 
       return res.status(200).json({
         message: "Conversation already exists",
-        conversation: maskParticipantPrivacy(
+        conversation: await maskParticipantPrivacy(
           fullExisting, me
         ),
       });
@@ -397,7 +419,8 @@ router.get("/", async (req, res) => {
     // Current user: sees their own mute/pin/archive state.
     // Other participant:  only role + joined_at.
 
-    const conversations = user ? user.chats.map((chat) => maskParticipantPrivacy(chat, me)) : [];
+    const friendPhones = await getFriendPhoneNumbers(me);
+    const conversations = user ? await Promise.all(user.chats.map((chat) => maskParticipantPrivacy(chat, me, friendPhones))) : [];
 
     return res.status(200).json({ conversations, });
   } catch (error) {
@@ -455,7 +478,7 @@ router.get("/:id", async (req, res) => {
 
     // PRIVACY MASK
 
-    return res.status(200).json(maskParticipantPrivacy(chat, me));
+    return res.status(200).json(await maskParticipantPrivacy(chat, me));
   } catch (error) {
     return res.status(500).json({ error: error.message, });
   }

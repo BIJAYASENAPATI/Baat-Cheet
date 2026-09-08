@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect } from "react";
+import { useSelector } from "react-redux";
 import { useNavigate } from "react-router-dom";
 import { useGetContactsQuery } from "../../api/contactApi";
 import {
@@ -66,6 +67,13 @@ function ChatListItem({
         )
     );
 
+    const realtimePresence = useSelector((state) => (counterpartPhone ? state.presence?.byPhone?.[counterpartPhone] : null));
+    const isOnline = !isGroup && counterpartPhone && (
+        realtimePresence !== undefined && realtimePresence !== null
+            ? realtimePresence.is_online
+            : Boolean(otherParticipant?.is_online)
+    );
+
     useEffect(() => {
         function handleClickOutside(event) {
             if (menuRef.current && !menuRef.current.contains(event.target)) {
@@ -105,6 +113,9 @@ function ChatListItem({
                         <img src={avatarUrl} alt={`${title} avatar`} width="48" height="48" crossOrigin="anonymous" referrerPolicy="no-referrer" />
                     ) : (
                         <span>{isGroup ? "G" : initial}</span>
+                    )}
+                    {isOnline && (
+                        <span className="chat-avatar-online-dot" title="Online" />
                     )}
                 </div>
 

@@ -944,6 +944,8 @@ function GroupDetailsPanel({
                                 ref={
                                     iconInputRef
                                 }
+                                id="group-icon-file-input"
+                                name="groupIcon"
                                 type="file"
                                 accept="image/jpeg,image/png,image/webp"
                                 hidden
@@ -1092,6 +1094,8 @@ function GroupDetailsPanel({
                     >
 
                         <input
+                            id="group-rename-input"
+                            name="groupRename"
                             type="text"
                             value={
                                 renameValue

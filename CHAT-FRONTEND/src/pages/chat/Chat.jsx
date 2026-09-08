@@ -157,7 +157,25 @@ function Chat() {
             const bSettings = getCurrentParticipantSettings(b, currentUser?.phone_number);
             const aPinned = aSettings?.isPinned ? 1 : 0;
             const bPinned = bSettings?.isPinned ? 1 : 0;
-            return bPinned - aPinned;
+            if (bPinned !== aPinned) {
+                return bPinned - aPinned;
+            }
+
+            const getChatTime = (chat) => {
+                const ts =
+                    chat.last_message_at ||
+                    chat.last_message?.created_at ||
+                    chat.lastMessage?.created_at ||
+                    chat.updated_at ||
+                    chat.updatedAt ||
+                    chat.created_at ||
+                    chat.createdAt ||
+                    0;
+                const time = new Date(ts).getTime();
+                return Number.isFinite(time) ? time : 0;
+            };
+
+            return getChatTime(b) - getChatTime(a);
         });
     }, [chats, currentUser, categoryFilter, normalizedFilter]);
 

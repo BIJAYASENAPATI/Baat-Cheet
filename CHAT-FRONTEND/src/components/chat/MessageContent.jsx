@@ -6,6 +6,7 @@ import { useGroupCall } from "../../hooks/useGroupCall";
 import { setMinimizedCall } from "../../store/slices/callSlice";
 import MediaLightboxModal from "./MediaLightboxModal";
 import LocationMessageCard from "./LocationMessageCard";
+import PollMessageCard from "./PollMessageCard";
 
 function MessageContent({ message, chat, recipient, liveLocationUpdates, onStopLiveLocation }) {
     const dispatch = useDispatch();
@@ -24,8 +25,23 @@ function MessageContent({ message, chat, recipient, liveLocationUpdates, onStopL
     const type = message.type || "TEXT";
     const url = (message.content || "").trim();
 
+    // ── POLL MESSAGE ──────────────────────────────────────────
+    const isPollContent =
+        type === "POLL" ||
+        url.startsWith('{"type":"poll"') ||
+        (url.startsWith('{"question"') && url.includes('"options"'));
+
+    if (isPollContent) {
+        return <PollMessageCard message={message} />;
+    }
+
     // ── LOCATION / LIVE LOCATION ──────────────────────────────
-    const isLocationContent = url.startsWith('{"type":"location"') || url.startsWith('{"type":"live_location"');
+    const isLocationContent =
+        type === "LOCATION" ||
+        message.location_latitude != null ||
+        url.startsWith('{"type":"location"') ||
+        url.startsWith('{"type":"live_location"');
+
     if (isLocationContent) {
         const liveUpdate = liveLocationUpdates?.[message.id] || null;
         const currentUserPhone = user?.phone_number;

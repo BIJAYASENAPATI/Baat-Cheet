@@ -7,6 +7,7 @@ import {
     getMessageSenderName,
     getMessageSenderAvatar,
     isOwnMessage,
+    isCallMessage as checkIsCallMessage,
 } from "../../utils/chatHelpers";
 
 const EMOJI_OPTIONS = ["👍", "❤️", "😂", "😮", "😢", "🙏"];
@@ -94,6 +95,11 @@ const EXTENDED_EMOJIS = [
 
 // Crisp WhatsApp Web Vector Icons
 const Icons = {
+    ChevronDown: () => (
+        <svg viewBox="0 0 19 19" width="14" height="14" fill="currentColor">
+            <path fillRule="evenodd" clipRule="evenodd" d="M4.2 6.7a.75.75 0 0 1 1.06 0L9.5 11l4.24-4.3a.75.75 0 1 1 1.06 1.06l-4.77 4.83a.75.75 0 0 1-1.06 0L4.2 7.76a.75.75 0 0 1 0-1.06z" />
+        </svg>
+    ),
     Info: () => (
         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
             <circle cx="12" cy="12" r="9"/>
@@ -143,6 +149,17 @@ const Icons = {
     Star: () => (
         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
             <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+        </svg>
+    ),
+    StarFilled: () => (
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="#f59e0b" stroke="#f59e0b" strokeWidth="1.5">
+            <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+        </svg>
+    ),
+    CheckSquare: () => (
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <polyline points="9 11 12 14 22 4"/>
+            <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>
         </svg>
     ),
     Report: () => (
@@ -248,12 +265,17 @@ function MessageBubble({
     onToggleStar,
     liveLocationUpdates = {},
     onStopLiveLocation,
+    isSelectionMode = false,
+    isSelected = false,
+    onToggleSelect,
+    onStartSelection,
 }) {
     const [showMenu, setShowMenu] = useState(false);
     const [showMoreEmojiPicker, setShowMoreEmojiPicker] = useState(false);
     const [emojiSearchTerm, setEmojiSearchTerm] = useState("");
     const [selectedEmojiCat, setSelectedEmojiCat] = useState("all");
     const [menuPos, setMenuPos] = useState("down"); // "down" | "up"
+    const [menuCoords, setMenuCoords] = useState(null); // { top, left } for desktop/laptop/tablet
     const [maxMenuHeight, setMaxMenuHeight] = useState("310px");
     const [isHovered, setIsHovered] = useState(false);
     const [showMessageInfo, setShowMessageInfo] = useState(false);
@@ -279,13 +301,7 @@ function MessageBubble({
     const activeUserPhone = currentUserPhone || currentUser?.phone_number;
     const ownMessage = isOwnMessage(message, userObj);
     const isDeleted = Boolean(message?.deleted_for_everyone);
-    const isCallMessage =
-        message?.type === "CALL" ||
-        message?.message_type === "CALL" ||
-        message?.content_type === "CALL" ||
-        Boolean(message?.callType) ||
-        Boolean(message?.call_id) ||
-        (typeof message?.content === "string" && message.content.startsWith('{"callType"'));
+    const isCallMessage = checkIsCallMessage(message);
 
     const isSystemMessage = message?.type === "SYSTEM" || message?.message_type === "SYSTEM";
 
@@ -307,6 +323,32 @@ function MessageBubble({
 
     const attachmentUrl = message?.attachment_url || message?.media_url || message?.file_url;
     const hasAttachment = Boolean(attachmentUrl);
+
+    const isLocationMsg =
+        message?.type === "LOCATION" ||
+        message?.message_type === "LOCATION" ||
+        message?.location_latitude != null ||
+        (typeof message?.content === "string" &&
+            (message.content.startsWith('{"type":"location"') ||
+                message.content.startsWith('{"type":"live_location"')));
+
+    const isPollMsg =
+        message?.type === "POLL" ||
+        message?.message_type === "POLL" ||
+        (typeof message?.content === "string" &&
+            (message.content.startsWith('{"type":"poll"') || message.content.includes('"type":"poll"'))) ||
+        (typeof message?.content === "object" && message?.content?.type === "poll");
+
+    const hasMedia = Boolean(
+        hasAttachment ||
+        isLocationMsg ||
+        message?.type === "IMAGE" ||
+        message?.type === "VIDEO" ||
+        message?.type === "AUDIO" ||
+        message?.type === "DOCUMENT" ||
+        message?.type === "FILE" ||
+        Boolean(message?.media_url)
+    );
 
     // Reactions aggregation (combines default options + any custom reacted emojis)
     const reactionsList = Array.isArray(message?.reactions) ? message.reactions : [];
@@ -376,7 +418,7 @@ function MessageBubble({
         setIsStarred(next);
         setShowMenu(false);
         if (onToggleStar) {
-            onToggleStar(message.id);
+            onToggleStar(message.id, next ? "star" : "unstar");
         }
         showToast(next ? "Message starred" : "Message unstarred");
     };
@@ -436,62 +478,114 @@ function MessageBubble({
     };
 
     const calculateMenuPosition = (triggerEl) => {
-        const el = bubbleWrapperRef.current || triggerEl;
-        if (el) {
-            const rect = el.getBoundingClientRect();
-            const windowHeight = window.innerHeight;
-
-            const headerHeight = 75; // height of chat header bar
-            const composerHeight = 70; // height of bottom composer
-
-            // Distance from top of message bubble down to bottom composer bar
-            const spaceBelowFromTop = windowHeight - rect.top - composerHeight;
-
-            // Distance from top of message bubble up to top header bar
-            const spaceAboveFromTop = rect.top - headerHeight;
-
-            // Open downwards if space below is greater than or equal to space above.
-            // This guarantees middle messages and location cards in the upper/middle half open downwards
-            // into the open chat area without ever shooting up past the header bar!
-            if (spaceBelowFromTop >= spaceAboveFromTop) {
-                setMenuPos("down");
-            } else {
-                setMenuPos("up");
-            }
+        if (typeof window === "undefined") return;
+        if (window.innerWidth <= 768) {
+            setMenuCoords(null);
+            setMenuPos("down");
+            return;
         }
+
+        const targetEl = triggerEl || bubbleWrapperRef.current;
+        if (!targetEl) return;
+
+        const rect = targetEl.getBoundingClientRect();
+        const windowWidth = window.innerWidth;
+        const windowHeight = window.innerHeight;
+        const headerHeight = 65;
+        const composerHeight = 75;
+        const menuWidth = 240;
+        const estimatedHeight = 360;
+
+        const spaceBelow = windowHeight - rect.bottom - composerHeight;
+        const spaceAbove = rect.top - headerHeight;
+
+        // WhatsApp Web standard behavior:
+        // Open downwards by default (top and middle of screen).
+        // Only flip upwards when near the bottom where space below is cramped (< 180px) and space above is larger.
+        const openDown = spaceBelow >= 180 || spaceBelow >= spaceAbove;
+
+        const bubbleEl = bubbleWrapperRef.current?.querySelector(".message-bubble") || bubbleWrapperRef.current;
+        const bubbleRect = bubbleEl?.getBoundingClientRect() || rect;
+
+        let top = "auto";
+        let bottom = "auto";
+        let maxHeight = undefined;
+
+        if (openDown) {
+            // Anchor menu top directly 4px below the chevron / message
+            top = `${Math.round(rect.bottom + 4)}px`;
+            bottom = "auto";
+            const availableBelow = Math.max(160, windowHeight - (rect.bottom + 4) - composerHeight - 8);
+            maxHeight = `${Math.round(availableBelow)}px`;
+        } else {
+            // Anchor menu bottom directly 4px above the message bubble
+            const bottomPx = Math.max(composerHeight + 4, windowHeight - bubbleRect.top + 4);
+            bottom = `${Math.round(bottomPx)}px`;
+            top = "auto";
+            const availableAbove = Math.max(160, bubbleRect.top - headerHeight - 12);
+            maxHeight = `${Math.round(availableAbove)}px`;
+        }
+
+        let left;
+        if (ownMessage) {
+            left = rect.right - menuWidth;
+        } else {
+            left = bubbleRect ? bubbleRect.left : rect.left;
+        }
+        left = Math.max(12, Math.min(left, windowWidth - menuWidth - 16));
+
+        setMenuPos(openDown ? "down" : "up");
+        setMenuCoords({ top, bottom, left: `${Math.round(left)}px`, maxHeight });
     };
 
     const handleChevronClick = (e) => {
         e.stopPropagation();
+        e.preventDefault();
         if (!showMenu) {
-            calculateMenuPosition(bubbleWrapperRef.current || e.currentTarget);
+            calculateMenuPosition(e.currentTarget);
         }
         setShowMenu((prev) => !prev);
     };
 
     const handleContextMenu = (e) => {
         e.preventDefault();
-        if (!isDeleted) {
-            if (!showMenu) {
-                calculateMenuPosition(bubbleWrapperRef.current || e.currentTarget);
-            }
-            setShowMenu((prev) => !prev);
+        if (isCallMessage) return;
+        if (isSelectionMode) {
+            onToggleSelect?.(message.id);
+            return;
         }
+        if (!showMenu) {
+            calculateMenuPosition(bubbleWrapperRef.current || e.currentTarget);
+        }
+        setShowMenu((prev) => !prev);
     };
 
-    // Close menu when clicking outside
+    // Close menu when clicking outside, or on window scroll / resize
     useEffect(() => {
+        if (!showMenu) return;
+
         const handleClickOutside = (event) => {
             if (menuRef.current && !menuRef.current.contains(event.target)) {
                 setShowMenu(false);
             }
         };
 
-        if (showMenu) {
-            document.addEventListener("mousedown", handleClickOutside);
-        }
+        const handleDismiss = (e) => {
+            // Ignore scroll events originating from inside the dropdown menu itself
+            if (e && e.target && menuRef.current && (menuRef.current === e.target || menuRef.current.contains(e.target))) {
+                return;
+            }
+            setShowMenu(false);
+        };
+
+        document.addEventListener("mousedown", handleClickOutside);
+        window.addEventListener("scroll", handleDismiss, true);
+        window.addEventListener("resize", handleDismiss);
+
         return () => {
             document.removeEventListener("mousedown", handleClickOutside);
+            window.removeEventListener("scroll", handleDismiss, true);
+            window.removeEventListener("resize", handleDismiss);
         };
     }, [showMenu]);
 
@@ -527,10 +621,34 @@ function MessageBubble({
 
     return (
         <article
-            className={`message-row ${ownMessage ? "message-row-own" : "message-row-other"}`}
+            className={`message-row ${ownMessage ? "message-row-own" : "message-row-other"} ${isSelectionMode ? "selection-mode" : ""} ${isSelected ? "selected" : ""} ${isCallMessage ? "is-call-msg not-selectable" : ""}`}
             onMouseEnter={() => setIsHovered(true)}
             onMouseLeave={() => setIsHovered(false)}
+            onClick={(e) => {
+                if (isSelectionMode && !isCallMessage) {
+                    e.stopPropagation();
+                    onToggleSelect?.(message.id);
+                }
+            }}
         >
+            {isSelectionMode && !isCallMessage && (
+                <div
+                    className="message-selection-checkbox-wrap"
+                    onClick={(e) => {
+                        e.stopPropagation();
+                        onToggleSelect?.(message.id);
+                    }}
+                >
+                    <div className={`wa-custom-checkbox ${isSelected ? "checked" : ""}`}>
+                        {isSelected && (
+                            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+                                <polyline points="20 6 9 17 4 12" />
+                            </svg>
+                        )}
+                    </div>
+                </div>
+            )}
+
             {showGroupSender && (
                 <div className="message-sender-avatar">
                     {senderAvatar ? (
@@ -553,14 +671,15 @@ function MessageBubble({
                 >
                     <div className={isDeleted ? "message-bubble deleted" : "message-bubble"}>
                         {/* WhatsApp Chevron Dropdown Arrow */}
-                        {!isDeleted && (isHovered || showMenu) && (
+                        {!isSelectionMode && (
                             <button
                                 type="button"
-                                className="message-chevron-btn"
+                                className={`message-chevron-btn ${showMenu ? "menu-open" : ""} ${hasMedia ? "on-media" : ""}`}
                                 onClick={handleChevronClick}
                                 aria-label="Message options"
+                                title="Message options"
                             >
-                                ▾
+                                <Icons.ChevronDown />
                             </button>
                         )}
 
@@ -589,8 +708,8 @@ function MessageBubble({
                         )}
 
                         <div className="message-meta-row">
-                            {isStarred && <span className="meta-icon star-icon" title="Starred">⭐</span>}
-                            {isPinned && <span className="meta-icon pin-icon" title="Pinned">📌</span>}
+                            {!isDeleted && isStarred && <span className="meta-icon star-icon" title="Starred">⭐</span>}
+                            {!isDeleted && isPinned && <span className="meta-icon pin-icon" title="Pinned">📌</span>}
                             {message?.created_at && (
                                 <time className="message-time">
                                     {new Date(message.created_at).toLocaleTimeString([], {
@@ -620,7 +739,7 @@ function MessageBubble({
                     </div>
 
                     {/* Authentic WhatsApp Web Popover Dropdown Menu & Reaction Bar */}
-                    {!isDeleted && showMenu && (
+                    {showMenu && (
                         <>
                             <div
                                 className="wa-dropdown-backdrop"
@@ -632,42 +751,97 @@ function MessageBubble({
                             <div
                                 ref={menuRef}
                                 className={`wa-dropdown-menu pos-${menuPos} ${ownMessage ? "own" : "other"}`}
+                                onWheel={(e) => e.stopPropagation()}
+                                onTouchMove={(e) => e.stopPropagation()}
+                                style={
+                                    menuCoords
+                                        ? {
+                                              top: menuCoords.top || "auto",
+                                              bottom: menuCoords.bottom || "auto",
+                                              left: menuCoords.left,
+                                              right: "auto",
+                                              maxHeight: menuCoords.maxHeight || undefined,
+                                          }
+                                        : undefined
+                                }
                             >
                                 <div className="wa-sheet-handle-bar">
                                     <div className="wa-sheet-handle" />
                                 </div>
                             {/* Top Emoji Reaction Bar */}
-                            <div className="wa-reaction-row">
-                                {EMOJI_OPTIONS.map((emoji) => (
-                                    <button
-                                        key={emoji}
-                                        type="button"
-                                        className="wa-emoji-btn"
-                                        onClick={() => handleEmojiClick(emoji)}
-                                    >
-                                        {emoji}
-                                    </button>
-                                ))}
-                                <button
-                                    type="button"
-                                    className="wa-emoji-btn wa-plus-btn"
-                                    onClick={(e) => {
-                                        e.stopPropagation();
-                                        setShowMoreEmojiPicker(true);
-                                        setShowMenu(false);
-                                    }}
-                                    title="More reactions"
-                                >
-                                    +
-                                </button>
-                            </div>
+                            {!isDeleted && (
+                                <>
+                                    <div className="wa-reaction-row">
+                                        {EMOJI_OPTIONS.map((emoji) => (
+                                            <button
+                                                key={emoji}
+                                                type="button"
+                                                className="wa-emoji-btn"
+                                                onClick={() => handleEmojiClick(emoji)}
+                                            >
+                                                {emoji}
+                                            </button>
+                                        ))}
+                                        <button
+                                            type="button"
+                                            className="wa-emoji-btn wa-plus-btn"
+                                            onClick={(e) => {
+                                                e.stopPropagation();
+                                                setShowMoreEmojiPicker(true);
+                                                setShowMenu(false);
+                                            }}
+                                            title="More reactions"
+                                        >
+                                            +
+                                        </button>
+                                    </div>
 
-                            <div className="wa-menu-divider" />
+                                    <div className="wa-menu-divider" />
+                                </>
+                            )}
 
                             {/* Action Items List */}
                             <div className="wa-menu-items">
-                                {isCallMessage ? (
+                                {isDeleted ? (
                                     <>
+                                        <button
+                                            type="button"
+                                            className="wa-action-item"
+                                            onClick={() => {
+                                                setShowMenu(false);
+                                                onStartSelection?.(message.id);
+                                            }}
+                                        >
+                                            <Icons.CheckSquare />
+                                            <span>Select message</span>
+                                        </button>
+
+                                        <button
+                                            type="button"
+                                            className="wa-action-item danger"
+                                            onClick={() => {
+                                                setShowMenu(false);
+                                                setShowDeleteModal(true);
+                                            }}
+                                        >
+                                            <Icons.Delete />
+                                            <span>Delete</span>
+                                        </button>
+                                    </>
+                                ) : isCallMessage ? (
+                                    <>
+                                        <button
+                                            type="button"
+                                            className="wa-action-item"
+                                            onClick={() => {
+                                                setShowMessageInfo(true);
+                                                setShowMenu(false);
+                                            }}
+                                        >
+                                            <Icons.Info />
+                                            <span>Message info</span>
+                                        </button>
+
                                         <button
                                             type="button"
                                             className="wa-action-item"
@@ -691,62 +865,6 @@ function MessageBubble({
                                         >
                                             <Icons.React />
                                             <span>React</span>
-                                        </button>
-
-                                        {isPinned ? (
-                                            canModifyThisPin ? (
-                                                <button
-                                                    type="button"
-                                                    className="wa-action-item"
-                                                    onClick={handleTogglePin}
-                                                >
-                                                    <Icons.Pin />
-                                                    <span>Unpin</span>
-                                                </button>
-                                            ) : (
-                                                <button
-                                                    type="button"
-                                                    className="wa-action-item"
-                                                    disabled
-                                                    title="Only group admins can pin/unpin messages"
-                                                >
-                                                    <Icons.Pin />
-                                                    <span>Pinned (Admin only)</span>
-                                                </button>
-                                            )
-                                        ) : (
-                                            canModifyThisPin ? (
-                                                <button
-                                                    type="button"
-                                                    className="wa-action-item"
-                                                    onClick={() => {
-                                                        setShowMenu(false);
-                                                        setShowPinModal(true);
-                                                    }}
-                                                >
-                                                    <Icons.Pin />
-                                                    <span>Pin</span>
-                                                </button>
-                                            ) : (
-                                                <button
-                                                    type="button"
-                                                    className="wa-action-item"
-                                                    disabled
-                                                    title="Only group admins can pin/unpin messages"
-                                                >
-                                                    <Icons.Pin />
-                                                    <span>Pin (Admin only)</span>
-                                                </button>
-                                            )
-                                        )}
-
-                                        <button
-                                            type="button"
-                                            className="wa-action-item"
-                                            onClick={handleToggleStar}
-                                        >
-                                            <Icons.Star />
-                                            <span>{isStarred ? "Unstar" : "Star"}</span>
                                         </button>
 
                                         <button
@@ -800,7 +918,7 @@ function MessageBubble({
                                             <span>React</span>
                                         </button>
 
-                                        {(message?.content || message?.text) && (
+                                        {!isLocationMsg && !isPollMsg && (message?.content || message?.text) && (
                                             <button
                                                 type="button"
                                                 className="wa-action-item"
@@ -899,8 +1017,20 @@ function MessageBubble({
                                             className="wa-action-item"
                                             onClick={handleToggleStar}
                                         >
-                                            <Icons.Star />
+                                            {isStarred ? <Icons.StarFilled /> : <Icons.Star />}
                                             <span>{isStarred ? "Unstar" : "Star"}</span>
+                                        </button>
+
+                                        <button
+                                            type="button"
+                                            className="wa-action-item"
+                                            onClick={() => {
+                                                setShowMenu(false);
+                                                onStartSelection?.(message.id);
+                                            }}
+                                        >
+                                            <Icons.CheckSquare />
+                                            <span>Select message</span>
                                         </button>
 
                                         {onReport && !ownMessage && (

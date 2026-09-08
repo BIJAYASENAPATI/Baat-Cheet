@@ -2,7 +2,7 @@ const express = require("express");
 const router = express.Router();
 const { Op } = require("sequelize");
 
-const { Chat, ChatParticipant, User, Message, MessageReaction, StarredMessage, Notification } = require("../db/db");
+const { Chat, ChatParticipant, User, FriendRequest, Message, MessageReaction, StarredMessage, Notification } = require("../db/db");
 
 const { body, param } = require("express-validator");
 
@@ -23,6 +23,36 @@ async function getMembership(chatId, userId) {
 
 async function getActiveMembership(chatId, userId) {
   return await ChatParticipant.findOne({ where: { chat_id: chatId, user_id: userId, is_left: false, }, });
+}
+
+// Helper: get friends set for a user
+async function getFriendPhoneNumbers(userId) {
+  const friendships = await FriendRequest.findAll({
+    where: {
+      status: "accepted",
+      [Op.or]: [{ sender: userId }, { receiver: userId }],
+    },
+    attributes: ["sender", "receiver"],
+  });
+  return new Set(
+    friendships.map((f) => (f.sender === userId ? f.receiver : f.sender))
+  );
+}
+
+// Helper: sanitize participant presence fields based on friendship
+function sanitizeParticipants(participants, myPhone, friendPhones) {
+  if (!Array.isArray(participants)) return [];
+  return participants.map((p) => {
+    const plain = p.toJSON ? p.toJSON() : { ...p };
+    const isSelf = plain.phone_number === myPhone;
+    const isFriend = isSelf || friendPhones.has(plain.phone_number);
+
+    plain.is_friend = isFriend;
+    if (!isFriend) {
+      plain.last_seen = null;
+    }
+    return plain;
+  });
 }
 
 async function sendGroupNotification(chatId, targetUserId, bodyText) {
@@ -332,10 +362,37 @@ router.get("/", async (req, res) => {
 
         plain.unread_count = unread_count;
         plain.unreadCount = unread_count;
+
+        const lastMsg = await Message.findOne({
+          where: { chat_id: c.id },
+          order: [["created_at", "DESC"], ["id", "DESC"]],
+          attributes: ["id", "chat_id", "sender_id", "type", "content", "status", "created_at", "updated_at"],
+        });
+
+        plain.last_message = lastMsg ? (lastMsg.toJSON ? lastMsg.toJSON() : lastMsg) : null;
+        plain.last_message_at = lastMsg?.created_at || plain.updated_at || plain.updatedAt || plain.created_at || plain.createdAt || null;
+
         return plain;
       })
     );
 
+    chatsWithUnread.sort((a, b) => {
+      const aPinned = a.ChatParticipant?.is_pinned ? 1 : 0;
+      const bPinned = b.ChatParticipant?.is_pinned ? 1 : 0;
+      if (bPinned !== aPinned) {
+        return bPinned - aPinned;
+      }
+      const aTime = new Date(a.last_message_at || a.updated_at || a.updatedAt || a.created_at || 0).getTime() || 0;
+      const bTime = new Date(b.last_message_at || b.updated_at || b.updatedAt || b.created_at || 0).getTime() || 0;
+      return bTime - aTime;
+    });
+
+    const friendPhones = await getFriendPhoneNumbers(userId);
+    chatsWithUnread.forEach((c) => {
+      if (c.participants) {
+        c.participants = sanitizeParticipants(c.participants, userId, friendPhones);
+      }
+    });
 
     return res.status(200).json({ chats: chatsWithUnread });
   } catch (error) {
@@ -694,7 +751,11 @@ router.get("/:id",
         return res.status(404).json({ error: "Chat not found", });
       }
 
-      return res.status(200).json(chat);
+      const friendPhones = await getFriendPhoneNumbers(me);
+      const chatPlain = chat.toJSON ? chat.toJSON() : { ...chat };
+      chatPlain.participants = sanitizeParticipants(chatPlain.participants, me, friendPhones);
+
+      return res.status(200).json(chatPlain);
     } catch (error) {
       console.error(error);
       return res.status(500).json({ error: error.message, });

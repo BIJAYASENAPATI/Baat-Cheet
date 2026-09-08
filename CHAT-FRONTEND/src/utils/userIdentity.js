@@ -25,11 +25,23 @@ export const normalizePhoneNumber = (
         return "";
     }
 
-
-    return value.replace(
+    const cleaned = value.replace(
         /[\s()-]/g,
         ""
     );
+
+    // Auto prepend +91 if user provides a 10-digit number without country code
+    if (/^\d{10}$/.test(cleaned)) {
+        return `+91${cleaned}`;
+    }
+    if (/^0\d{10}$/.test(cleaned)) {
+        return `+91${cleaned.slice(1)}`;
+    }
+    if (/^91\d{10}$/.test(cleaned)) {
+        return `+${cleaned}`;
+    }
+
+    return cleaned;
 };
 
 

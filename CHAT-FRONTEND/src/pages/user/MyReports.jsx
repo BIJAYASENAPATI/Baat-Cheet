@@ -35,6 +35,10 @@ const getMessagePreview = (message) => {
             return "🎵 Audio";
         case "DOCUMENT":
             return "📄 Document";
+        case "LOCATION":
+            return "📍 Location";
+        case "POLL":
+            return "📊 Poll";
         case "TEXT":
         default:
             return message?.content || "Message unavailable";

@@ -3,7 +3,7 @@ import { useSelector, useDispatch } from "react-redux";
 import { useGroupCall } from "../../hooks/useGroupCall";
 import { useAudioCallControls } from "../../hooks/useAudioCallControls";
 import { useGroupScreenShare } from "../../hooks/useGroupScreenShare";
-import { setMinimizedGroupCall } from "../../store/slices/groupCallSlice";
+import { setMinimizedGroupCall, setGroupCallError } from "../../store/slices/groupCallSlice";
 import {
     selectGroupParticipants,
     selectGroupParticipantCount,
@@ -25,8 +25,20 @@ const ActiveGroupCallPanel = () => {
     const { isSpeakerEnabled, toggleSpeaker } = useAudioCallControls();
     const { isScreenSharing, isStarting, toggleGroupScreenShare } = useGroupScreenShare();
     const currentUser = useSelector((state) => state.auth?.user);
+    const isVideoCall = Boolean(groupCallState.isVideoCall || groupCallState.isCameraEnabled);
     const participants = useSelector(selectGroupParticipants);
     const participantCount = useSelector(selectGroupParticipantCount);
+
+    // Auto-dismiss group call error after 5 seconds
+    useEffect(() => {
+        if (!groupCallState.error) return;
+
+        const timer = setTimeout(() => {
+            dispatch(setGroupCallError(null));
+        }, 5000);
+
+        return () => clearTimeout(timer);
+    }, [groupCallState.error, dispatch]);
 
     const [streams, setStreams] = useState({
         localStream: null,
@@ -326,7 +338,18 @@ const ActiveGroupCallPanel = () => {
                 </div>
 
                 {groupCallState.error && (
-                    <div className="call-error">{groupCallState.error}</div>
+                    <div className="call-error screen-share-error-chip">
+                        <span>{groupCallState.error}</span>
+                        <button
+                            type="button"
+                            className="dismiss-error-btn"
+                            onClick={() => dispatch(setGroupCallError(null))}
+                            aria-label="Dismiss error"
+                            title="Dismiss message"
+                        >
+                            ✕
+                        </button>
+                    </div>
                 )}
 
                 {/* Main Viewport Container */}
@@ -453,21 +476,23 @@ const ActiveGroupCallPanel = () => {
                         <span>{groupCallState.isCameraEnabled ? "Camera" : "Cam Off"}</span>
                     </div>
 
-                    <div className="whatsapp-control-item">
-                        <button
-                            type="button"
-                            className={`call-control-btn ${isScreenSharing ? "active-share" : ""}`}
-                            onClick={toggleGroupScreenShare}
-                            disabled={isStarting}
-                            aria-label={isScreenSharing ? "Stop sharing screen" : "Share screen"}
-                            title={isScreenSharing ? "Stop sharing" : "Share screen"}
-                        >
-                            <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor">
-                                <path d="M20 18c1.1 0 1.99-.9 1.99-2L22 6c0-1.11-.9-2-2-2H4c-1.11 0-2 .89-2 2v10c0 1.1.89 2 2 2H0v2h24v-2h-4zM4 6h16v10H4V6z" />
-                            </svg>
-                        </button>
-                        <span>{isScreenSharing ? "Stop Share" : "Share"}</span>
-                    </div>
+                    {isVideoCall && (
+                        <div className="whatsapp-control-item">
+                            <button
+                                type="button"
+                                className={`call-control-btn ${isScreenSharing ? "active-share" : ""}`}
+                                onClick={toggleGroupScreenShare}
+                                disabled={isStarting}
+                                aria-label={isScreenSharing ? "Stop sharing screen" : "Share screen"}
+                                title={isScreenSharing ? "Stop sharing" : "Share screen"}
+                            >
+                                <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor">
+                                    <path d="M20 18c1.1 0 1.99-.9 1.99-2L22 6c0-1.11-.9-2-2-2H4c-1.11 0-2 .89-2 2v10c0 1.1.89 2 2 2H0v2h24v-2h-4zM4 6h16v10H4V6z" />
+                                </svg>
+                            </button>
+                            <span>{isScreenSharing ? "Stop Share" : "Share"}</span>
+                        </div>
+                    )}
 
                     <div className="whatsapp-control-item">
                         <button
