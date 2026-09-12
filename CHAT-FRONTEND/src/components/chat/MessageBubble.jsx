@@ -542,6 +542,52 @@ function MessageBubble({
         setMenuCoords({ top, bottom, left: `${Math.round(left)}px`, maxHeight });
     };
 
+    const touchTimeoutRef = useRef(null);
+    const touchStartPos = useRef({ x: 0, y: 0 });
+
+    const handleTouchStart = (e) => {
+        if (isCallMessage || isSelectionMode) return;
+        const touch = e.touches[0];
+        if (!touch) return;
+        touchStartPos.current = { x: touch.clientX, y: touch.clientY };
+
+        if (touchTimeoutRef.current) clearTimeout(touchTimeoutRef.current);
+        touchTimeoutRef.current = setTimeout(() => {
+            if (navigator.vibrate) {
+                try { navigator.vibrate(40); } catch {}
+            }
+            calculateMenuPosition(bubbleWrapperRef.current);
+            setShowMenu(true);
+        }, 400); // 400ms standard mobile touch-and-hold
+    };
+
+    const handleTouchMove = (e) => {
+        if (!touchTimeoutRef.current) return;
+        const touch = e.touches[0];
+        if (!touch) return;
+        const dx = Math.abs(touch.clientX - touchStartPos.current.x);
+        const dy = Math.abs(touch.clientY - touchStartPos.current.y);
+        if (dx > 8 || dy > 8) {
+            clearTimeout(touchTimeoutRef.current);
+            touchTimeoutRef.current = null;
+        }
+    };
+
+    const handleTouchEnd = () => {
+        if (touchTimeoutRef.current) {
+            clearTimeout(touchTimeoutRef.current);
+            touchTimeoutRef.current = null;
+        }
+    };
+
+    useEffect(() => {
+        return () => {
+            if (touchTimeoutRef.current) {
+                clearTimeout(touchTimeoutRef.current);
+            }
+        };
+    }, []);
+
     const handleChevronClick = (e) => {
         e.stopPropagation();
         e.preventDefault();
@@ -672,6 +718,10 @@ function MessageBubble({
                     ref={bubbleWrapperRef}
                     className="message-bubble-wrapper"
                     onContextMenu={handleContextMenu}
+                    onTouchStart={handleTouchStart}
+                    onTouchMove={handleTouchMove}
+                    onTouchEnd={handleTouchEnd}
+                    onTouchCancel={handleTouchEnd}
                 >
                     <div className={isDeleted ? "message-bubble deleted" : "message-bubble"}>
                         {/* WhatsApp Chevron Dropdown Arrow */}

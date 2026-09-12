@@ -219,20 +219,10 @@
     color: #ffffff !important;
 }
 
-/* Touch & Mobile/Tablet: Always visible and comfortably tappable */
+/* Touch & Mobile/Tablet: Hide floating chevron; users press-and-hold (long press) to open options */
 @media (max-width: 1024px), (pointer: coarse) {
     .message-chevron-btn {
-        opacity: 0.88;
-        pointer-events: auto;
-        width: 26px;
-        height: 26px;
-        top: 4px;
-        right: 4px;
-    }
-
-    .message-chevron-btn:active {
-        transform: scale(0.92);
-        opacity: 1;
+        display: none !important;
     }
 }
 
