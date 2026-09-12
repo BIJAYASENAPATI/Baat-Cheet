@@ -560,7 +560,7 @@ function MessageBubble({
                 try { navigator.vibrate(40); } catch {}
             }
             onStartSelection?.(message.id);
-        }, 400); // 400ms mobile touch-and-hold enters WhatsApp selection mode
+        }, 350); // 350ms mobile touch-and-hold enters WhatsApp selection mode
     };
 
     const handleTouchMove = (e) => {
@@ -593,6 +593,10 @@ function MessageBubble({
     const handleChevronClick = (e) => {
         e.stopPropagation();
         e.preventDefault();
+        if (typeof window !== "undefined" && window.innerWidth <= 768) {
+            onStartSelection?.(message.id);
+            return;
+        }
         if (!showMenu) {
             calculateMenuPosition(e.currentTarget);
         }
@@ -601,6 +605,7 @@ function MessageBubble({
 
     const handleContextMenu = (e) => {
         e.preventDefault();
+        e.stopPropagation();
         if (isCallMessage) return;
         if (isSelectionMode) {
             onToggleSelect?.(message.id);
@@ -670,9 +675,14 @@ function MessageBubble({
 
     return (
         <article
-            className={`message-row ${ownMessage ? "message-row-own" : "message-row-other"} ${isSelectionMode ? "selection-mode" : ""} ${isSelected ? "selected" : ""} ${isCallMessage ? "is-call-msg not-selectable" : ""}`}
+            className={`message-row ${ownMessage ? "message-row-own own" : "message-row-other other"} ${isSelectionMode ? "selection-mode" : ""} ${isSelected ? "selected" : ""} ${isCallMessage ? "is-call-msg not-selectable" : ""}`}
             onMouseEnter={() => setIsHovered(true)}
             onMouseLeave={() => setIsHovered(false)}
+            onContextMenu={handleContextMenu}
+            onTouchStart={handleTouchStart}
+            onTouchMove={handleTouchMove}
+            onTouchEnd={handleTouchEnd}
+            onTouchCancel={handleTouchEnd}
             onClick={(e) => {
                 if (isSelectionMode && !isCallMessage) {
                     e.stopPropagation();
