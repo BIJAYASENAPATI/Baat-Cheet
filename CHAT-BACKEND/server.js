@@ -149,16 +149,19 @@ initSocket(server);
 // START SERVER
 async function startServer() {
   try {
-
-    // Verify Gmail / Nodemailer connection before accepting requests
-    await verifyMailConnection();
-
     server.listen(PORT, "0.0.0.0", () => {
-      console.log( `🚀 Server (HTTP + Socket.IO) is running on http://localhost:${PORT}` );
+      console.log( `🚀 Server (HTTP + Socket.IO) is running on port ${PORT}` );
     });
 
+    try {
+      await verifyMailConnection();
+      console.log("✅ Mail server connection verified");
+    } catch (mailError) {
+      console.warn( "⚠️ Mail server verification failed:", mailError.message );
+    }
+
   } catch (error) {
-    console.error( "❌ Server startup failed:", error.message );
+    console.error("❌ Server startup failed:", error.message);
     process.exit(1);
   }
 }
