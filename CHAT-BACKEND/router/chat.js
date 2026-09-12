@@ -304,33 +304,50 @@ router.get("/", async (req, res) => {
       });
 
       if (friendships && friendships.length > 0) {
-        const allDirectChats = await Chat.findAll({
-          where: { chat_type: "DIRECT" },
-          include: [
-            {
-              model: User,
-              as: "participants",
-              attributes: ["phone_number"],
-            },
-          ],
-        });
-
         for (const friendship of friendships) {
           const friendPhone = friendship.sender === userId ? friendship.receiver : friendship.sender;
-          const exists = allDirectChats.find((dc) => {
-            const p = (dc.participants || []).map((x) => x.phone_number);
-            return p.length === 2 && p.includes(userId) && p.includes(friendPhone);
+          
+          const participants = await ChatParticipant.findAll({
+            where: { user_id: [userId, friendPhone] },
+            attributes: ["chat_id", "user_id"],
           });
 
-          let syncChatId = exists?.id;
-          if (!exists) {
+          const chatCounts = {};
+          let syncChatId = null;
+          for (const p of participants) {
+            chatCounts[p.chat_id] = (chatCounts[p.chat_id] || 0) + 1;
+            if (chatCounts[p.chat_id] === 2) {
+              syncChatId = p.chat_id;
+              break;
+            }
+          }
+
+          if (!syncChatId) {
             const newChat = await Chat.create({
               chat_type: "DIRECT",
               created_by: friendship.receiver,
             });
             await ChatParticipant.bulkCreate([
-              { chat_id: newChat.id, user_id: userId, role: null },
-              { chat_id: newChat.id, user_id: friendPhone, role: null },
+              {
+                chat_id: newChat.id,
+                user_id: userId,
+                role: null,
+                is_archived: false,
+                is_pinned: false,
+                is_muted: false,
+                is_favourite: false,
+                joined_at: new Date(),
+              },
+              {
+                chat_id: newChat.id,
+                user_id: friendPhone,
+                role: null,
+                is_archived: false,
+                is_pinned: false,
+                is_muted: false,
+                is_favourite: false,
+                joined_at: new Date(),
+              },
             ]);
             syncChatId = newChat.id;
           }
@@ -365,7 +382,9 @@ router.get("/", async (req, res) => {
           model: Chat,
           as: "chats",
           through: {
-            where: { is_archived: showArchived, },
+            where: showArchived
+              ? { is_archived: true }
+              : { [Op.or]: [{ is_archived: false }, { is_archived: null }] },
             attributes: [
               "chat_id",
               "user_id",

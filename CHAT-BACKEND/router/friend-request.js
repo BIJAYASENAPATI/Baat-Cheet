@@ -187,35 +187,49 @@ router.put("/:id/accept", async (req, res) => {
     // Ensure direct chat exists between sender and receiver
     let directChatId = null;
     try {
-      const allDirectChats = await Chat.findAll({
-        where: { chat_type: "DIRECT" },
-        include: [
-          {
-            model: User,
-            as: "participants",
-            attributes: ["phone_number"],
-          },
-        ],
+      const participants = await ChatParticipant.findAll({
+        where: { user_id: [request.sender, request.receiver] },
+        attributes: ["chat_id", "user_id"],
       });
 
-      const existingDirectChat = allDirectChats.find((c) => {
-        const ids = (c.participants || []).map((p) => p.phone_number);
-        return ids.length === 2 && ids.includes(request.sender) && ids.includes(request.receiver);
-      });
+      const chatCounts = {};
+      for (const p of participants) {
+        chatCounts[p.chat_id] = (chatCounts[p.chat_id] || 0) + 1;
+        if (chatCounts[p.chat_id] === 2) {
+          directChatId = p.chat_id;
+          break;
+        }
+      }
 
-      if (!existingDirectChat) {
+      if (!directChatId) {
         const newChat = await Chat.create({
           chat_type: "DIRECT",
           created_by: request.receiver,
         });
 
         await ChatParticipant.bulkCreate([
-          { chat_id: newChat.id, user_id: request.sender, role: null },
-          { chat_id: newChat.id, user_id: request.receiver, role: null },
+          {
+            chat_id: newChat.id,
+            user_id: request.sender,
+            role: null,
+            is_archived: false,
+            is_pinned: false,
+            is_muted: false,
+            is_favourite: false,
+            joined_at: new Date(),
+          },
+          {
+            chat_id: newChat.id,
+            user_id: request.receiver,
+            role: null,
+            is_archived: false,
+            is_pinned: false,
+            is_muted: false,
+            is_favourite: false,
+            joined_at: new Date(),
+          },
         ]);
         directChatId = newChat.id;
-      } else {
-        directChatId = existingDirectChat.id;
       }
 
       // Check if chat has any message; if not, create initial system message

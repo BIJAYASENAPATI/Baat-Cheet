@@ -338,8 +338,26 @@ router.post("/", async (req, res) => {
     const chat = await Chat.create({ chat_type: "DIRECT", created_by: me, });
 
     await ChatParticipant.bulkCreate([
-      { chat_id: chat.id, user_id: me, role: null },
-      { chat_id: chat.id, user_id: receiver, role: null },
+      {
+        chat_id: chat.id,
+        user_id: me,
+        role: null,
+        is_archived: false,
+        is_pinned: false,
+        is_muted: false,
+        is_favourite: false,
+        joined_at: new Date(),
+      },
+      {
+        chat_id: chat.id,
+        user_id: receiver,
+        role: null,
+        is_archived: false,
+        is_pinned: false,
+        is_muted: false,
+        is_favourite: false,
+        joined_at: new Date(),
+      },
     ]);
 
     const fullChat = await Chat.findByPk(
@@ -368,37 +386,38 @@ router.post("/", async (req, res) => {
 
 
 // ==================================================
+// GET ALL CONVERSATIONS
+// ==================================================
+
 // GET /conversation
-//
-// Before returning data, expired pins and timed mutes
-// belonging to the current user are automatically cleared.
+// Returns all DIRECT conversations for the logged-in user.
+// Returns an empty array if none exist.
+// Query param: ?archived=true to show only archived conversations.
 router.get("/", async (req, res) => {
   try {
     const me = req.user.phone_number;
 
-    // --------------------------------------------------
-    // LAZY EXPIRY
-
+    // Clean expired pin and mute settings for this user before fetching.
     await expireStaleFlags(me);
 
     const showArchived = req.query.archived === "true";
 
-    // --------------------------------------------------
     // FETCH USER + DIRECT CONVERSATIONS
-
-    const user = await User.findByPk(me, {
+    const user = await User.findByPk(
+      me, {
       include: [
         {
           model: Chat,
           as: "chats",
-
           where: { chat_type: "DIRECT", },
 
           required: false,
 
           // Only return the requested archive category
           through: {
-            where: { is_archived: showArchived, },
+            where: showArchived
+              ? { is_archived: true }
+              : { [Op.or]: [{ is_archived: false }, { is_archived: null }] },
           },
 
           include: [
