@@ -324,30 +324,28 @@ import { getSocket } from "../../socket/socketClient";
 
 function MessageStatusIcon({ status }) {
     const s = String(status || "SENT").toUpperCase();
-    if (s === "READ" || s === "SEEN") {
+    const isRead = s === "READ" || s === "SEEN";
+    const isDelivered = s === "DELIVERED";
+
+    if (isRead || isDelivered) {
         return (
-            <span className="chat-preview-tick tick-read" title="Read">
-                <svg viewBox="0 0 16 11" width="15" height="11" fill="currentColor">
-                    <path d="M11.07 1.05a.75.75 0 0 0-1.06 0L4.35 6.71 2.49 4.85a.75.75 0 0 0-1.06 1.06l2.39 2.39a.75.75 0 0 0 1.06 0l6.19-6.19a.75.75 0 0 0 0-1.06z" />
-                    <path d="M14.94 1.05a.75.75 0 0 0-1.06 0l-5.66 5.66.53.53 5.13-5.13a.75.75 0 0 0 0-1.06z" />
-                </svg>
-            </span>
-        );
-    }
-    if (s === "DELIVERED") {
-        return (
-            <span className="chat-preview-tick tick-delivered" title="Delivered">
-                <svg viewBox="0 0 16 11" width="15" height="11" fill="currentColor">
-                    <path d="M11.07 1.05a.75.75 0 0 0-1.06 0L4.35 6.71 2.49 4.85a.75.75 0 0 0-1.06 1.06l2.39 2.39a.75.75 0 0 0 1.06 0l6.19-6.19a.75.75 0 0 0 0-1.06z" />
-                    <path d="M14.94 1.05a.75.75 0 0 0-1.06 0l-5.66 5.66.53.53 5.13-5.13a.75.75 0 0 0 0-1.06z" />
+            <span className={`chat-preview-tick ${isRead ? "tick-read" : "tick-delivered"}`} title={isRead ? "Read" : "Delivered"}>
+                <svg viewBox="0 0 16 15" width="15" height="15" fill="none">
+                    <path
+                        fill="currentColor"
+                        d="M15.01 3.316l-8.793 8.793-4.217-4.218.895-.895 3.322 3.322 7.898-7.897.895.895zm-3.626 0l-.895-.895-5.267 5.267.895.895 5.267-5.267z"
+                    />
                 </svg>
             </span>
         );
     }
     return (
         <span className="chat-preview-tick tick-sent" title="Sent">
-            <svg viewBox="0 0 16 11" width="13" height="11" fill="currentColor">
-                <path d="M11.07 1.05a.75.75 0 0 0-1.06 0L4.35 6.71 2.49 4.85a.75.75 0 0 0-1.06 1.06l2.39 2.39a.75.75 0 0 0 1.06 0l6.19-6.19a.75.75 0 0 0 0-1.06z" />
+            <svg viewBox="0 0 16 15" width="15" height="15" fill="none">
+                <path
+                    fill="currentColor"
+                    d="M15.01 3.316l-8.793 8.793-4.217-4.218.895-.895 3.322 3.322 7.898-7.897.895.895z"
+                />
             </svg>
         </span>
     );
