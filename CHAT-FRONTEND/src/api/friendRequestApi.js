@@ -113,136 +113,65 @@ export const friendRequestApi =
 
                 acceptFriendRequest:
                     builder.mutation({
-
-                        query: (
-                            requestId
-                        ) => ({
-
-                            url:
-                                `/friend-request/${requestId}/accept`,
-
-                            method:
-                                "PUT",
+                        query: (requestId) => ({
+                            url: `/friend-request/${requestId}/accept`,
+                            method: "PUT",
                         }),
-
-                        invalidatesTags: (
-                            result,
-                            error,
-                            requestId
-                        ) => {
-
+                        invalidatesTags: (result, error, requestId) => {
                             if (error) {
                                 return [];
                             }
-
-
                             return [
-                                {
-                                    type:
-                                        "FriendRequest",
-                                    id:
-                                        requestId,
-                                },
-
-                                {
-                                    type:
-                                        "FriendRequest",
-                                    id:
-                                        "LIST",
-                                },
-
+                                { type: "FriendRequest", id: requestId },
+                                { type: "FriendRequest", id: "LIST" },
+                                { type: "Friend", id: "LIST" },
+                                { type: "Chat", id: "LIST" },
+                                { type: "Notification", id: "LIST" },
+                                { type: "Notification", id: "UNREAD_COUNT" },
+                                { type: "Contact", id: "LIST" },
+                                { type: "User" },
                                 "UserSearch",
                             ];
                         },
                     }),
-
 
                 rejectFriendRequest:
                     builder.mutation({
-
-                        query: (
-                            requestId
-                        ) => ({
-
-                            url:
-                                `/friend-request/${requestId}/reject`,
-
-                            method:
-                                "PUT",
+                        query: (requestId) => ({
+                            url: `/friend-request/${requestId}/reject`,
+                            method: "PUT",
                         }),
-
-                        invalidatesTags: (
-                            result,
-                            error,
-                            requestId
-                        ) => {
-
+                        invalidatesTags: (result, error, requestId) => {
                             if (error) {
                                 return [];
                             }
-
-
                             return [
-                                {
-                                    type:
-                                        "FriendRequest",
-                                    id:
-                                        requestId,
-                                },
-
-                                {
-                                    type:
-                                        "FriendRequest",
-                                    id:
-                                        "LIST",
-                                },
-
+                                { type: "FriendRequest", id: requestId },
+                                { type: "FriendRequest", id: "LIST" },
+                                { type: "Notification", id: "LIST" },
+                                { type: "Notification", id: "UNREAD_COUNT" },
                                 "UserSearch",
                             ];
                         },
                     }),
 
-
                 deleteFriendRequest:
                     builder.mutation({
-
-                        query: (
-                            requestId
-                        ) => ({
-
-                            url:
-                                `/friend-request/${requestId}`,
-
-                            method:
-                                "DELETE",
+                        query: (requestId) => ({
+                            url: `/friend-request/${requestId}`,
+                            method: "DELETE",
                         }),
-
-                        invalidatesTags: (
-                            result,
-                            error,
-                            requestId
-                        ) => {
-
+                        invalidatesTags: (result, error, requestId) => {
                             if (error) {
                                 return [];
                             }
-
-
                             return [
-                                {
-                                    type:
-                                        "FriendRequest",
-                                    id:
-                                        requestId,
-                                },
-
-                                {
-                                    type:
-                                        "FriendRequest",
-                                    id:
-                                        "LIST",
-                                },
-
+                                { type: "FriendRequest", id: requestId },
+                                { type: "FriendRequest", id: "LIST" },
+                                { type: "Friend", id: "LIST" },
+                                { type: "Chat", id: "LIST" },
+                                { type: "Notification", id: "LIST" },
+                                { type: "Notification", id: "UNREAD_COUNT" },
                                 "UserSearch",
                             ];
                         },

@@ -21,6 +21,11 @@ export const registerNotificationListeners = (socket, dispatch) => {
                 { type: "AdminUser" },
                 { type: "AdminUser", id: "LIST" },
                 { type: "Message" },
+                { type: "Notification" },
+                { type: "Notification", id: "LIST" },
+                { type: "Notification", id: "UNREAD_COUNT" },
+                { type: "Contact" },
+                { type: "Contact", id: "LIST" },
             ])
         );
 
@@ -58,6 +63,9 @@ export const registerNotificationListeners = (socket, dispatch) => {
                     id: "UNREAD_COUNT",
                 },
                 {
+                    type: "Notification",
+                },
+                {
                     type: "Report",
                     id: "MY_LIST",
                 },
@@ -87,6 +95,31 @@ export const registerNotificationListeners = (socket, dispatch) => {
                     {
                         type: "Friend",
                         id: "LIST",
+                    },
+                    {
+                        type: "Chat",
+                    },
+                    {
+                        type: "Chat",
+                        id: "LIST",
+                    },
+                    {
+                        type: "Contact",
+                        id: "LIST",
+                    },
+                    {
+                        type: "User",
+                    },
+                    {
+                        type: "UserSearch",
+                    },
+                    {
+                        type: "Notification",
+                        id: "LIST",
+                    },
+                    {
+                        type: "Notification",
+                        id: "UNREAD_COUNT",
                     },
                 ])
             );

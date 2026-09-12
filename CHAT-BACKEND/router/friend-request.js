@@ -2,7 +2,7 @@ const express = require("express");
 const router = express.Router();
 const db = require("../db/db");
 
-const { FriendRequest, User, BlockedUser, Notification, Sequelize } = db;
+const { FriendRequest, User, BlockedUser, Notification, Chat, ChatParticipant, Sequelize } = db;
 const { Op } = Sequelize;
 const { strictLimiter, } = require("../middleware/rateLimiter");
 
@@ -42,41 +42,50 @@ async function findExistingRelation(userA, userB) {
   });
 }
 
-// POST /friend-request → send a request
-router.post("/", strictLimiter,
-  [
-    validators.userIdBody("receiver"),
-    validate,
-  ], async (req, res) => {
+// POST /friend-request → send a friend request
+router.post(
+  "/",
+  strictLimiter,
+  [validators.sendFriendRequest, validate],
+  async (req, res) => {
     try {
-      const sender = req.user.phone_number;
       const { receiver } = req.body;
+      const sender = req.user.phone_number;
 
-      if (receiver === sender) {
-        return res.status(400).json({ error: "You cannot send a friend request to yourself", });
+      // Cannot send to yourself
+      if (sender === receiver) {
+        return res
+          .status(400)
+          .json({ error: "You cannot send a friend request to yourself" });
       }
 
+      // Receiver must exist
       const receiverUser = await User.findByPk(receiver);
-
       if (!receiverUser) {
-        return res.status(404).json({ error: "Receiver not found", });
+        return res.status(404).json({ error: "Receiver user not found" });
       }
 
       // Check block in BOTH directions
       const blocked = await isBlockedBetween(sender, receiver);
-
       if (blocked) {
-        return res.status(403).json({ error: "You cannot send a friend request to this user", });
+        return res
+          .status(403)
+          .json({
+            error:
+              "You cannot send a friend request to this user because one of you has blocked the other",
+          });
       }
 
+      // Check for existing pending or accepted relation
       const existing = await findExistingRelation(sender, receiver);
-
       if (existing) {
-        const message = existing.status === "accepted"
-          ? "You are already friends"
-          : "A pending request already exists between you two";
-
-        return res.status(409).json({ error: message, });
+        const message =
+          existing.status === "accepted"
+            ? "You are already friends with this user"
+            : existing.sender === sender
+              ? "You already sent a pending friend request to this user"
+              : "This user already sent you a pending friend request";
+        return res.status(400).json({ error: message });
       }
 
       const request = await FriendRequest.create({
@@ -98,6 +107,7 @@ router.post("/", strictLimiter,
         try {
           const io = getIO();
           emitNewNotification(io, receiver, notif.toJSON ? notif.toJSON() : notif);
+          io.to(`user:${receiver}`).emit("userUpdated", { userId: sender });
         } catch (sErr) {}
 
       } catch (notifyError) {
@@ -116,12 +126,19 @@ router.get("/", async (req, res) => {
     const me = req.user.phone_number;
     const { type = "all", status } = req.query;
 
-    const where = {};
-    if (type === "incoming") where.receiver = me;
-    else if (type === "outgoing") where.sender = me;
-    else where[Op.or] = [{ sender: me }, { receiver: me }];
+    let where = {};
 
-    if (status) where.status = status;
+    if (status) {
+      where.status = status;
+    }
+
+    if (type === "incoming") {
+      where.receiver = me;
+    } else if (type === "outgoing") {
+      where.sender = me;
+    } else {
+      where[Op.or] = [{ sender: me }, { receiver: me }];
+    }
 
     const requests = await FriendRequest.findAll({
       where,
@@ -171,6 +188,63 @@ router.put("/:id/accept", async (req, res) => {
     request.status = "accepted";
     await request.save();
 
+    // Ensure direct chat exists between sender and receiver
+    try {
+      const allDirectChats = await Chat.findAll({
+        where: { chat_type: "DIRECT" },
+        include: [
+          {
+            model: User,
+            as: "participants",
+            attributes: ["phone_number"],
+          },
+        ],
+      });
+
+      const existingDirectChat = allDirectChats.find((c) => {
+        const ids = (c.participants || []).map((p) => p.phone_number);
+        return ids.length === 2 && ids.includes(request.sender) && ids.includes(request.receiver);
+      });
+
+      if (!existingDirectChat) {
+        const newChat = await Chat.create({
+          chat_type: "DIRECT",
+          created_by: request.receiver,
+        });
+
+        await ChatParticipant.bulkCreate([
+          { chat_id: newChat.id, user_id: request.sender, role: null },
+          { chat_id: newChat.id, user_id: request.receiver, role: null },
+        ]);
+      }
+    } catch (chatErr) {
+      console.error("Direct chat auto-creation error:", chatErr.message);
+    }
+
+    // Mark receiver's pending FRIEND_REQUEST notifications as read
+    try {
+      const senderUser = await User.findByPk(request.sender);
+      const senderName = senderUser?.display_name || request.sender;
+      await Notification.update(
+        { is_read: true },
+        {
+          where: {
+            user_id: request.receiver,
+            type: "FRIEND_REQUEST",
+            is_read: false,
+            body: {
+              [Op.or]: [
+                { [Op.like]: `%${request.sender}%` },
+                { [Op.like]: `%${senderName}%` },
+              ],
+            },
+          },
+        }
+      );
+    } catch (notifErr) {
+      console.error("Error marking friend request notification read:", notifErr.message);
+    }
+
     try {
       const accepter = await User.findByPk(request.receiver);
 
@@ -184,6 +258,8 @@ router.put("/:id/accept", async (req, res) => {
       try {
         const io = getIO();
         emitNewNotification(io, request.sender, notif.toJSON ? notif.toJSON() : notif);
+        io.to(`user:${request.sender}`).emit("userUpdated", { userId: request.receiver });
+        io.to(`user:${request.receiver}`).emit("userUpdated", { userId: request.sender });
       } catch (sErr) {}
 
     } catch (notifyError) {
@@ -213,6 +289,31 @@ router.put("/:id/reject", async (req, res) => {
     request.status = "rejected";
     await request.save();
 
+    // Mark receiver's pending FRIEND_REQUEST notifications as read
+    try {
+      const senderUser = await User.findByPk(request.sender);
+      const senderName = senderUser?.display_name || request.sender;
+      await Notification.update(
+        { is_read: true },
+        {
+          where: {
+            user_id: request.receiver,
+            type: "FRIEND_REQUEST",
+            is_read: false,
+            body: {
+              [Op.or]: [
+                { [Op.like]: `%${request.sender}%` },
+                { [Op.like]: `%${senderName}%` },
+              ],
+            },
+          },
+        }
+      );
+      const io = getIO();
+      io.to(`user:${request.sender}`).emit("userUpdated", { userId: request.receiver });
+      io.to(`user:${request.receiver}`).emit("userUpdated", { userId: request.sender });
+    } catch (nErr) {}
+
     res.status(200).json({ message: "Friend request rejected", data: request });
   } catch (error) {
     res.status(500).json({ error: error.message });
@@ -238,7 +339,15 @@ router.delete("/:id", async (req, res) => {
       return res.status(403).json({ error: "Only the sender can cancel a pending request" });
     }
 
+    const sender = request.sender;
+    const receiver = request.receiver;
     await request.destroy();
+
+    try {
+      const io = getIO();
+      io.to(`user:${sender}`).emit("userUpdated", { userId: receiver });
+      io.to(`user:${receiver}`).emit("userUpdated", { userId: sender });
+    } catch (sErr) {}
 
     res.status(200).json({ message: request.status === "accepted" ? "Unfriended" : "Friend request removed", });
   } catch (error) {
