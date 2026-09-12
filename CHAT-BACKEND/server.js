@@ -52,6 +52,16 @@ app.use(
 // HELMET
 app.use(helmet({ crossOriginResourcePolicy: { policy: "cross-origin" } }));
 app.use(express.json());
+
+// PUBLIC HEALTH CHECK — keep before rate limiter
+app.get("/health", (req, res) => {
+  return res.status(200).json({
+    success: true,
+    status: "ok",
+    message: "Baat-Cheet backend is running",
+  });
+});
+
 app.use(generalLimiter);
 
 
