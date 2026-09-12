@@ -320,7 +320,6 @@ function ChatWindow({
         setIsGroupDetailsOpen(false);
         setShowMoreMenu(false);
         setShowCallMenu(false);
-        setIsSelectionMode(false);
         setSelectedMessageIds(new Set());
         setShowBatchDeleteModal(false);
 
