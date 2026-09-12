@@ -224,23 +224,28 @@ router.put("/:id/accept", async (req, res) => {
     // Mark receiver's pending FRIEND_REQUEST notifications as read
     try {
       const senderUser = await User.findByPk(request.sender);
-      const senderName = senderUser?.display_name || request.sender;
-      await Notification.update(
-        { is_read: true },
-        {
-          where: {
-            user_id: request.receiver,
-            type: "FRIEND_REQUEST",
-            is_read: false,
-            body: {
-              [Op.or]: [
-                { [Op.like]: `%${request.sender}%` },
-                { [Op.like]: `%${senderName}%` },
-              ],
-            },
-          },
+      const senderName = senderUser?.display_name || "";
+      const senderPhone = request.sender;
+
+      const unreadNotifs = await Notification.findAll({
+        where: {
+          user_id: request.receiver,
+          type: "FRIEND_REQUEST",
+          is_read: false,
+        },
+      });
+
+      for (const notifItem of unreadNotifs) {
+        const bodyText = notifItem.body || "";
+        if (
+          bodyText.includes(senderPhone) ||
+          (senderName && bodyText.includes(senderName)) ||
+          bodyText.toLowerCase().includes("friend request")
+        ) {
+          notifItem.is_read = true;
+          await notifItem.save();
         }
-      );
+      }
     } catch (notifErr) {
       console.error("Error marking friend request notification read:", notifErr.message);
     }
@@ -292,27 +297,34 @@ router.put("/:id/reject", async (req, res) => {
     // Mark receiver's pending FRIEND_REQUEST notifications as read
     try {
       const senderUser = await User.findByPk(request.sender);
-      const senderName = senderUser?.display_name || request.sender;
-      await Notification.update(
-        { is_read: true },
-        {
-          where: {
-            user_id: request.receiver,
-            type: "FRIEND_REQUEST",
-            is_read: false,
-            body: {
-              [Op.or]: [
-                { [Op.like]: `%${request.sender}%` },
-                { [Op.like]: `%${senderName}%` },
-              ],
-            },
-          },
+      const senderName = senderUser?.display_name || "";
+      const senderPhone = request.sender;
+
+      const unreadNotifs = await Notification.findAll({
+        where: {
+          user_id: request.receiver,
+          type: "FRIEND_REQUEST",
+          is_read: false,
+        },
+      });
+
+      for (const notifItem of unreadNotifs) {
+        const bodyText = notifItem.body || "";
+        if (
+          bodyText.includes(senderPhone) ||
+          (senderName && bodyText.includes(senderName)) ||
+          bodyText.toLowerCase().includes("friend request")
+        ) {
+          notifItem.is_read = true;
+          await notifItem.save();
         }
-      );
+      }
       const io = getIO();
       io.to(`user:${request.sender}`).emit("userUpdated", { userId: request.receiver });
       io.to(`user:${request.receiver}`).emit("userUpdated", { userId: request.sender });
-    } catch (nErr) {}
+    } catch (nErr) {
+      console.error("Error marking friend request notification read on reject:", nErr.message);
+    }
 
     res.status(200).json({ message: "Friend request rejected", data: request });
   } catch (error) {
