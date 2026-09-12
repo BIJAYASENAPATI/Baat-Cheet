@@ -1,3 +1,7 @@
+const express = require("express");
+const router = express.Router();
+const db = require("../db/db");
+
 const { FriendRequest, User, BlockedUser, Notification, Chat, ChatParticipant, Message, Sequelize } = db;
 const { Op } = Sequelize;
 const { strictLimiter, } = require("../middleware/rateLimiter");
@@ -42,7 +46,7 @@ async function findExistingRelation(userA, userB) {
 router.post(
   "/",
   strictLimiter,
-  [validators.sendFriendRequest, validate],
+  [validators.userIdBody("receiver"), validate],
   async (req, res) => {
     try {
       const { receiver } = req.body;
