@@ -367,8 +367,12 @@ export const getOtherParticipant = (
     chat,
     currentUserPhone
 ) => {
-    if (!chat || chat.chat_type !== "DIRECT") {
+    if (!chat) {
         return null;
+    }
+
+    if (chat.other_participant && (!currentUserPhone || normalizePhone(chat.other_participant.phone_number) !== normalizePhone(currentUserPhone))) {
+        return chat.other_participant;
     }
 
     const participants = Array.isArray(chat.participants)
@@ -378,13 +382,21 @@ export const getOtherParticipant = (
     const currentPhone =
         normalizePhone(currentUserPhone);
 
+    if (participants.length === 0) {
+        return chat.other_participant || null;
+    }
+
+    if (participants.length === 1) {
+        return participants[0];
+    }
+
     return (
         participants.find(
             (participant) =>
                 normalizePhone(
                     participant?.phone_number
                 ) !== currentPhone
-        ) || null
+        ) || chat.other_participant || participants[0] || null
     );
 };
 

@@ -294,6 +294,50 @@ router.get("/", async (req, res) => {
     // Automatically clear expired pin/mute settings
     await expireStaleFlags(userId);
 
+    // Ensure direct chats exist for all accepted friendships
+    try {
+      const friendships = await FriendRequest.findAll({
+        where: {
+          status: "accepted",
+          [Op.or]: [{ sender: userId }, { receiver: userId }],
+        },
+      });
+
+      if (friendships && friendships.length > 0) {
+        const allDirectChats = await Chat.findAll({
+          where: { chat_type: "DIRECT" },
+          include: [
+            {
+              model: User,
+              as: "participants",
+              attributes: ["phone_number"],
+            },
+          ],
+        });
+
+        for (const friendship of friendships) {
+          const friendPhone = friendship.sender === userId ? friendship.receiver : friendship.sender;
+          const exists = allDirectChats.find((dc) => {
+            const p = (dc.participants || []).map((x) => x.phone_number);
+            return p.length === 2 && p.includes(userId) && p.includes(friendPhone);
+          });
+
+          if (!exists) {
+            const newChat = await Chat.create({
+              chat_type: "DIRECT",
+              created_by: friendship.receiver,
+            });
+            await ChatParticipant.bulkCreate([
+              { chat_id: newChat.id, user_id: userId, role: null },
+              { chat_id: newChat.id, user_id: friendPhone, role: null },
+            ]);
+          }
+        }
+      }
+    } catch (autoChatErr) {
+      console.error("Auto sync direct chats error:", autoChatErr.message);
+    }
+
     const showArchived = req.query.archived === "true";
 
     const user = await User.findByPk(userId, {
@@ -391,6 +435,10 @@ router.get("/", async (req, res) => {
     chatsWithUnread.forEach((c) => {
       if (c.participants) {
         c.participants = sanitizeParticipants(c.participants, userId, friendPhones);
+      }
+      if (c.chat_type === "DIRECT" && Array.isArray(c.participants)) {
+        const other = c.participants.find((p) => p.phone_number !== userId) || c.participants[0] || null;
+        c.other_participant = other;
       }
     });
 
