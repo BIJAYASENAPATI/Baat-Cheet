@@ -6,6 +6,11 @@ import AppProviders from "./app/providers";
 
 import "./index.css";
 
+// Auto-reload once when dynamic imports/chunks fail due to a new deployment update
+window.addEventListener("vite:preloadError", (event) => {
+    event.preventDefault();
+    window.location.reload();
+});
 
 createRoot(
     document.getElementById("root")
