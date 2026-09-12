@@ -771,7 +771,7 @@ export const isOwnMessage = (
     if (!message) return false;
 
     let user = currentUser;
-    if (!user || (!user.id && !user._id && !user.phone_number)) {
+    if (!user || (!user.phone_number && !user.phoneNumber && !user.id && !user._id)) {
         try {
             const raw = localStorage.getItem("auth_user") || localStorage.getItem("user");
             if (raw) {
@@ -784,29 +784,49 @@ export const isOwnMessage = (
     }
     if (!user) return false;
 
-    const currentId = user?.id ?? user?._id ?? user?.userId;
-    const senderId = message?.sender_id ?? message?.sender?.id ?? message?.sender?._id ?? message?.senderId;
+    // 1. Normalized phone comparison (message.sender_id in Baat-Cheet is the user phone_number)
+    const currentPhone = normalizePhoneNumber(
+        user?.phone_number ||
+        user?.phoneNumber ||
+        user?.phone ||
+        user?.id
+    );
 
-    if (currentId !== undefined && currentId !== null && senderId !== undefined && senderId !== null) {
-        if (String(currentId) === String(senderId)) {
+    const senderPhone = normalizePhoneNumber(
+        message?.sender_id ||
+        message?.sender?.phone_number ||
+        message?.sender?.phoneNumber ||
+        message?.sender_phone ||
+        message?.senderPhone ||
+        message?.sender?.id
+    );
+
+    if (currentPhone && senderPhone && currentPhone === senderPhone) {
+        return true;
+    }
+
+    // 2. Direct string equality / digits match on phone number or ID
+    const rawCurrent = String(user?.phone_number || user?.phoneNumber || user?.id || "").trim();
+    const rawSender = String(message?.sender_id || message?.sender?.phone_number || message?.sender?.id || "").trim();
+
+    if (rawCurrent && rawSender) {
+        if (rawCurrent === rawSender) return true;
+        const cleanCurrent = rawCurrent.replace(/\D/g, "");
+        const cleanSender = rawSender.replace(/\D/g, "");
+        if (
+            cleanCurrent &&
+            cleanSender &&
+            (cleanCurrent === cleanSender ||
+                (cleanCurrent.length >= 10 && cleanSender.length >= 10 && (cleanCurrent.endsWith(cleanSender) || cleanSender.endsWith(cleanCurrent))))
+        ) {
             return true;
         }
     }
 
-    const currentPhone = normalizePhoneNumber(
-        user?.phone_number ||
-        user?.phoneNumber ||
-        user?.phone
-    );
-
-    const senderPhone = normalizePhoneNumber(
-        message?.sender?.phone_number ||
-        message?.sender?.phoneNumber ||
-        message?.sender_phone ||
-        message?.senderPhone
-    );
-
-    if (currentPhone && senderPhone && currentPhone === senderPhone) {
+    // 3. Fallback direct IDs if integers/UUIDs
+    const currentId = user?.id ?? user?._id ?? user?.userId;
+    const senderId = message?.sender?.id ?? message?.sender?._id ?? message?.senderId;
+    if (currentId != null && senderId != null && String(currentId) === String(senderId)) {
         return true;
     }
 
