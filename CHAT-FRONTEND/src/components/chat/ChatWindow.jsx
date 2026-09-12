@@ -907,23 +907,24 @@ function ChatWindow({
         return messagesToRender.filter((m) => !isMessageCallOrSystem(m));
     }, [messagesToRender]);
 
-    const handleStartSelection = useCallback((msgId) => {
-        if (msgId != null) {
-            const currentMsg = combinedMessages.find((m) => Number(m.id) === Number(msgId));
-            if (currentMsg && !isMessageCallOrSystem(currentMsg)) {
-                setSelectedMessageIds(new Set([Number(msgId)]));
-                return;
-            }
-        }
-        setSelectedMessageIds(new Set());
+    const startMessageSelection = useCallback((messageId) => {
+        if (messageId == null) return;
+        const idNum = Number(messageId);
+        const currentMsg = combinedMessages.find((m) => Number(m.id) === idNum);
+        if (currentMsg && isMessageCallOrSystem(currentMsg)) return;
+
+        setSelectedMessageIds((prev) => {
+            const next = new Set(prev);
+            next.add(idNum);
+            return next;
+        });
     }, [combinedMessages]);
 
-    const handleToggleSelect = useCallback((msgId) => {
-        const idNum = Number(msgId);
+    const toggleMessageSelection = useCallback((messageId) => {
+        if (messageId == null) return;
+        const idNum = Number(messageId);
         const currentMsg = combinedMessages.find((m) => Number(m.id) === idNum);
-        if (currentMsg && isMessageCallOrSystem(currentMsg)) {
-            return;
-        }
+        if (currentMsg && isMessageCallOrSystem(currentMsg)) return;
 
         setSelectedMessageIds((prev) => {
             const next = new Set(prev);
@@ -935,6 +936,15 @@ function ChatWindow({
             return next;
         });
     }, [combinedMessages]);
+
+    const clearMessageSelection = useCallback(() => {
+        setSelectedMessageIds(new Set());
+        setShowBatchDeleteModal(false);
+    }, []);
+
+    const handleStartSelection = startMessageSelection;
+    const handleToggleSelect = toggleMessageSelection;
+    const handleCancelSelection = clearMessageSelection;
 
     const handleSelectAllEligible = useCallback(() => {
         const eligibleIds = eligibleMessages.map((m) => Number(m.id));
@@ -949,11 +959,6 @@ function ChatWindow({
             }
         });
     }, [eligibleMessages]);
-
-    const handleCancelSelection = useCallback(() => {
-        setSelectedMessageIds(new Set());
-        setShowBatchDeleteModal(false);
-    }, []);
 
     const handleBatchStarToggle = useCallback(async () => {
         if (selectedMessageIds.size === 0) return;

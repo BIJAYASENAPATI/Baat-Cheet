@@ -547,12 +547,12 @@ function MessageBubble({
 
     const longPressTimerRef = useRef(null);
     const touchStartRef = useRef(null);
-    const longPressTriggeredRef = useRef(false);
+    const didLongPressRef = useRef(false);
 
-    const LONG_PRESS_DELAY = 420;
-    const MOVE_THRESHOLD = 20;
+    const LONG_PRESS_MS = 350;
+    const MOVE_THRESHOLD = 18;
 
-    const clearLongPressTimer = () => {
+    const clearLongPress = () => {
         if (longPressTimerRef.current) {
             clearTimeout(longPressTimerRef.current);
             longPressTimerRef.current = null;
@@ -562,36 +562,39 @@ function MessageBubble({
     // Mobile touch start
     const handleTouchStart = (e) => {
         if (isCallMessage) return;
-        if (isSelectionMode) return; // Tap handles additional selection
+        if (isSelectionMode) return; // In selection mode, normal tap toggles
 
         const touch = e.touches?.[0];
         if (!touch) return;
 
-        console.log("TOUCH START", message.id);
-        longPressTriggeredRef.current = false;
+        didLongPressRef.current = false;
 
         touchStartRef.current = {
             x: touch.clientX,
             y: touch.clientY,
         };
 
-        clearLongPressTimer();
+        clearLongPress();
+
+        console.log("TOUCH START", message.id);
 
         longPressTimerRef.current = setTimeout(() => {
             console.log("LONG PRESS FIRED", message.id);
-            longPressTriggeredRef.current = true;
+            didLongPressRef.current = true;
 
             onStartSelection?.(message.id);
 
-            try {
-                navigator.vibrate?.(30);
-            } catch (err) {}
+            if (navigator.vibrate) {
+                try {
+                    navigator.vibrate(25);
+                } catch {}
+            }
 
-            clearLongPressTimer();
-        }, LONG_PRESS_DELAY);
+            clearLongPress();
+        }, LONG_PRESS_MS);
     };
 
-    // Mobile touch move (cancels if user scrolls > 20px)
+    // Mobile touch move (cancels if user scrolls > 18px)
     const handleTouchMove = (e) => {
         if (!touchStartRef.current) return;
 
@@ -603,20 +606,21 @@ function MessageBubble({
         const distance = Math.sqrt(dx * dx + dy * dy);
 
         if (distance > MOVE_THRESHOLD) {
-            clearLongPressTimer();
+            console.log("TOUCH MOVE CANCELLED", message.id);
+            clearLongPress();
         }
     };
 
     // Mobile touch end
     const handleTouchEnd = () => {
         console.log("TOUCH END", message.id);
-        clearLongPressTimer();
+        clearLongPress();
         touchStartRef.current = null;
     };
 
     // Mobile touch cancel
     const handleTouchCancel = () => {
-        clearLongPressTimer();
+        clearLongPress();
         touchStartRef.current = null;
     };
 
@@ -625,15 +629,15 @@ function MessageBubble({
         if (e.pointerType === "touch") return; // Handled by onTouch*
         if (isCallMessage || isSelectionMode) return;
 
-        longPressTriggeredRef.current = false;
+        didLongPressRef.current = false;
         touchStartRef.current = { x: e.clientX, y: e.clientY };
 
-        clearLongPressTimer();
+        clearLongPress();
         longPressTimerRef.current = setTimeout(() => {
-            longPressTriggeredRef.current = true;
+            didLongPressRef.current = true;
             onStartSelection?.(message.id);
-            clearLongPressTimer();
-        }, LONG_PRESS_DELAY);
+            clearLongPress();
+        }, LONG_PRESS_MS);
     };
 
     const handlePointerMove = (e) => {
@@ -641,30 +645,30 @@ function MessageBubble({
         const dx = e.clientX - touchStartRef.current.x;
         const dy = e.clientY - touchStartRef.current.y;
         if (Math.sqrt(dx * dx + dy * dy) > MOVE_THRESHOLD) {
-            clearLongPressTimer();
+            clearLongPress();
         }
     };
 
     const handlePointerUp = (e) => {
         if (e.pointerType === "touch") return;
-        clearLongPressTimer();
+        clearLongPress();
         touchStartRef.current = null;
     };
 
     // Cleanup timers on unmount
     useEffect(() => {
         return () => {
-            clearLongPressTimer();
+            clearLongPress();
         };
     }, []);
 
     // Prevent synthetic click after long press & toggle selection
     const handleMessageClick = (e) => {
         console.log("CLICK", message.id);
-        if (longPressTriggeredRef.current) {
+        if (didLongPressRef.current) {
             e.preventDefault();
             e.stopPropagation();
-            longPressTriggeredRef.current = false;
+            didLongPressRef.current = false;
             return;
         }
 
@@ -691,12 +695,6 @@ function MessageBubble({
     const handleContextMenu = (e) => {
         e.preventDefault();
         e.stopPropagation();
-        if (isCallMessage) return;
-        if (isSelectionMode) {
-            onToggleSelect?.(message.id);
-            return;
-        }
-        onStartSelection?.(message.id);
     };
 
     // Close menu when clicking outside, or on window scroll / resize
@@ -774,23 +772,6 @@ function MessageBubble({
             onClick={handleMessageClick}
             onContextMenu={handleContextMenu}
         >
-            {isSelectionMode && !isCallMessage && (
-                <div
-                    className="message-selection-checkbox-wrap"
-                    onClick={(e) => {
-                        e.stopPropagation();
-                        onToggleSelect?.(message.id);
-                    }}
-                >
-                    <div className={`wa-custom-checkbox ${isSelected ? "checked" : ""}`}>
-                        {isSelected && (
-                            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
-                                <polyline points="20 6 9 17 4 12" />
-                            </svg>
-                        )}
-                    </div>
-                </div>
-            )}
 
             {showGroupSender && (
                 <div className="message-sender-avatar">

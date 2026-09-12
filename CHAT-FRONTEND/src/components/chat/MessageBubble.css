@@ -1391,7 +1391,7 @@ body.dark-mode .wa-sheet-handle {
 .message-row.message-row-selected,
 .message-row-selected,
 .message-row.selection-mode.selected {
-    background: rgba(0, 128, 105, 0.16) !important;
+    background: rgba(0, 128, 105, 0.15) !important;
 }
 
 body.dark-mode .message-row.selection-mode:hover {
