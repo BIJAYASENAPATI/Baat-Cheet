@@ -156,6 +156,11 @@
     flex-direction: column;
     gap: 4px;
     position: relative;
+    -webkit-user-select: none;
+    -moz-user-select: none;
+    -ms-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
 }
 
 .message-bubble.deleted {
@@ -1384,8 +1389,9 @@ body.dark-mode .wa-sheet-handle {
 
 .message-row.selected,
 .message-row.message-row-selected,
+.message-row-selected,
 .message-row.selection-mode.selected {
-    background: rgba(0, 128, 105, 0.14) !important;
+    background: rgba(0, 128, 105, 0.16) !important;
 }
 
 body.dark-mode .message-row.selection-mode:hover {

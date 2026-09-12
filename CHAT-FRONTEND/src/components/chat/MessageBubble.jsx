@@ -545,65 +545,122 @@ function MessageBubble({
         setMenuCoords({ top, bottom, left: `${Math.round(left)}px`, maxHeight });
     };
 
-    const pressTimerRef = useRef(null);
-    const pressStartRef = useRef(null);
+    const longPressTimerRef = useRef(null);
+    const touchStartRef = useRef(null);
     const longPressTriggeredRef = useRef(false);
 
-    const LONG_PRESS_DELAY = 450;
-    const MOVE_THRESHOLD = 10;
+    const LONG_PRESS_DELAY = 420;
+    const MOVE_THRESHOLD = 20;
 
-    const handlePointerDown = (e) => {
+    const clearLongPressTimer = () => {
+        if (longPressTimerRef.current) {
+            clearTimeout(longPressTimerRef.current);
+            longPressTimerRef.current = null;
+        }
+    };
+
+    // Mobile touch start
+    const handleTouchStart = (e) => {
         if (isCallMessage) return;
-        if (isSelectionMode) return; // In selection mode, regular click handles toggle
+        if (isSelectionMode) return; // Tap handles additional selection
 
+        const touch = e.touches?.[0];
+        if (!touch) return;
+
+        console.log("TOUCH START", message.id);
         longPressTriggeredRef.current = false;
-        pressStartRef.current = {
-            x: e.clientX,
-            y: e.clientY,
+
+        touchStartRef.current = {
+            x: touch.clientX,
+            y: touch.clientY,
         };
 
-        if (pressTimerRef.current) clearTimeout(pressTimerRef.current);
-        pressTimerRef.current = setTimeout(() => {
+        clearLongPressTimer();
+
+        longPressTimerRef.current = setTimeout(() => {
+            console.log("LONG PRESS FIRED", message.id);
+            longPressTriggeredRef.current = true;
+
+            onStartSelection?.(message.id);
+
+            try {
+                navigator.vibrate?.(30);
+            } catch (err) {}
+
+            clearLongPressTimer();
+        }, LONG_PRESS_DELAY);
+    };
+
+    // Mobile touch move (cancels if user scrolls > 20px)
+    const handleTouchMove = (e) => {
+        if (!touchStartRef.current) return;
+
+        const touch = e.touches?.[0];
+        if (!touch) return;
+
+        const dx = touch.clientX - touchStartRef.current.x;
+        const dy = touch.clientY - touchStartRef.current.y;
+        const distance = Math.sqrt(dx * dx + dy * dy);
+
+        if (distance > MOVE_THRESHOLD) {
+            clearLongPressTimer();
+        }
+    };
+
+    // Mobile touch end
+    const handleTouchEnd = () => {
+        console.log("TOUCH END", message.id);
+        clearLongPressTimer();
+        touchStartRef.current = null;
+    };
+
+    // Mobile touch cancel
+    const handleTouchCancel = () => {
+        clearLongPressTimer();
+        touchStartRef.current = null;
+    };
+
+    // Desktop pointer / mouse support (ignored for touch devices)
+    const handlePointerDown = (e) => {
+        if (e.pointerType === "touch") return; // Handled by onTouch*
+        if (isCallMessage || isSelectionMode) return;
+
+        longPressTriggeredRef.current = false;
+        touchStartRef.current = { x: e.clientX, y: e.clientY };
+
+        clearLongPressTimer();
+        longPressTimerRef.current = setTimeout(() => {
             longPressTriggeredRef.current = true;
             onStartSelection?.(message.id);
-            if (navigator.vibrate) {
-                try { navigator.vibrate(30); } catch {}
-            }
+            clearLongPressTimer();
         }, LONG_PRESS_DELAY);
     };
 
     const handlePointerMove = (e) => {
-        if (!pressStartRef.current) return;
-
-        const dx = e.clientX - pressStartRef.current.x;
-        const dy = e.clientY - pressStartRef.current.y;
-
-        if (Math.abs(dx) > MOVE_THRESHOLD || Math.abs(dy) > MOVE_THRESHOLD) {
-            if (pressTimerRef.current) {
-                clearTimeout(pressTimerRef.current);
-                pressTimerRef.current = null;
-            }
+        if (e.pointerType === "touch" || !touchStartRef.current) return;
+        const dx = e.clientX - touchStartRef.current.x;
+        const dy = e.clientY - touchStartRef.current.y;
+        if (Math.sqrt(dx * dx + dy * dy) > MOVE_THRESHOLD) {
+            clearLongPressTimer();
         }
     };
 
-    const handlePointerUp = () => {
-        if (pressTimerRef.current) {
-            clearTimeout(pressTimerRef.current);
-            pressTimerRef.current = null;
-        }
-        pressStartRef.current = null;
+    const handlePointerUp = (e) => {
+        if (e.pointerType === "touch") return;
+        clearLongPressTimer();
+        touchStartRef.current = null;
     };
 
+    // Cleanup timers on unmount
     useEffect(() => {
         return () => {
-            if (pressTimerRef.current) {
-                clearTimeout(pressTimerRef.current);
-            }
+            clearLongPressTimer();
         };
     }, []);
 
-    const handleClick = (e) => {
-        // If a long-press just triggered, ignore the following click event
+    // Prevent synthetic click after long press & toggle selection
+    const handleMessageClick = (e) => {
+        console.log("CLICK", message.id);
         if (longPressTriggeredRef.current) {
             e.preventDefault();
             e.stopPropagation();
@@ -611,7 +668,6 @@ function MessageBubble({
             return;
         }
 
-        // In selection mode, tapping any message toggles its selection
         if (isSelectionMode && !isCallMessage) {
             e.preventDefault();
             e.stopPropagation();
@@ -707,11 +763,15 @@ function MessageBubble({
             className={`message-row ${ownMessage ? "message-row-own own" : "message-row-other other"} ${isSelectionMode ? "selection-mode" : ""} ${isSelected ? "selected message-row-selected" : ""} ${isCallMessage ? "is-call-msg not-selectable" : ""}`}
             onMouseEnter={() => setIsHovered(true)}
             onMouseLeave={() => setIsHovered(false)}
+            onTouchStart={handleTouchStart}
+            onTouchMove={handleTouchMove}
+            onTouchEnd={handleTouchEnd}
+            onTouchCancel={handleTouchCancel}
             onPointerDown={handlePointerDown}
             onPointerMove={handlePointerMove}
             onPointerUp={handlePointerUp}
             onPointerCancel={handlePointerUp}
-            onClick={handleClick}
+            onClick={handleMessageClick}
             onContextMenu={handleContextMenu}
         >
             {isSelectionMode && !isCallMessage && (
