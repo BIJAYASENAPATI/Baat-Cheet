@@ -768,33 +768,49 @@ export const isOwnMessage = (
     message,
     currentUser
 ) => {
-    if (!message || !currentUser) return false;
+    if (!message) return false;
 
-    const currentId = currentUser?.id || currentUser?._id;
-    const senderId = message?.sender_id || message?.sender?.id || message?.sender?._id;
-    if (currentId && senderId && String(currentId) === String(senderId)) {
+    let user = currentUser;
+    if (!user || (!user.id && !user._id && !user.phone_number)) {
+        try {
+            const raw = localStorage.getItem("auth_user") || localStorage.getItem("user");
+            if (raw) {
+                const parsed = JSON.parse(raw);
+                user = parsed?.user || parsed;
+            }
+        } catch {
+            // ignore JSON parse error
+        }
+    }
+    if (!user) return false;
+
+    const currentId = user?.id ?? user?._id ?? user?.userId;
+    const senderId = message?.sender_id ?? message?.sender?.id ?? message?.sender?._id ?? message?.senderId;
+
+    if (currentId !== undefined && currentId !== null && senderId !== undefined && senderId !== null) {
+        if (String(currentId) === String(senderId)) {
+            return true;
+        }
+    }
+
+    const currentPhone = normalizePhoneNumber(
+        user?.phone_number ||
+        user?.phoneNumber ||
+        user?.phone
+    );
+
+    const senderPhone = normalizePhoneNumber(
+        message?.sender?.phone_number ||
+        message?.sender?.phoneNumber ||
+        message?.sender_phone ||
+        message?.senderPhone
+    );
+
+    if (currentPhone && senderPhone && currentPhone === senderPhone) {
         return true;
     }
 
-    const senderPhone =
-        normalizePhoneNumber(
-            message?.sender?.phone_number ||
-            message?.sender_phone ||
-            message?.sender_id ||
-            senderId
-        );
-
-    const currentPhone =
-        normalizePhoneNumber(
-            currentUser?.phone_number ||
-            currentId
-        );
-
-    return Boolean(
-        senderPhone &&
-        currentPhone &&
-        senderPhone === currentPhone
-    );
+    return false;
 };
 
 

@@ -434,16 +434,16 @@ function MessageMediaIcon({ mediaType, callType }) {
 }
 
 function ChatLastMessageTime({ chatId, fallbackMessage }) {
-    const { currentData: queryMessage } = useGetLatestMessageQuery(chatId, { skip: !chatId });
-    const message = queryMessage || fallbackMessage;
+    const message = fallbackMessage;
     if (!message?.created_at) return null;
     return <span className="chat-list-time">{formatChatTimestamp(message.created_at)}</span>;
 }
 
-function ChatLastMessagePreview({ chatId, currentUser, fallbackMessage }) {
+function ChatLastMessagePreview({ chatId, currentUser: propUser, fallbackMessage }) {
     const [isTyping, setIsTyping] = useState(false);
-    const { currentData: queryMessage, isLoading } = useGetLatestMessageQuery(chatId, { skip: !chatId });
-    const message = queryMessage || fallbackMessage;
+    const authUser = useSelector((state) => state.auth?.user);
+    const currentUser = propUser || authUser;
+    const message = fallbackMessage;
 
     useEffect(() => {
         if (!chatId) return;
@@ -484,7 +484,6 @@ function ChatLastMessagePreview({ chatId, currentUser, fallbackMessage }) {
         return <span className="chat-typing-green">typing...</span>;
     }
 
-    if (isLoading && !message) return <span>Loading...</span>;
     if (!message) return <span>No messages yet</span>;
 
     const preview = getMessagePreviewData(message, currentUser);
