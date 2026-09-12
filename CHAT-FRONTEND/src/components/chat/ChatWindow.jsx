@@ -117,16 +117,19 @@ function ChatWindow({
 
     // Android/Mobile back button cancels selection mode first
     useEffect(() => {
-        if (selectedMessageIds.size === 0) return;
+        if (!isSelectionMode) return;
+
         const handlePopState = () => {
             setSelectedMessageIds(new Set());
         };
-        window.history.pushState({ selection: true }, "");
+
+        window.history.pushState({ messageSelection: true }, "");
         window.addEventListener("popstate", handlePopState);
+
         return () => {
             window.removeEventListener("popstate", handlePopState);
         };
-    }, [selectedMessageIds.size > 0]);
+    }, [isSelectionMode]);
 
     const [batchToggleStarMessagesMutation] = useBatchToggleStarMessagesMutation();
 
@@ -833,6 +836,12 @@ function ChatWindow({
 
 
     const handleDeleteMessage = (messageId, mode = "everyone") => {
+        setSelectedMessageIds((prev) => {
+            if (!prev.has(Number(messageId))) return prev;
+            const next = new Set(prev);
+            next.delete(Number(messageId));
+            return next;
+        });
         if (mode === "me") {
             setHiddenMessageIds((prev) => new Set(prev).add(Number(messageId)));
             setRealtimeMessages((prev) => prev.filter((m) => Number(m.id) !== Number(messageId)));
