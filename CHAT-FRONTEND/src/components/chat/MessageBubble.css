@@ -67,10 +67,17 @@
 }
 
 .message-row {
+    position: relative;
     display: flex;
     align-items: flex-end;
     gap: 8px;
     width: 100%;
+    -webkit-user-select: none;
+    -moz-user-select: none;
+    -ms-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+    touch-action: pan-y;
 }
 
 .message-row-own,
@@ -1375,16 +1382,20 @@ body.dark-mode .wa-sheet-handle {
     background: rgba(0, 168, 132, 0.06);
 }
 
+.message-row.selected,
+.message-row.message-row-selected,
 .message-row.selection-mode.selected {
-    background: rgba(0, 168, 132, 0.14);
+    background: rgba(0, 128, 105, 0.14) !important;
 }
 
 body.dark-mode .message-row.selection-mode:hover {
     background: rgba(0, 168, 132, 0.12);
 }
 
+body.dark-mode .message-row.selected,
+body.dark-mode .message-row.message-row-selected,
 body.dark-mode .message-row.selection-mode.selected {
-    background: rgba(0, 168, 132, 0.22);
+    background: rgba(0, 168, 132, 0.22) !important;
 }
 
 .message-selection-checkbox-wrap {

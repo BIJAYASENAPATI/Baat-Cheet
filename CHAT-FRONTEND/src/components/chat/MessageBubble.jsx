@@ -545,50 +545,79 @@ function MessageBubble({
         setMenuCoords({ top, bottom, left: `${Math.round(left)}px`, maxHeight });
     };
 
-    const touchTimeoutRef = useRef(null);
-    const touchStartPos = useRef({ x: 0, y: 0 });
+    const pressTimerRef = useRef(null);
+    const pressStartRef = useRef(null);
+    const longPressTriggeredRef = useRef(false);
 
-    const handleTouchStart = (e) => {
-        if (isCallMessage || isSelectionMode) return;
-        const touch = e.touches[0];
-        if (!touch) return;
-        touchStartPos.current = { x: touch.clientX, y: touch.clientY };
+    const LONG_PRESS_DELAY = 450;
+    const MOVE_THRESHOLD = 10;
 
-        if (touchTimeoutRef.current) clearTimeout(touchTimeoutRef.current);
-        touchTimeoutRef.current = setTimeout(() => {
-            if (navigator.vibrate) {
-                try { navigator.vibrate(40); } catch {}
-            }
+    const handlePointerDown = (e) => {
+        if (isCallMessage) return;
+        if (isSelectionMode) return; // In selection mode, regular click handles toggle
+
+        longPressTriggeredRef.current = false;
+        pressStartRef.current = {
+            x: e.clientX,
+            y: e.clientY,
+        };
+
+        if (pressTimerRef.current) clearTimeout(pressTimerRef.current);
+        pressTimerRef.current = setTimeout(() => {
+            longPressTriggeredRef.current = true;
             onStartSelection?.(message.id);
-        }, 350); // 350ms mobile touch-and-hold enters WhatsApp selection mode
+            if (navigator.vibrate) {
+                try { navigator.vibrate(30); } catch {}
+            }
+        }, LONG_PRESS_DELAY);
     };
 
-    const handleTouchMove = (e) => {
-        if (!touchTimeoutRef.current) return;
-        const touch = e.touches[0];
-        if (!touch) return;
-        const dx = Math.abs(touch.clientX - touchStartPos.current.x);
-        const dy = Math.abs(touch.clientY - touchStartPos.current.y);
-        if (dx > 8 || dy > 8) {
-            clearTimeout(touchTimeoutRef.current);
-            touchTimeoutRef.current = null;
+    const handlePointerMove = (e) => {
+        if (!pressStartRef.current) return;
+
+        const dx = e.clientX - pressStartRef.current.x;
+        const dy = e.clientY - pressStartRef.current.y;
+
+        if (Math.abs(dx) > MOVE_THRESHOLD || Math.abs(dy) > MOVE_THRESHOLD) {
+            if (pressTimerRef.current) {
+                clearTimeout(pressTimerRef.current);
+                pressTimerRef.current = null;
+            }
         }
     };
 
-    const handleTouchEnd = () => {
-        if (touchTimeoutRef.current) {
-            clearTimeout(touchTimeoutRef.current);
-            touchTimeoutRef.current = null;
+    const handlePointerUp = () => {
+        if (pressTimerRef.current) {
+            clearTimeout(pressTimerRef.current);
+            pressTimerRef.current = null;
         }
+        pressStartRef.current = null;
     };
 
     useEffect(() => {
         return () => {
-            if (touchTimeoutRef.current) {
-                clearTimeout(touchTimeoutRef.current);
+            if (pressTimerRef.current) {
+                clearTimeout(pressTimerRef.current);
             }
         };
     }, []);
+
+    const handleClick = (e) => {
+        // If a long-press just triggered, ignore the following click event
+        if (longPressTriggeredRef.current) {
+            e.preventDefault();
+            e.stopPropagation();
+            longPressTriggeredRef.current = false;
+            return;
+        }
+
+        // In selection mode, tapping any message toggles its selection
+        if (isSelectionMode && !isCallMessage) {
+            e.preventDefault();
+            e.stopPropagation();
+            onToggleSelect?.(message.id);
+        }
+    };
 
     const handleChevronClick = (e) => {
         e.stopPropagation();
@@ -675,20 +704,15 @@ function MessageBubble({
 
     return (
         <article
-            className={`message-row ${ownMessage ? "message-row-own own" : "message-row-other other"} ${isSelectionMode ? "selection-mode" : ""} ${isSelected ? "selected" : ""} ${isCallMessage ? "is-call-msg not-selectable" : ""}`}
+            className={`message-row ${ownMessage ? "message-row-own own" : "message-row-other other"} ${isSelectionMode ? "selection-mode" : ""} ${isSelected ? "selected message-row-selected" : ""} ${isCallMessage ? "is-call-msg not-selectable" : ""}`}
             onMouseEnter={() => setIsHovered(true)}
             onMouseLeave={() => setIsHovered(false)}
+            onPointerDown={handlePointerDown}
+            onPointerMove={handlePointerMove}
+            onPointerUp={handlePointerUp}
+            onPointerCancel={handlePointerUp}
+            onClick={handleClick}
             onContextMenu={handleContextMenu}
-            onTouchStart={handleTouchStart}
-            onTouchMove={handleTouchMove}
-            onTouchEnd={handleTouchEnd}
-            onTouchCancel={handleTouchEnd}
-            onClick={(e) => {
-                if (isSelectionMode && !isCallMessage) {
-                    e.stopPropagation();
-                    onToggleSelect?.(message.id);
-                }
-            }}
         >
             {isSelectionMode && !isCallMessage && (
                 <div
@@ -726,11 +750,6 @@ function MessageBubble({
                 <div
                     ref={bubbleWrapperRef}
                     className="message-bubble-wrapper"
-                    onContextMenu={handleContextMenu}
-                    onTouchStart={handleTouchStart}
-                    onTouchMove={handleTouchMove}
-                    onTouchEnd={handleTouchEnd}
-                    onTouchCancel={handleTouchEnd}
                 >
                     {/* WhatsApp Mobile Floating Reaction Bar for Single Selected Message */}
                     {isSelected && isSelectionMode && selectedCount === 1 && !isDeleted && !isCallMessage && (

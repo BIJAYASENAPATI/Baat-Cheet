@@ -104,9 +104,9 @@ function ChatWindow({
     const [showCallMenu, setShowCallMenu] = useState(false);
     const callMenuRef = useRef(null);
 
-    // Multi-message selection mode
-    const [isSelectionMode, setIsSelectionMode] = useState(false);
-    const [selectedMessageIds, setSelectedMessageIds] = useState(new Set());
+    // Multi-message selection mode (single source of truth)
+    const [selectedMessageIds, setSelectedMessageIds] = useState(() => new Set());
+    const isSelectionMode = selectedMessageIds.size > 0;
     const [showBatchDeleteModal, setShowBatchDeleteModal] = useState(false);
     const [showForwardModal, setShowForwardModal] = useState(false);
     const [infoModalMessage, setInfoModalMessage] = useState(null);
@@ -114,6 +114,19 @@ function ChatWindow({
     const [showSelectionMoreMenu, setShowSelectionMoreMenu] = useState(false);
     const selectionMoreMenuRef = useRef(null);
     const [chatToastMessage, setChatToastMessage] = useState("");
+
+    // Android/Mobile back button cancels selection mode first
+    useEffect(() => {
+        if (selectedMessageIds.size === 0) return;
+        const handlePopState = () => {
+            setSelectedMessageIds(new Set());
+        };
+        window.history.pushState({ selection: true }, "");
+        window.addEventListener("popstate", handlePopState);
+        return () => {
+            window.removeEventListener("popstate", handlePopState);
+        };
+    }, [selectedMessageIds.size > 0]);
 
     const [batchToggleStarMessagesMutation] = useBatchToggleStarMessagesMutation();
 
@@ -887,17 +900,14 @@ function ChatWindow({
     }, [messagesToRender]);
 
     const handleStartSelection = useCallback((msgId) => {
-        setIsSelectionMode(true);
         if (msgId != null) {
             const currentMsg = combinedMessages.find((m) => Number(m.id) === Number(msgId));
             if (currentMsg && !isMessageCallOrSystem(currentMsg)) {
                 setSelectedMessageIds(new Set([Number(msgId)]));
-            } else {
-                setSelectedMessageIds(new Set());
+                return;
             }
-        } else {
-            setSelectedMessageIds(new Set());
         }
+        setSelectedMessageIds(new Set());
     }, [combinedMessages]);
 
     const handleToggleSelect = useCallback((msgId) => {
@@ -913,9 +923,6 @@ function ChatWindow({
                 next.delete(idNum);
             } else {
                 next.add(idNum);
-            }
-            if (next.size === 0) {
-                setIsSelectionMode(false);
             }
             return next;
         });
@@ -936,7 +943,6 @@ function ChatWindow({
     }, [eligibleMessages]);
 
     const handleCancelSelection = useCallback(() => {
-        setIsSelectionMode(false);
         setSelectedMessageIds(new Set());
         setShowBatchDeleteModal(false);
     }, []);
