@@ -322,6 +322,7 @@ router.get("/", async (req, res) => {
             return p.length === 2 && p.includes(userId) && p.includes(friendPhone);
           });
 
+          let syncChatId = exists?.id;
           if (!exists) {
             const newChat = await Chat.create({
               chat_type: "DIRECT",
@@ -331,6 +332,24 @@ router.get("/", async (req, res) => {
               { chat_id: newChat.id, user_id: userId, role: null },
               { chat_id: newChat.id, user_id: friendPhone, role: null },
             ]);
+            syncChatId = newChat.id;
+          }
+
+          if (syncChatId) {
+            const count = await Message.count({ where: { chat_id: syncChatId } });
+            if (count === 0) {
+              await Message.create({
+                chat_id: syncChatId,
+                sender_id: friendship.receiver,
+                type: "SYSTEM",
+                content: JSON.stringify({
+                  action: "FRIEND_REQUEST_ACCEPTED",
+                  actor: friendship.receiver,
+                  target: friendship.sender,
+                }),
+                status: "SENT",
+              });
+            }
           }
         }
       }

@@ -244,6 +244,10 @@ function formatSystemMessage(message, currentUserPhone, chat) {
                 : `${actor} changed group settings so only admins can add participants`;
         case "CHANGE_GROUP_NAME":
             return `${actor} changed the subject to "${data.group_name || ""}"`;
+        case "FRIEND_REQUEST_ACCEPTED":
+            return actor === "You"
+                ? `You accepted ${target}'s friend request. You are now connected!`
+                : `${actor} accepted your friend request. You are now connected!`;
         default:
             return message.content;
     }

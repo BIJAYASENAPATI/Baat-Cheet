@@ -663,8 +663,12 @@ export const getMessageLabel = (
                     return `${targetName} is no longer a group admin`;
                 case "CREATE_GROUP":
                     return `${actorName} created group "${data.group_name || ""}"`;
+                case "FRIEND_REQUEST_ACCEPTED":
+                    if (isTargetSelf) return `${actorName} accepted your friend request`;
+                    if (isActorSelf) return `You accepted ${targetName}'s friend request`;
+                    return "Connected as friends";
                 default:
-                    return "System notification";
+                    return "Connected as friends";
             }
         } catch {
             return "System notification";

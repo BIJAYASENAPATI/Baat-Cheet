@@ -1,8 +1,4 @@
-const express = require("express");
-const router = express.Router();
-const db = require("../db/db");
-
-const { FriendRequest, User, BlockedUser, Notification, Chat, ChatParticipant, Sequelize } = db;
+const { FriendRequest, User, BlockedUser, Notification, Chat, ChatParticipant, Message, Sequelize } = db;
 const { Op } = Sequelize;
 const { strictLimiter, } = require("../middleware/rateLimiter");
 
@@ -189,6 +185,7 @@ router.put("/:id/accept", async (req, res) => {
     await request.save();
 
     // Ensure direct chat exists between sender and receiver
+    let directChatId = null;
     try {
       const allDirectChats = await Chat.findAll({
         where: { chat_type: "DIRECT" },
@@ -216,6 +213,41 @@ router.put("/:id/accept", async (req, res) => {
           { chat_id: newChat.id, user_id: request.sender, role: null },
           { chat_id: newChat.id, user_id: request.receiver, role: null },
         ]);
+        directChatId = newChat.id;
+      } else {
+        directChatId = existingDirectChat.id;
+      }
+
+      // Check if chat has any message; if not, create initial system message
+      if (directChatId) {
+        const msgCount = await Message.count({ where: { chat_id: directChatId } });
+        if (msgCount === 0) {
+          const sysMsg = await Message.create({
+            chat_id: directChatId,
+            sender_id: request.receiver,
+            type: "SYSTEM",
+            content: JSON.stringify({
+              action: "FRIEND_REQUEST_ACCEPTED",
+              actor: request.receiver,
+              target: request.sender,
+            }),
+            status: "SENT",
+          });
+
+          const fullMsg = await Message.findByPk(sysMsg.id, {
+            include: [{ model: User, as: "sender", attributes: { exclude: ["password"] } }],
+          });
+
+          try {
+            const io = getIO();
+            if (io) {
+              const msgPayload = fullMsg ? fullMsg.toJSON() : sysMsg.toJSON();
+              io.to(`chat:${directChatId}`).emit("newMessage", { message: msgPayload });
+              io.to(`user:${request.sender}`).emit("receiveMessage", msgPayload);
+              io.to(`user:${request.receiver}`).emit("receiveMessage", msgPayload);
+            }
+          } catch (ioErr) {}
+        }
       }
     } catch (chatErr) {
       console.error("Direct chat auto-creation error:", chatErr.message);
