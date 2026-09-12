@@ -1416,7 +1416,7 @@ function ChatWindow({
                                 aria-label="Cancel selection"
                                 title="Cancel selection"
                             >
-                                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
                                     <line x1="19" y1="12" x2="5" y2="12" />
                                     <polyline points="12 19 5 12 12 5" />
                                 </svg>
@@ -1424,16 +1424,6 @@ function ChatWindow({
                             <span className="chat-selection-count">
                                 {selectedMessageIds.size}
                             </span>
-                            {eligibleMessages.length > 0 && (
-                                <button
-                                    type="button"
-                                    className="chat-selection-select-all-btn"
-                                    onClick={handleSelectAllEligible}
-                                    title={selectedMessageIds.size === eligibleMessages.length ? "Deselect all" : "Select all eligible messages"}
-                                >
-                                    {selectedMessageIds.size === eligibleMessages.length ? "Deselect all" : "Select all"}
-                                </button>
-                            )}
                         </div>
 
                         <div className="chat-selection-actions">
@@ -1556,6 +1546,20 @@ function ChatWindow({
                                             >
                                                 <span className="dropdown-icon">📋</span>
                                                 <span>Copy</span>
+                                            </button>
+                                        )}
+
+                                        {eligibleMessages.length > 0 && (
+                                            <button
+                                                type="button"
+                                                className="header-dropdown-item"
+                                                onClick={() => {
+                                                    setShowSelectionMoreMenu(false);
+                                                    handleSelectAllEligible();
+                                                }}
+                                            >
+                                                <span className="dropdown-icon">☑️</span>
+                                                <span>{selectedMessageIds.size === eligibleMessages.length ? "Deselect all" : "Select all"}</span>
                                             </button>
                                         )}
 
