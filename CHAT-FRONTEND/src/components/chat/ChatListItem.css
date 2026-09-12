@@ -259,14 +259,13 @@
 .chat-list-dropdown-trigger {
     position: absolute;
     right: 10px;
-    top: 50%;
-    transform: translateY(-50%);
-    width: 28px;
-    height: 28px;
+    bottom: 8px;
+    width: 22px;
+    height: 22px;
     border: none;
     border-radius: 50%;
-    background: rgba(0, 0, 0, 0.08);
-    color: #475569;
+    background: transparent;
+    color: #8696a0;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -285,9 +284,18 @@
 
 .chat-list-dropdown-trigger:hover,
 .chat-list-dropdown-trigger.active {
-    background: #3b82f6;
+    background: rgba(0, 0, 0, 0.08);
+    color: #0f172a;
+}
+
+.chat-list-item-wrapper.selected .chat-list-dropdown-trigger {
+    color: rgba(255, 255, 255, 0.85);
+}
+
+.chat-list-item-wrapper.selected .chat-list-dropdown-trigger:hover,
+.chat-list-item-wrapper.selected .chat-list-dropdown-trigger.active {
+    background: rgba(255, 255, 255, 0.2);
     color: #ffffff;
-    box-shadow: 0 2px 8px rgba(59, 130, 246, 0.35);
 }
 
 /* WhatsApp Style Dropdown Context Menu */
@@ -457,8 +465,7 @@ body.dark-mode .chat-dropdown-item.danger:hover {
 
 @media (max-width: 900px) {
     .chat-list-dropdown-trigger {
-        opacity: 1 !important;
-        pointer-events: auto !important;
+        display: none !important;
     }
 
     .chat-item-dropdown-menu {
