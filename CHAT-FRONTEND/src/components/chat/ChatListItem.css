@@ -38,6 +38,21 @@
     color: #ffffff !important;
 }
 
+.chat-list-item-wrapper.selected .chat-preview-tick.tick-sent,
+.chat-list-item-wrapper.selected .chat-preview-tick.tick-delivered,
+.chat-list-item-wrapper.selected .chat-preview-media-icon,
+.chat-list-item-wrapper.selected .chat-preview-label-text.deleted-text {
+    color: rgba(255, 255, 255, 0.85) !important;
+}
+
+.chat-list-item-wrapper.selected .chat-preview-tick.tick-read {
+    color: #7dd3fc !important;
+}
+
+.chat-list-item-wrapper.selected .chat-preview-label-text {
+    color: #ffffff !important;
+}
+
 .chat-list-item {
     width: 100%;
     display: flex;
@@ -137,6 +152,56 @@
     white-space: nowrap;
     min-width: 0;
     flex: 1;
+    display: flex;
+    align-items: center;
+}
+
+.chat-preview-content {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    line-height: 1.2;
+}
+
+.chat-preview-tick {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    margin-right: 2px;
+}
+
+.chat-preview-tick.tick-sent,
+.chat-preview-tick.tick-delivered {
+    color: #8696a0;
+}
+
+.chat-preview-tick.tick-read {
+    color: #53bdeb;
+}
+
+.chat-preview-media-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    color: #8696a0;
+    margin-right: 2px;
+}
+
+.chat-preview-label-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.chat-preview-label-text.deleted-text {
+    font-style: italic;
+    color: #8696a0;
 }
 
 .chat-member-count {

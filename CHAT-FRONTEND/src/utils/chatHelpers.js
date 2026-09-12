@@ -768,25 +768,209 @@ export const isOwnMessage = (
     message,
     currentUser
 ) => {
+    if (!message || !currentUser) return false;
+
+    const currentId = currentUser?.id || currentUser?._id;
+    const senderId = message?.sender_id || message?.sender?.id || message?.sender?._id;
+    if (currentId && senderId && String(currentId) === String(senderId)) {
+        return true;
+    }
+
     const senderPhone =
         normalizePhoneNumber(
+            message?.sender?.phone_number ||
+            message?.sender_phone ||
             message?.sender_id ||
-            message?.sender
-                ?.phone_number
+            senderId
         );
 
     const currentPhone =
         normalizePhoneNumber(
-            currentUser
-                ?.phone_number
+            currentUser?.phone_number ||
+            currentId
         );
 
     return Boolean(
         senderPhone &&
         currentPhone &&
-        senderPhone ===
-            currentPhone
+        senderPhone === currentPhone
     );
+};
+
+
+export const getMessagePreviewData = (
+    message,
+    currentUser
+) => {
+    if (!message) {
+        return {
+            text: "No messages yet",
+            mediaType: "EMPTY",
+            showTick: false,
+            tickStatus: "SENT",
+            isDeleted: false,
+        };
+    }
+
+    const isDeleted = Boolean(message.deleted_for_everyone);
+    if (isDeleted) {
+        return {
+            text: "This message was deleted",
+            mediaType: "DELETED",
+            showTick: false,
+            tickStatus: "SENT",
+            isDeleted: true,
+        };
+    }
+
+    const own = isOwnMessage(message, currentUser);
+    const rawStatus = String(message.status || "").toUpperCase();
+    let tickStatus = "SENT";
+    if (rawStatus === "READ" || rawStatus === "SEEN") {
+        tickStatus = "READ";
+    } else if (rawStatus === "DELIVERED") {
+        tickStatus = "DELIVERED";
+    }
+
+    const type = String(message.type || "").toUpperCase();
+    const content = message.content || message.text || "";
+
+    // System message
+    if (type === "SYSTEM" || (typeof content === "string" && content.startsWith('{"action"'))) {
+        const text = getMessageLabel(message, currentUser);
+        return {
+            text,
+            mediaType: "SYSTEM",
+            showTick: false,
+            tickStatus,
+            isDeleted: false,
+        };
+    }
+
+    // Call message
+    if (type === "CALL" || (typeof content === "string" && content.startsWith('{"callType"'))) {
+        const text = getMessageLabel(message, currentUser);
+        const isVideo = typeof content === "string" && content.includes('"callType":"VIDEO"');
+        return {
+            text,
+            mediaType: "CALL",
+            callType: isVideo ? "VIDEO" : "VOICE",
+            showTick: false,
+            tickStatus,
+            isDeleted: false,
+        };
+    }
+
+    // Location
+    if (
+        type === "LOCATION" ||
+        (typeof content === "string" &&
+            (content.startsWith('{"type":"location"') ||
+                content.startsWith('{"type":"live_location"')))
+    ) {
+        const isLive = typeof content === "string" && content.includes('"type":"live_location"');
+        return {
+            text: isLive ? "Live location" : "Location",
+            mediaType: "LOCATION",
+            showTick: own,
+            tickStatus,
+            isDeleted: false,
+        };
+    }
+
+    // Poll
+    if (
+        type === "POLL" ||
+        (typeof content === "string" &&
+            (content.startsWith('{"type":"poll"') || content.includes('"type":"poll"'))) ||
+        (typeof content === "object" && content?.type === "poll")
+    ) {
+        return {
+            text: "Poll",
+            mediaType: "POLL",
+            showTick: own,
+            tickStatus,
+            isDeleted: false,
+        };
+    }
+
+    // Image / Photo
+    if (type === "IMAGE" || (typeof content === "string" && content.match(/\.(jpg|jpeg|png|gif|webp)/i)) || message.media_type === "image") {
+        const caption = message.caption || message.caption_text;
+        return {
+            text: caption ? `Photo: ${caption}` : "Photo",
+            mediaType: "IMAGE",
+            showTick: own,
+            tickStatus,
+            isDeleted: false,
+        };
+    }
+
+    // Video
+    if (type === "VIDEO" || (typeof content === "string" && content.match(/\.(mp4|webm|mov|mkv)/i)) || message.media_type === "video") {
+        const caption = message.caption || message.caption_text;
+        return {
+            text: caption ? `Video: ${caption}` : "Video",
+            mediaType: "VIDEO",
+            showTick: own,
+            tickStatus,
+            isDeleted: false,
+        };
+    }
+
+    // Audio
+    if (type === "AUDIO" || type === "VOICE" || (typeof content === "string" && content.match(/\.(mp3|wav|ogg|m4a|aac)/i)) || message.media_type === "audio") {
+        return {
+            text: type === "VOICE" ? "Voice message" : "Audio",
+            mediaType: "AUDIO",
+            showTick: own,
+            tickStatus,
+            isDeleted: false,
+        };
+    }
+
+    // Document / PDF
+    if (type === "DOCUMENT" || type === "FILE" || (typeof content === "string" && content.match(/\.(pdf|doc|docx|txt|xls|xlsx|ppt|pptx|zip)/i))) {
+        const fileName = message.file_name || message.fileName;
+        return {
+            text: fileName || (typeof content === "string" && content.match(/\.pdf/i) ? "PDF" : "Document"),
+            mediaType: "DOCUMENT",
+            showTick: own,
+            tickStatus,
+            isDeleted: false,
+        };
+    }
+
+    // Sticker
+    if (type === "STICKER") {
+        return {
+            text: "Sticker",
+            mediaType: "STICKER",
+            showTick: own,
+            tickStatus,
+            isDeleted: false,
+        };
+    }
+
+    // Contact
+    if (type === "CONTACT") {
+        return {
+            text: "Contact",
+            mediaType: "CONTACT",
+            showTick: own,
+            tickStatus,
+            isDeleted: false,
+        };
+    }
+
+    // Standard text
+    return {
+        text: typeof content === "string" ? content : "Message",
+        mediaType: "TEXT",
+        showTick: own,
+        tickStatus,
+        isDeleted: false,
+    };
 };
 
 
