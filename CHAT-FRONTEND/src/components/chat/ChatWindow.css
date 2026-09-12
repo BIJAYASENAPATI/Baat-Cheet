@@ -756,3 +756,23 @@ body.dark-mode .chat-selection-select-all-btn:hover {
     background: rgba(255, 255, 255, 0.18);
     border-color: rgba(255, 255, 255, 0.35);
 }
+
+/* WhatsApp Selection More Options (3 dots) dropdown */
+.header-more-dropdown.wa-selection-more-menu {
+    top: 48px;
+    right: 12px;
+    min-width: 175px;
+    background: #ffffff;
+    border-radius: 12px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.18);
+    border: 1px solid #e2e8f0;
+    padding: 6px;
+    z-index: 1000;
+}
+
+body.dark-mode .header-more-dropdown.wa-selection-more-menu {
+    background: #233138;
+    border-color: #2a3942;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+}
+

@@ -1440,3 +1440,92 @@ body.dark-mode .wa-custom-checkbox.checked {
 .message-row.selection-mode.not-selectable:hover {
     background: transparent !important;
 }
+
+/* =========================================================
+   FLOATING REACTION BAR ON SELECTED MESSAGE (WHATSAPP STYLE)
+========================================================= */
+.wa-floating-reaction-bar {
+    position: absolute;
+    top: -46px;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    background: #ffffff;
+    padding: 3px 8px;
+    border-radius: 24px;
+    box-shadow: 0 4px 18px rgba(0, 0, 0, 0.18), 0 1px 3px rgba(0, 0, 0, 0.08);
+    z-index: 50;
+    animation: floatingBarPopIn 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    pointer-events: auto;
+}
+
+.wa-floating-reaction-bar.own {
+    right: 4px;
+}
+
+.wa-floating-reaction-bar.other {
+    left: 4px;
+}
+
+@keyframes floatingBarPopIn {
+    from {
+        opacity: 0;
+        transform: scale(0.85) translateY(8px);
+    }
+    to {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+    }
+}
+
+.wa-floating-emoji-btn {
+    border: none;
+    background: transparent;
+    font-size: 24px;
+    line-height: 1;
+    padding: 4px 3px;
+    cursor: pointer;
+    border-radius: 50%;
+    transition: transform 0.15s ease, background-color 0.15s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.wa-floating-emoji-btn:hover,
+.wa-floating-emoji-btn:active {
+    transform: scale(1.3);
+    background-color: rgba(0, 0, 0, 0.06);
+}
+
+.wa-floating-emoji-btn.wa-plus-btn {
+    font-size: 16px;
+    font-weight: 700;
+    color: #64748b;
+    width: 28px;
+    height: 28px;
+    background: #f1f5f9;
+    border-radius: 50%;
+    margin-left: 2px;
+}
+
+.wa-floating-emoji-btn.wa-plus-btn:hover {
+    background: #e2e8f0;
+    color: #0f172a;
+}
+
+body.dark-mode .wa-floating-reaction-bar {
+    background: #202c33;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.45);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+body.dark-mode .wa-floating-emoji-btn.wa-plus-btn {
+    background: #2a3942;
+    color: #8696a0;
+}
+
+body.dark-mode .wa-floating-emoji-btn.wa-plus-btn:hover {
+    background: #3b4a54;
+    color: #e9edef;
+}

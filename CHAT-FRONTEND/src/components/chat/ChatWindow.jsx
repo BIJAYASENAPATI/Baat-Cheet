@@ -77,6 +77,15 @@ import GroupDetailsPanel
 import ReportModal
     from "../reports/ReportModal";
 
+import ForwardMessageModal
+    from "./ForwardMessageModal";
+
+import MessageInfoModal
+    from "./MessageInfoModal";
+
+import PinMessageModal
+    from "./PinMessageModal";
+
 
 function ChatWindow({
     chatId,
@@ -99,7 +108,21 @@ function ChatWindow({
     const [isSelectionMode, setIsSelectionMode] = useState(false);
     const [selectedMessageIds, setSelectedMessageIds] = useState(new Set());
     const [showBatchDeleteModal, setShowBatchDeleteModal] = useState(false);
+    const [showForwardModal, setShowForwardModal] = useState(false);
+    const [infoModalMessage, setInfoModalMessage] = useState(null);
+    const [pinModalMessage, setPinModalMessage] = useState(null);
+    const [showSelectionMoreMenu, setShowSelectionMoreMenu] = useState(false);
+    const selectionMoreMenuRef = useRef(null);
+    const [chatToastMessage, setChatToastMessage] = useState("");
+
     const [batchToggleStarMessagesMutation] = useBatchToggleStarMessagesMutation();
+
+    const showChatToast = useCallback((msg) => {
+        setChatToastMessage(msg);
+        setTimeout(() => {
+            setChatToastMessage("");
+        }, 2500);
+    }, []);
 
     // Live location updates: messageId → { lat, lng, address, expires_at, stopped }
     const [liveLocationUpdates, setLiveLocationUpdates] = useState({});
@@ -125,6 +148,9 @@ function ChatWindow({
             if (moreMenuRef.current && !moreMenuRef.current.contains(event.target)) {
                 setShowMoreMenu(false);
             }
+            if (selectionMoreMenuRef.current && !selectionMoreMenuRef.current.contains(event.target)) {
+                setShowSelectionMoreMenu(false);
+            }
             if (
                 showSearch &&
                 searchWrapRef.current &&
@@ -136,13 +162,13 @@ function ChatWindow({
                 setSearchQuery("");
             }
         };
-        if (showCallMenu || showMoreMenu || showSearch) {
+        if (showCallMenu || showMoreMenu || showSearch || showSelectionMoreMenu) {
             document.addEventListener("mousedown", handleClickOutside);
         }
         return () => {
             document.removeEventListener("mousedown", handleClickOutside);
         };
-    }, [showCallMenu, showMoreMenu, showSearch]);
+    }, [showCallMenu, showMoreMenu, showSearch, showSelectionMoreMenu]);
 
 
     const handleReportUser = (userToReport) => {
@@ -1371,12 +1397,13 @@ function ChatWindow({
                                 aria-label="Cancel selection"
                                 title="Cancel selection"
                             >
-                                <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
-                                    <path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z" />
+                                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                                    <line x1="19" y1="12" x2="5" y2="12" />
+                                    <polyline points="12 19 5 12 12 5" />
                                 </svg>
                             </button>
                             <span className="chat-selection-count">
-                                {selectedMessageIds.size} selected
+                                {selectedMessageIds.size}
                             </span>
                             {eligibleMessages.length > 0 && (
                                 <button
@@ -1391,6 +1418,26 @@ function ChatWindow({
                         </div>
 
                         <div className="chat-selection-actions">
+                            {/* Reply Action: only when exactly 1 message is selected */}
+                            {selectedMsgs.length === 1 && !selectedMsgs[0]?.deleted_for_everyone && !isMessageCallOrSystem(selectedMsgs[0]) && (
+                                <button
+                                    type="button"
+                                    className="chat-header-btn"
+                                    onClick={() => {
+                                        setReplyingTo(selectedMsgs[0]);
+                                        handleCancelSelection();
+                                    }}
+                                    title="Reply"
+                                    aria-label="Reply"
+                                >
+                                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                        <path d="M9 14L4 9l5-5"/>
+                                        <path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5v0a5.5 5.5 0 0 1-5.5 5.5H11"/>
+                                    </svg>
+                                </button>
+                            )}
+
+                            {/* Star / Unstar Action */}
                             <button
                                 type="button"
                                 className="chat-header-btn"
@@ -1416,20 +1463,7 @@ function ChatWindow({
                                 )}
                             </button>
 
-                            <button
-                                type="button"
-                                className="chat-header-btn"
-                                onClick={handleBatchCopy}
-                                disabled={selectedMessageIds.size === 0 || !canBatchCopy}
-                                title={!canBatchCopy ? "Deleted messages cannot be copied" : "Copy selected"}
-                                aria-label="Copy selected"
-                            >
-                                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                    <rect x="9" y="9" width="11" height="11" rx="2" />
-                                    <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
-                                </svg>
-                            </button>
-
+                            {/* Delete Action */}
                             <button
                                 type="button"
                                 className="chat-header-btn danger-action"
@@ -1443,6 +1477,110 @@ function ChatWindow({
                                     <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
                                 </svg>
                             </button>
+
+                            {/* Forward Action */}
+                            <button
+                                type="button"
+                                className="chat-header-btn"
+                                onClick={() => setShowForwardModal(true)}
+                                disabled={selectedMessageIds.size === 0 || selectedMsgs.some((m) => m.deleted_for_everyone)}
+                                title="Forward selected"
+                                aria-label="Forward selected"
+                            >
+                                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                    <path d="M15 10l5 5-5 5"/>
+                                    <path d="M20 15H9.5A5.5 5.5 0 0 1 4 9.5v0A5.5 5.5 0 0 1 9.5 4H13"/>
+                                </svg>
+                            </button>
+
+                            {/* 3-Dots More Menu */}
+                            <div className="chat-header-menu-container" ref={selectionMoreMenuRef}>
+                                <button
+                                    type="button"
+                                    className="chat-header-btn"
+                                    onClick={() => setShowSelectionMoreMenu((prev) => !prev)}
+                                    title="More options"
+                                    aria-label="More options"
+                                >
+                                    <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
+                                        <circle cx="12" cy="5" r="2" />
+                                        <circle cx="12" cy="12" r="2" />
+                                        <circle cx="12" cy="19" r="2" />
+                                    </svg>
+                                </button>
+
+                                {showSelectionMoreMenu && (
+                                    <div className="header-more-dropdown wa-selection-more-menu" onClick={(e) => e.stopPropagation()}>
+                                        {selectedMsgs.length === 1 && !isMessageCallOrSystem(selectedMsgs[0]) && (
+                                            <button
+                                                type="button"
+                                                className="header-dropdown-item"
+                                                onClick={() => {
+                                                    setInfoModalMessage(selectedMsgs[0]);
+                                                    setShowSelectionMoreMenu(false);
+                                                }}
+                                            >
+                                                <span className="dropdown-icon">ℹ️</span>
+                                                <span>Message info</span>
+                                            </button>
+                                        )}
+
+                                        {canBatchCopy && (
+                                            <button
+                                                type="button"
+                                                className="header-dropdown-item"
+                                                onClick={() => {
+                                                    handleBatchCopy();
+                                                    setShowSelectionMoreMenu(false);
+                                                    showChatToast("Copied to clipboard");
+                                                }}
+                                            >
+                                                <span className="dropdown-icon">📋</span>
+                                                <span>Copy</span>
+                                            </button>
+                                        )}
+
+                                        {selectedMsgs.length === 1 && !selectedMsgs[0]?.deleted_for_everyone && (
+                                            <button
+                                                type="button"
+                                                className="header-dropdown-item"
+                                                onClick={async () => {
+                                                    setShowSelectionMoreMenu(false);
+                                                    const targetMsg = selectedMsgs[0];
+                                                    if (targetMsg.is_pinned) {
+                                                        try {
+                                                            await unpinMessage({ chatId, messageId: targetMsg.id }).unwrap();
+                                                            showChatToast("Unpinned message");
+                                                            handleCancelSelection();
+                                                        } catch (err) {
+                                                            showChatToast("Could not unpin message");
+                                                        }
+                                                    } else {
+                                                        setPinModalMessage(targetMsg);
+                                                    }
+                                                }}
+                                            >
+                                                <span className="dropdown-icon">📌</span>
+                                                <span>{selectedMsgs[0]?.is_pinned ? "Unpin message" : "Pin message"}</span>
+                                            </button>
+                                        )}
+
+                                        {selectedMsgs.length === 1 && !isOwnMessage(selectedMsgs[0], currentUser) && (
+                                            <button
+                                                type="button"
+                                                className="header-dropdown-item danger"
+                                                onClick={() => {
+                                                    setShowSelectionMoreMenu(false);
+                                                    handleReportMessage(selectedMsgs[0]);
+                                                }}
+                                            >
+                                                <span className="dropdown-icon">🚩</span>
+                                                <span>Report message</span>
+                                            </button>
+                                        )}
+                                    </div>
+                                )}
+                            </div>
                         </div>
                     </header>
                 ) : (
@@ -1796,8 +1934,10 @@ function ChatWindow({
                                         onStopLiveLocation={handleStopLiveLocation}
                                         isSelectionMode={isSelectionMode}
                                         isSelected={selectedMessageIds.has(Number(message.id))}
+                                        selectedCount={selectedMessageIds.size}
                                         onToggleSelect={handleToggleSelect}
                                         onStartSelection={handleStartSelection}
+                                        onCancelSelection={handleCancelSelection}
                                     />
                                 </div>
                             ))}
@@ -1874,6 +2014,44 @@ function ChatWindow({
                             </div>
                         </div>
                     </div>
+                </div>
+            )}
+
+            {/* WhatsApp Forward Modal */}
+            <ForwardMessageModal
+                open={showForwardModal}
+                onClose={() => setShowForwardModal(false)}
+                messages={selectedMsgs}
+                onSuccess={(msg) => {
+                    showChatToast(msg);
+                    handleCancelSelection();
+                }}
+            />
+
+            {/* WhatsApp Message Info Modal */}
+            <MessageInfoModal
+                open={Boolean(infoModalMessage)}
+                onClose={() => setInfoModalMessage(null)}
+                message={infoModalMessage}
+                currentUser={currentUser}
+            />
+
+            {/* WhatsApp Pin Duration Selection Modal */}
+            <PinMessageModal
+                open={Boolean(pinModalMessage)}
+                onClose={() => setPinModalMessage(null)}
+                message={pinModalMessage}
+                chatId={chat?.id}
+                onSuccess={(msg) => {
+                    showChatToast(msg);
+                    handleCancelSelection();
+                }}
+            />
+
+            {/* Action Toast Alert */}
+            {chatToastMessage && (
+                <div className="whatsapp-bubble-toast">
+                    {chatToastMessage}
                 </div>
             )}
 

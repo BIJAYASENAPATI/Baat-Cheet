@@ -2,6 +2,7 @@ import { useState, useRef, useEffect } from "react";
 import "./MessageBubble.css";
 import MessageContent from "./MessageContent";
 import ForwardMessageModal from "./ForwardMessageModal";
+import MessageInfoModal from "./MessageInfoModal";
 import {
     getMessageLabel,
     getMessageSenderName,
@@ -271,8 +272,10 @@ function MessageBubble({
     onStopLiveLocation,
     isSelectionMode = false,
     isSelected = false,
+    selectedCount = 0,
     onToggleSelect,
     onStartSelection,
+    onCancelSelection,
 }) {
     const [showMenu, setShowMenu] = useState(false);
     const [showMoreEmojiPicker, setShowMoreEmojiPicker] = useState(false);
@@ -556,9 +559,8 @@ function MessageBubble({
             if (navigator.vibrate) {
                 try { navigator.vibrate(40); } catch {}
             }
-            calculateMenuPosition(bubbleWrapperRef.current);
-            setShowMenu(true);
-        }, 400); // 400ms standard mobile touch-and-hold
+            onStartSelection?.(message.id);
+        }, 400); // 400ms mobile touch-and-hold enters WhatsApp selection mode
     };
 
     const handleTouchMove = (e) => {
@@ -604,10 +606,7 @@ function MessageBubble({
             onToggleSelect?.(message.id);
             return;
         }
-        if (!showMenu) {
-            calculateMenuPosition(bubbleWrapperRef.current || e.currentTarget);
-        }
-        setShowMenu((prev) => !prev);
+        onStartSelection?.(message.id);
     };
 
     // Close menu when clicking outside, or on window scroll / resize
@@ -723,6 +722,40 @@ function MessageBubble({
                     onTouchEnd={handleTouchEnd}
                     onTouchCancel={handleTouchEnd}
                 >
+                    {/* WhatsApp Mobile Floating Reaction Bar for Single Selected Message */}
+                    {isSelected && isSelectionMode && selectedCount === 1 && !isDeleted && !isCallMessage && (
+                        <div
+                            className={`wa-floating-reaction-bar ${ownMessage ? "own" : "other"}`}
+                            onClick={(e) => e.stopPropagation()}
+                        >
+                            {EMOJI_OPTIONS.map((emoji) => (
+                                <button
+                                    key={emoji}
+                                    type="button"
+                                    className="wa-floating-emoji-btn"
+                                    onClick={(e) => {
+                                        e.stopPropagation();
+                                        handleEmojiClick(emoji);
+                                        onCancelSelection?.();
+                                    }}
+                                >
+                                    {emoji}
+                                </button>
+                            ))}
+                            <button
+                                type="button"
+                                className="wa-floating-emoji-btn wa-plus-btn"
+                                onClick={(e) => {
+                                    e.stopPropagation();
+                                    setShowMoreEmojiPicker(true);
+                                }}
+                                title="More reactions"
+                            >
+                                +
+                            </button>
+                        </div>
+                    )}
+
                     <div className={isDeleted ? "message-bubble deleted" : "message-bubble"}>
                         {/* WhatsApp Chevron Dropdown Arrow */}
                         {!isSelectionMode && (
@@ -1129,63 +1162,12 @@ function MessageBubble({
             )}
 
             {/* WhatsApp Message Info Modal */}
-            {showMessageInfo && (
-                <div className="whatsapp-info-modal-backdrop" onClick={() => setShowMessageInfo(false)}>
-                    <div className="whatsapp-info-modal" onClick={(e) => e.stopPropagation()}>
-                        <div className="whatsapp-info-modal-header">
-                            <h3>Message info</h3>
-                            <button
-                                type="button"
-                                className="whatsapp-info-close"
-                                onClick={() => setShowMessageInfo(false)}
-                            >
-                                ✕
-                            </button>
-                        </div>
-                        <div className="whatsapp-info-modal-body">
-                            <div className="whatsapp-info-preview">
-                                {hasAttachment && (attachmentUrl?.match(/\.(jpg|jpeg|png|gif|webp)/i) || attachmentUrl?.includes("image/upload")) ? (
-                                    <div className="whatsapp-info-media-thumb" style={{ textAlign: "center", marginBottom: 4 }}>
-                                        <img
-                                            src={attachmentUrl}
-                                            alt="Message attachment"
-                                            style={{ maxHeight: 150, maxWidth: "100%", borderRadius: 8, objectFit: "cover", boxShadow: "0 2px 6px rgba(0,0,0,0.1)" }}
-                                        />
-                                    </div>
-                                ) : (
-                                    <p className="whatsapp-info-text">
-                                        {getMessageLabel(message)}
-                                    </p>
-                                )}
-                            </div>
-                            <div className="whatsapp-info-timestamps">
-                                <div className="whatsapp-info-row">
-                                    <span className="info-icon read">✓✓</span>
-                                    <div>
-                                        <strong>Read / Delivered</strong>
-                                        <p>
-                                            {message?.created_at
-                                                ? new Date(message.created_at).toLocaleString()
-                                                : "Just now"}
-                                        </p>
-                                    </div>
-                                </div>
-                                <div className="whatsapp-info-row">
-                                    <span className="info-icon sent">✓</span>
-                                    <div>
-                                        <strong>Sent</strong>
-                                        <p>
-                                            {message?.created_at
-                                                ? new Date(message.created_at).toLocaleString()
-                                                : "Just now"}
-                                        </p>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            )}
+            <MessageInfoModal
+                open={showMessageInfo}
+                onClose={() => setShowMessageInfo(false)}
+                message={message}
+                currentUser={currentUser}
+            />
 
             {/* WhatsApp Delete Confirmation Dialog Modal */}
             {showDeleteModal && (
