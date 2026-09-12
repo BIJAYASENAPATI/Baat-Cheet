@@ -273,6 +273,7 @@ function MessageBubble({
     isSelectionMode = false,
     isSelected = false,
     selectedCount = 0,
+    isMoreMenuOpen = false,
     onToggleSelect,
     onStartSelection,
     onCancelSelection,
@@ -793,7 +794,7 @@ function MessageBubble({
                     className="message-bubble-wrapper"
                 >
                     {/* WhatsApp Mobile Floating Reaction Bar for Single Selected Message */}
-                    {isSelected && isSelectionMode && selectedCount === 1 && !isDeleted && !isCallMessage && (
+                    {isSelected && isSelectionMode && selectedCount === 1 && !isDeleted && !isCallMessage && !isMoreMenuOpen && (
                         <div
                             className={`wa-floating-reaction-bar ${ownMessage ? "own" : "other"}`}
                             onClick={(e) => e.stopPropagation()}

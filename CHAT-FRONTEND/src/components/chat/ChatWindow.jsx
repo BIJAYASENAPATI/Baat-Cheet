@@ -1958,6 +1958,7 @@ function ChatWindow({
                                         isSelectionMode={isSelectionMode}
                                         isSelected={selectedMessageIds.has(Number(message.id))}
                                         selectedCount={selectedMessageIds.size}
+                                        isMoreMenuOpen={showSelectionMoreMenu}
                                         onToggleSelect={handleToggleSelect}
                                         onStartSelection={handleStartSelection}
                                         onCancelSelection={handleCancelSelection}
