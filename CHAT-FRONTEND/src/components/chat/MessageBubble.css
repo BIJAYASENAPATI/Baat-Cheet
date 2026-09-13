@@ -10,6 +10,9 @@
     padding: 8px 12px;
     border-radius: 12px;
     min-width: 210px;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
 }
 
 .whatsapp-call-card.outgoing {
@@ -231,16 +234,10 @@
     color: #ffffff !important;
 }
 
-/* Touch & Mobile/Tablet: Hide floating chevron for general text messages; keep visible on call cards for instant options */
+/* Touch & Mobile/Tablet: Hide floating chevron completely; users press-and-hold (long press) to open options */
 @media (max-width: 1024px), (pointer: coarse) {
     .message-chevron-btn {
         display: none !important;
-    }
-
-    .message-bubble.is-call-msg .message-chevron-btn {
-        display: flex !important;
-        opacity: 0.85 !important;
-        pointer-events: auto !important;
     }
 }
 

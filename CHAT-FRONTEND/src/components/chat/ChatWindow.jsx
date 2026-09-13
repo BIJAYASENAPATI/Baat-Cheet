@@ -930,14 +930,14 @@ function ChatWindow({
 
     // ── MULTI-SELECT HANDLERS & BATCH OPERATIONS ───────────────────
     const eligibleMessages = useMemo(() => {
-        return messagesToRender.filter((m) => !isMessageCallOrSystem(m));
+        return messagesToRender.filter((m) => m?.type !== "SYSTEM" && m?.message_type !== "SYSTEM");
     }, [messagesToRender]);
 
     const startMessageSelection = useCallback((messageId) => {
         if (messageId == null) return;
         const idNum = Number(messageId);
         const currentMsg = combinedMessages.find((m) => Number(m.id) === idNum);
-        if (currentMsg && isMessageCallOrSystem(currentMsg)) return;
+        if (currentMsg && (currentMsg.type === "SYSTEM" || currentMsg.message_type === "SYSTEM")) return;
 
         setSelectedMessageIds((prev) => {
             const next = new Set(prev);
@@ -950,7 +950,7 @@ function ChatWindow({
         if (messageId == null) return;
         const idNum = Number(messageId);
         const currentMsg = combinedMessages.find((m) => Number(m.id) === idNum);
-        if (currentMsg && isMessageCallOrSystem(currentMsg)) return;
+        if (currentMsg && (currentMsg.type === "SYSTEM" || currentMsg.message_type === "SYSTEM")) return;
 
         setSelectedMessageIds((prev) => {
             const next = new Set(prev);
