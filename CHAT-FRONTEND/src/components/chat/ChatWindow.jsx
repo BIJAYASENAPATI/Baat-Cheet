@@ -86,6 +86,9 @@ import MessageInfoModal
 import PinMessageModal
     from "./PinMessageModal";
 
+import PinnedMessageBar
+    from "./PinnedMessageBar";
+
 
 function ChatWindow({
     chatId,
@@ -1902,42 +1905,19 @@ function ChatWindow({
                     </header>
                 )}
 
+                {/* Modern Responsive Pinned Message Bar */}
+                {pinnedMessages && pinnedMessages.length > 0 && (
+                    <PinnedMessageBar
+                        pinnedMessages={pinnedMessages}
+                        currentUser={currentUser}
+                        chat={chat}
+                        groupMetadata={groupMetadata}
+                        onJumpToMessage={handleJumpToPinnedMessage}
+                        onUnpinMessage={handleUnpinPinnedMessage}
+                    />
+                )}
 
                 <div className="chat-message-area" ref={chatMessageAreaRef}>
-
-                    {pinnedMessages && pinnedMessages.length > 0 && (
-                        <div className="wa-pinned-message-bar">
-                            <div
-                                className="wa-pinned-content"
-                                onClick={() => handleJumpToPinnedMessage(pinnedMessages[0]?.id)}
-                                title="Click to jump to pinned message"
-                                style={{ cursor: "pointer" }}
-                            >
-                                <span className="wa-pinned-icon">📌</span>
-                                <div className="wa-pinned-text-wrap">
-                                    <span className="wa-pinned-title">Pinned Message</span>
-                                    <p className="wa-pinned-text">
-                                        {getMessageLabel(pinnedMessages[0], currentUser)}
-                                    </p>
-                                </div>
-                            </div>
-                            {(pinnedMessages[0]?.pinned_by === currentUser?.phone_number ||
-                                currentUser?.system_role === "SYSTEM_ADMIN" ||
-                                (chat?.chat_type === "GROUP" && groupMetadata?.isAdmin)) && (
-                                <button
-                                    type="button"
-                                    className="wa-pinned-close-btn"
-                                    onClick={(e) => {
-                                        e.stopPropagation();
-                                        handleUnpinPinnedMessage(pinnedMessages[0].id);
-                                    }}
-                                    title="Unpin message"
-                                >
-                                    ✕
-                                </button>
-                            )}
-                        </div>
-                    )}
 
                     {messagesToRender.length === 0 ? (
                         <div className="chat-message-empty">
