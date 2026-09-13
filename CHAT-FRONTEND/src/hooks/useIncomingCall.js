@@ -40,24 +40,7 @@ export const useIncomingCall = () => {
             call.caller?.id ||
             call.to;
 
-        // 1. Immediately emit acceptCall to the socket so caller transitions out of ringing state right away
-        if (socket?.connected && callerNumber) {
-            console.log("[Call 📞] Emitting acceptCall immediately to:", callerNumber);
-            socket.emit("acceptCall", {
-                to: callerNumber,
-            });
-        } else if (!socket?.connected) {
-            console.warn("acceptCall: Socket disconnected, attempting connection...");
-            socket?.connect();
-            if (callerNumber) {
-                socket?.emit("acceptCall", { to: callerNumber });
-            }
-        }
-
-        // 2. Transition local UI to connecting immediately
-        dispatch(setCallPhase(CALL_PHASES.CONNECTING));
-
-        // 3. Resume any suspended AudioContext due to browser autoplay policies on mobile touch
+        // 1. Resume any suspended AudioContext due to browser autoplay policies on mobile touch
         try {
             const AudioCtx = window.AudioContext || window.webkitAudioContext;
             if (AudioCtx) {
@@ -70,6 +53,10 @@ export const useIncomingCall = () => {
             // Ignore audio context resume failure
         }
 
+        dispatch(setCallPhase(CALL_PHASES.REQUESTING_MEDIA));
+
+        // 2. Immediately request user media inside the direct user touch handler
+        // This triggers the native browser camera & microphone permission popup!
         let stream = null;
         try {
             stream =
@@ -78,17 +65,30 @@ export const useIncomingCall = () => {
                     : await getAudioCallStream();
 
             setCallLocalStream(stream);
-
-            // If peer connection was already created during signaling, attach local stream tracks
-            const manager = getCallPeerManager();
-            if (manager && stream) {
-                manager.addLocalStream(stream);
-            }
         } catch (error) {
-            console.warn("[Call 📞] Media stream warning during accept:", error);
+            console.warn("[Call 📞] Media stream capture failed during accept:", error);
+            const errMsg = getMediaErrorMessage(error);
+            dispatch(setCallError(errMsg));
             const fallbackStream = createSilentMediaStream({ video: call.callType === CALL_TYPES.VIDEO });
             setCallLocalStream(fallbackStream);
         }
+
+        // 3. Emit acceptCall AFTER localStream is populated in callSession
+        // Now when the caller receives acceptCall and sends an offer, callee already has localStream ready!
+        if (socket?.connected && callerNumber) {
+            console.log("[Call 📞] Emitting acceptCall to:", callerNumber);
+            socket.emit("acceptCall", {
+                to: callerNumber,
+            });
+        } else if (!socket?.connected) {
+            console.warn("acceptCall: Socket disconnected, attempting connection...");
+            socket?.connect();
+            if (callerNumber) {
+                socket?.emit("acceptCall", { to: callerNumber });
+            }
+        }
+
+        dispatch(setCallPhase(CALL_PHASES.CONNECTING));
     }, [call, phase, direction, dispatch]);
 
     const rejectCall = useCallback(() => {

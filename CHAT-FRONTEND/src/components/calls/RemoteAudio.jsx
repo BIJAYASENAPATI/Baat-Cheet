@@ -12,7 +12,9 @@ const RemoteAudio = () => {
 
         const unsubscribe = subscribeRemoteStream((stream) => {
             if (audio && stream) {
-                audio.srcObject = stream;
+                if (audio.srcObject !== stream) {
+                    audio.srcObject = stream;
+                }
                 audio.muted = false;
                 audio.volume = 1.0;
 
@@ -24,6 +26,9 @@ const RemoteAudio = () => {
                 const playPromise = audio.play();
                 if (playPromise !== undefined) {
                     playPromise.catch((error) => {
+                        if (error.name === "AbortError") {
+                            return;
+                        }
                         console.warn("[RemoteAudio 🔊] Autoplay prevented, waiting for user gesture:", error);
                         const handleUserGesture = () => {
                             if (audio) {

@@ -72,12 +72,19 @@ export class PeerConnectionManager {
                 (s) => s.track === track || s.track?.id === track.id
             );
             if (!alreadyAdded) {
-                const sender = this.pc.addTrack(track, stream);
-                if (track.kind === "video") {
-                    this.videoSender = sender;
-                }
-                if (track.kind === "audio") {
-                    this.audioSender = sender;
+                const existingSender = currentSenders.find(
+                    (s) => s.track?.kind === track.kind
+                );
+                if (existingSender) {
+                    existingSender.replaceTrack(track).catch((e) => {
+                        console.warn("[PeerConnection] replaceTrack notice:", e);
+                    });
+                    if (track.kind === "video") this.videoSender = existingSender;
+                    if (track.kind === "audio") this.audioSender = existingSender;
+                } else {
+                    const sender = this.pc.addTrack(track, stream);
+                    if (track.kind === "video") this.videoSender = sender;
+                    if (track.kind === "audio") this.audioSender = sender;
                 }
             }
         });

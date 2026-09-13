@@ -42,8 +42,14 @@ const RemoteVideo = ({
             .charAt(0)
             .toUpperCase();
 
+    const hasVideoTracks = Boolean(
+        stream &&
+        stream.getVideoTracks().length > 0 &&
+        stream.getVideoTracks().some((t) => t.enabled)
+    );
+
     const shouldShowVideo =
-        Boolean(stream) && (isScreenSharing || isCameraEnabled);
+        Boolean(stream) && (isScreenSharing || hasVideoTracks || isCameraEnabled);
 
     return (
         <div className="remote-video-container">

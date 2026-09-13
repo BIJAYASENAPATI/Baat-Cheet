@@ -7,7 +7,7 @@ import {
     useCallDuration,
     formatCallDuration,
 } from "../../hooks/useCallDuration";
-import { setMinimizedCall } from "../../store/slices/callSlice";
+import { setMinimizedCall, setCallError } from "../../store/slices/callSlice";
 import RemoteVideo from "./RemoteVideo";
 import LocalVideo from "./LocalVideo";
 
@@ -21,6 +21,7 @@ const ActiveVideoCallPanel = ({ onEndCall }) => {
         isRemoteScreenSharing,
         isScreenSharing,
         screenShareError,
+        error,
     } = useSelector((state) => state.call);
 
     const { isMicEnabled, isCameraEnabled, toggleMic, toggleCamera } =
@@ -280,6 +281,21 @@ const ActiveVideoCallPanel = ({ onEndCall }) => {
                                     type="button"
                                     className="dismiss-error-btn"
                                     onClick={dismissScreenShareError}
+                                    aria-label="Dismiss error"
+                                    title="Dismiss message"
+                                >
+                                    ✕
+                                </button>
+                            </div>
+                        )}
+
+                        {error && (
+                            <div className="call-error screen-share-error-chip">
+                                <span>{error}</span>
+                                <button
+                                    type="button"
+                                    className="dismiss-error-btn"
+                                    onClick={() => dispatch(setCallError(null))}
                                     aria-label="Dismiss error"
                                     title="Dismiss message"
                                 >
