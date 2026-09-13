@@ -8,7 +8,15 @@ import MediaLightboxModal from "./MediaLightboxModal";
 import LocationMessageCard from "./LocationMessageCard";
 import PollMessageCard from "./PollMessageCard";
 
-function MessageContent({ message, chat, recipient, liveLocationUpdates, onStopLiveLocation }) {
+function MessageContent({
+    message,
+    chat,
+    recipient,
+    liveLocationUpdates,
+    onStopLiveLocation,
+    isSelectionMode = false,
+    onToggleSelect,
+}) {
     const dispatch = useDispatch();
     const [lightboxOpen, setLightboxOpen] = useState(false);
     const { user } = useSelector((state) => state.auth || {});
@@ -94,6 +102,12 @@ function MessageContent({ message, chat, recipient, liveLocationUpdates, onStopL
         }
 
         const handleCallCardClick = (e) => {
+            if (isSelectionMode) {
+                e.stopPropagation();
+                onToggleSelect?.();
+                return;
+            }
+
             e.stopPropagation();
 
             if (activeCallState?.phase && activeCallState.phase !== "IDLE") {

@@ -562,7 +562,6 @@ function MessageBubble({
 
     // Mobile touch start
     const handleTouchStart = (e) => {
-        if (isCallMessage) return;
         if (isSelectionMode) return; // In selection mode, normal tap toggles
 
         const touch = e.touches?.[0];
@@ -630,7 +629,7 @@ function MessageBubble({
     // Desktop pointer / mouse support (ignored for touch devices)
     const handlePointerDown = (e) => {
         if (e.pointerType === "touch") return; // Handled by onTouch*
-        if (isCallMessage || isSelectionMode) return;
+        if (isSelectionMode) return;
 
         didLongPressRef.current = false;
         touchStartRef.current = { x: e.clientX, y: e.clientY };
@@ -667,15 +666,7 @@ function MessageBubble({
 
     // Prevent synthetic click after long press & toggle selection
     const handleMessageClick = (e) => {
-        console.log("CLICK", message.id);
-        if (didLongPressRef.current) {
-            e.preventDefault();
-            e.stopPropagation();
-            didLongPressRef.current = false;
-            return;
-        }
-
-        if (isSelectionMode && !isCallMessage) {
+        if (isSelectionMode) {
             e.preventDefault();
             e.stopPropagation();
             onToggleSelect?.(message.id);
@@ -761,7 +752,7 @@ function MessageBubble({
 
     return (
         <article
-            className={`message-row ${ownMessage ? "message-row-own own" : "message-row-other other"} ${isSelectionMode ? "selection-mode" : ""} ${isSelected ? "selected message-row-selected" : ""} ${isCallMessage ? "is-call-msg not-selectable" : ""}`}
+            className={`message-row ${ownMessage ? "message-row-own own" : "message-row-other other"} ${isSelectionMode ? "selection-mode" : ""} ${isSelected ? "selected message-row-selected" : ""} ${isCallMessage ? "is-call-msg" : ""}`}
             onMouseEnter={() => setIsHovered(true)}
             onMouseLeave={() => setIsHovered(false)}
             onTouchStart={handleTouchStart}
@@ -796,7 +787,7 @@ function MessageBubble({
                     className="message-bubble-wrapper"
                 >
                     {/* WhatsApp Mobile Floating Reaction Bar for Single Selected Message */}
-                    {isSelected && isSelectionMode && selectedCount === 1 && !isDeleted && !isCallMessage && !isMoreMenuOpen && (
+                    {isSelected && isSelectionMode && selectedCount === 1 && !isDeleted && !isMoreMenuOpen && (
                         <div
                             className={`wa-floating-reaction-bar ${ownMessage ? "own" : "other"}`}
                             onClick={(e) => e.stopPropagation()}
@@ -809,45 +800,53 @@ function MessageBubble({
                                     onClick={(e) => {
                                         e.stopPropagation();
                                         handleEmojiClick(emoji);
-                                        onCancelSelection?.();
                                     }}
+                                    aria-label={`React with ${emoji}`}
                                 >
                                     {emoji}
                                 </button>
                             ))}
                             <button
                                 type="button"
-                                className="wa-floating-emoji-btn wa-plus-btn"
+                                className="wa-floating-emoji-btn plus-btn"
                                 onClick={(e) => {
                                     e.stopPropagation();
                                     setShowMoreEmojiPicker(true);
                                 }}
-                                title="More reactions"
+                                aria-label="More reactions"
                             >
                                 +
                             </button>
                         </div>
                     )}
 
-                    <div className={isDeleted ? "message-bubble deleted" : "message-bubble"}>
-                        {/* WhatsApp Chevron Dropdown Arrow */}
-                        {!isSelectionMode && (
+                    <div
+                        className={`message-bubble ${ownMessage ? "own" : "other"} ${isCallMessage ? "is-call-msg" : ""}`}
+                        style={{ position: "relative" }}
+                    >
+                        {/* WhatsApp-Style Hover Dropdown Trigger Button */}
+                        {!isDeleted && (
                             <button
                                 type="button"
-                                className={`message-chevron-btn ${showMenu ? "menu-open" : ""} ${hasMedia ? "on-media" : ""}`}
+                                className={`wa-bubble-dropdown-btn ${showMenu ? "active" : ""}`}
                                 onClick={handleChevronClick}
-                                aria-label="Message options"
+                                aria-label="Message menu"
                                 title="Message options"
                             >
                                 <Icons.ChevronDown />
                             </button>
                         )}
 
-                        {!isDeleted && (message?.repliedMessage || message?.reply_to_id) && (
+                        {showGroupSender && (
+                            <span className="message-sender-name-inline">
+                                {senderName}
+                            </span>
+                        )}
+
+                        {message.repliedMessage && (
                             <div
-                                className="replied-message-box"
+                                className="replied-message-preview"
                                 onClick={handleJumpToRepliedMessage}
-                                title="Click to view original message"
                                 style={{ cursor: "pointer" }}
                             >
                                 <span className="replied-sender">
@@ -864,7 +863,15 @@ function MessageBubble({
                                 This message was deleted
                             </p>
                         ) : (
-                            <MessageContent message={message} chat={chat} recipient={recipient} liveLocationUpdates={liveLocationUpdates} onStopLiveLocation={onStopLiveLocation} />
+                            <MessageContent
+                                message={message}
+                                chat={chat}
+                                recipient={recipient}
+                                liveLocationUpdates={liveLocationUpdates}
+                                onStopLiveLocation={onStopLiveLocation}
+                                isSelectionMode={isSelectionMode}
+                                onToggleSelect={() => onToggleSelect?.(message.id)}
+                            />
                         )}
 
                         <div className="message-meta-row">

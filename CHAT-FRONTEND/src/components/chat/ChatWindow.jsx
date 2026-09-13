@@ -1453,8 +1453,28 @@ function ChatWindow({
                         </div>
 
                         <div className="chat-selection-actions">
+                            {/* Message Info Action: directly visible in header when 1 non-system message is selected */}
+                            {selectedMsgs.length === 1 && selectedMsgs[0]?.type !== "SYSTEM" && selectedMsgs[0]?.message_type !== "SYSTEM" && (
+                                <button
+                                    type="button"
+                                    className="chat-header-btn"
+                                    onClick={() => {
+                                        setInfoModalMessage(selectedMsgs[0]);
+                                        handleCancelSelection();
+                                    }}
+                                    title="Message info"
+                                    aria-label="Message info"
+                                >
+                                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                        <circle cx="12" cy="12" r="9"/>
+                                        <line x1="12" y1="8" x2="12" y2="8.01"/>
+                                        <line x1="12" y1="11" x2="12" y2="16"/>
+                                    </svg>
+                                </button>
+                            )}
+
                             {/* Reply Action: only when exactly 1 message is selected */}
-                            {selectedMsgs.length === 1 && !selectedMsgs[0]?.deleted_for_everyone && !isMessageCallOrSystem(selectedMsgs[0]) && (
+                            {selectedMsgs.length === 1 && !selectedMsgs[0]?.deleted_for_everyone && selectedMsgs[0]?.type !== "SYSTEM" && selectedMsgs[0]?.message_type !== "SYSTEM" && (
                                 <button
                                     type="button"
                                     className="chat-header-btn"
@@ -1546,7 +1566,7 @@ function ChatWindow({
 
                                 {showSelectionMoreMenu && (
                                     <div className="header-more-dropdown wa-selection-more-menu" onClick={(e) => e.stopPropagation()}>
-                                        {selectedMsgs.length === 1 && !isMessageCallOrSystem(selectedMsgs[0]) && (
+                                        {selectedMsgs.length === 1 && selectedMsgs[0]?.type !== "SYSTEM" && selectedMsgs[0]?.message_type !== "SYSTEM" && (
                                             <button
                                                 type="button"
                                                 className="header-dropdown-item"

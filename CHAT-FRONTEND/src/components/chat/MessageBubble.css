@@ -1442,18 +1442,16 @@ body.dark-mode .wa-custom-checkbox.checked {
 }
 
 /* In selection mode, make clicking anywhere on the bubble toggle selection, without opening lightbox/links */
-.message-row.selection-mode:not(.is-call-msg) .message-bubble {
+.message-row.selection-mode .message-bubble {
     pointer-events: none;
 }
 
-/* Call messages and non-selectable rows are strictly not selectable in selection mode */
-.message-row.selection-mode.is-call-msg,
+/* Only strictly non-selectable system rows are non-selectable */
 .message-row.selection-mode.not-selectable {
     cursor: not-allowed !important;
     opacity: 0.6;
 }
 
-.message-row.selection-mode.is-call-msg:hover,
 .message-row.selection-mode.not-selectable:hover {
     background: transparent !important;
 }
