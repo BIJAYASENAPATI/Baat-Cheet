@@ -126,7 +126,7 @@ function Profile() {
         <div className="profile-page-container">
             {/* Header Bar */}
             <div className="profile-header-bar">
-                {/* Left: Avatar + Display Name + ACTIVE Badge */}
+                {/* Left: Avatar + Display Name + Status + Subtitle */}
                 <div className="profile-header-left">
                     <label className="profile-header-avatar-clickable" title="Click to change photo">
                         <div className="profile-header-avatar-wrapper">
@@ -152,19 +152,17 @@ function Profile() {
                     </label>
 
                     <div className="profile-header-titles">
-                        <h1 className="profile-title">{displayName}</h1>
-                        <div className="profile-header-status">
+                        <div className="profile-title-row">
+                            <h1 className="profile-title">{displayName}</h1>
                             <span className={`profile-badge status ${String(accountStatus).toLowerCase()}`}>{accountStatus}</span>
                         </div>
+                        <span className="profile-header-subtitle">
+                            {user?.phone_number || user?.email || "Manage your account details"}
+                        </span>
                     </div>
                 </div>
 
-                {/* Center: View and manage your account details */}
-                <div className="profile-header-center">
-                    <p className="profile-header-desc">View and manage your account details</p>
-                </div>
-
-                {/* Right: Edit Profile Action Button */}
+                {/* Right: Action Buttons */}
                 <div className="profile-header-right">
                     {!isEditing ? (
                         <button type="button" className="profile-action-btn edit" onClick={() => setIsEditing(true)}>
