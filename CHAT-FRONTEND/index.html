@@ -15,6 +15,14 @@
           }
           origError.apply(console, args);
         };
+        window.addEventListener("error", function(e) {
+          const msg = String(e?.message || e?.error?.message || "");
+          if (msg.includes("message channel closed") || msg.includes("listener indicated an asynchronous response")) {
+            e.preventDefault();
+            e.stopImmediatePropagation();
+            return true;
+          }
+        }, true);
         window.addEventListener("unhandledrejection", function(e) {
           const msg = String(e?.reason?.message || e?.reason || "");
           if (msg.includes("message channel closed") || msg.includes("listener indicated an asynchronous response")) {

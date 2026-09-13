@@ -118,21 +118,6 @@ function ChatWindow({
     const selectionMoreMenuRef = useRef(null);
     const [chatToastMessage, setChatToastMessage] = useState("");
 
-    // Android/Mobile back button cancels selection mode first
-    useEffect(() => {
-        if (!isSelectionMode) return;
-
-        const handlePopState = () => {
-            setSelectedMessageIds(new Set());
-        };
-
-        window.history.pushState({ messageSelection: true }, "");
-        window.addEventListener("popstate", handlePopState);
-
-        return () => {
-            window.removeEventListener("popstate", handlePopState);
-        };
-    }, [isSelectionMode]);
 
     const [batchToggleStarMessagesMutation] = useBatchToggleStarMessagesMutation();
 
