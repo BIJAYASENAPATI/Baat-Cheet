@@ -123,12 +123,17 @@ const PinnedMessageBar = ({
         return typeof content === "string" ? content : "Pinned message";
     }, [activeMessage, isDeleted]);
 
+    const currentPhone = currentUser?.phone_number || currentUser?.phone || currentUser?.id;
+    const isPinner = Boolean(
+        activeMessage?.pinned_by &&
+        (String(activeMessage.pinned_by) === String(currentPhone) ||
+         String(activeMessage.pinned_by) === String(currentUser?.phone_number))
+    );
+
     const canUnpin = Boolean(
-        activeMessage?.pinned_by === currentUser?.phone_number ||
-        activeMessage?.sender_id === currentUser?.phone_number ||
+        isPinner ||
         currentUser?.system_role === "SYSTEM_ADMIN" ||
-        (chat?.chat_type === "GROUP" && groupMetadata?.isAdmin) ||
-        chat?.chat_type === "DIRECT"
+        (chat?.chat_type === "GROUP" && groupMetadata?.isAdmin)
     );
 
     const handleJump = () => {
