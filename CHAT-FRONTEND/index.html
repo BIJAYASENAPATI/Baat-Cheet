@@ -4,7 +4,26 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>myreactapp</title>
+    <title>Baat-Cheet</title>
+    <script>
+      (function() {
+        const origError = console.error;
+        console.error = function(...args) {
+          const first = String(args[0]?.message || args[0] || "");
+          if (first.includes("message channel closed") || first.includes("listener indicated an asynchronous response")) {
+            return;
+          }
+          origError.apply(console, args);
+        };
+        window.addEventListener("unhandledrejection", function(e) {
+          const msg = String(e?.reason?.message || e?.reason || "");
+          if (msg.includes("message channel closed") || msg.includes("listener indicated an asynchronous response")) {
+            e.preventDefault();
+            e.stopImmediatePropagation();
+          }
+        }, true);
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>
