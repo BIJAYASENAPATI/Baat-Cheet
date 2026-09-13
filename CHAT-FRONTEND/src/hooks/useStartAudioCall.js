@@ -1,7 +1,12 @@
 import { useCallback } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { getSocket } from "../socket/socketClient";
-import { getUserMediaStream, stopMediaStream, getMediaErrorMessage } from "../webrtc/media";
+import {
+    getAudioCallStream,
+    stopMediaStream,
+    getMediaErrorMessage,
+    createSilentMediaStream,
+} from "../webrtc/media";
 import { setCallLocalStream, clearCallSession } from "../webrtc/callSession";
 import { CALL_PHASES } from "../webrtc/callConstants";
 import {
@@ -69,10 +74,12 @@ export const useStartAudioCall = () => {
             try {
                 dispatch(setCallPhase(CALL_PHASES.REQUESTING_MEDIA));
 
-                stream = await getUserMediaStream({
-                    audio: true,
-                    video: false,
-                });
+                try {
+                    stream = await getAudioCallStream();
+                } catch (mediaErr) {
+                    console.warn("[Call 📞] getAudioCallStream warning, using synthetic fallback:", mediaErr);
+                    stream = createSilentMediaStream({ video: false });
+                }
 
                 setCallLocalStream(stream);
 
@@ -101,7 +108,7 @@ export const useStartAudioCall = () => {
                 }, 3500);
             }
         },
-        [dispatch, phase]
+        [dispatch, phase, currentUser?.phone_number]
     );
 
     return {

@@ -6,8 +6,13 @@ import {
     getVideoCallStream,
     stopMediaStream,
     getMediaErrorMessage,
+    createSilentMediaStream,
 } from "../webrtc/media";
-import { setCallLocalStream, clearCallSession } from "../webrtc/callSession";
+import {
+    setCallLocalStream,
+    clearCallSession,
+    getCallPeerManager,
+} from "../webrtc/callSession";
 import { CALL_PHASES, CALL_TYPES, CALL_DIRECTION } from "../webrtc/callConstants";
 import {
     setCallPhase,
