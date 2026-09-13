@@ -124,24 +124,54 @@
     align-items: center;
     justify-content: center;
     text-decoration: none;
-    color: #ffffff;
     padding: 0;
+    margin: 0;
     border-radius: 50%;
     background: transparent;
     border: none;
     cursor: pointer;
     outline: none;
-    transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-.app-header .header-profile:hover,
-.app-header .header-profile.open {
-    transform: translateY(-1.5px) scale(1.05);
+.app-header .header-profile:hover {
+    transform: translateY(-1px) scale(1.04);
+}
+
+.app-header .header-avatar {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #38bdf8 0%, #2563eb 100%);
+    color: #ffffff !important;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 15px;
+    overflow: hidden;
+    flex-shrink: 0;
+    border: 2px solid rgba(255, 255, 255, 0.85);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+    transition: all 0.2s ease;
+    user-select: none;
+}
+
+.app-header .header-avatar img {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    object-fit: cover;
+}
+
+.app-header .header-profile:hover .header-avatar {
+    border-color: #ffffff;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
 }
 
 .app-header .header-profile.open .header-avatar {
-    border-color: #38bdf8;
-    box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.35), 0 4px 14px rgba(0, 0, 0, 0.35);
+    border-color: #ffffff;
+    box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.4), 0 4px 14px rgba(0, 0, 0, 0.3);
 }
 
 /* =========================================================
@@ -300,6 +330,12 @@
 
     .app-header-left p {
         display: none;
+    }
+
+    .header-icon-button {
+        width: 34px;
+        height: 34px;
+        font-size: 15px;
     }
 
     .app-header .header-profile {
