@@ -86,6 +86,7 @@ input[type="password"]::-ms-clear {
     height: 100%;
     overflow: hidden;
     position: relative;
+    z-index: 1;
 }
 
 .chat-page {
@@ -201,6 +202,7 @@ input[type="password"]::-ms-clear {
         height: 100% !important;
         flex: 1 1 0% !important;
         overflow: hidden !important;
+        z-index: 1 !important;
     }
 
     .chat-page {

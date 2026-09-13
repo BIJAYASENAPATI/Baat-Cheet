@@ -125,12 +125,22 @@ function UserHeader({
                                     )}
                                 </div>
                                 <div className="header-dropdown-info">
-                                    <span className="header-dropdown-name">
-                                        {user?.display_name || user?.username || "User"}
-                                    </span>
+                                    <div className="header-dropdown-name-row">
+                                        <span className="header-dropdown-name">
+                                            {user?.display_name || user?.username || "User"}
+                                        </span>
+                                        <span className="header-dropdown-badge">
+                                            {user?.system_role || user?.role || "USER"}
+                                        </span>
+                                    </div>
                                     <span className="header-dropdown-sub">
                                         {user?.phone_number || user?.email || (user?.username ? `@${user.username}` : "")}
                                     </span>
+                                    {user?.status_bio && (
+                                        <span className="header-dropdown-bio" title={user.status_bio}>
+                                            {user.status_bio}
+                                        </span>
+                                    )}
                                 </div>
                             </div>
 

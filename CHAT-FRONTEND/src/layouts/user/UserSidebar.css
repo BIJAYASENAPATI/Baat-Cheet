@@ -7,7 +7,7 @@
     inset: 0;
     background: rgba(0, 0, 0, 0.5);
     backdrop-filter: blur(2px);
-    z-index: 998;
+    z-index: 1100;
     border: none;
 }
 
@@ -307,7 +307,7 @@
         max-height: 100dvh;
         transform: translateX(-100%);
         box-shadow: 4px 0 20px rgba(0, 0, 0, 0.15);
-        z-index: 1000;
+        z-index: 1200;
     }
 
     .app-sidebar.open {
