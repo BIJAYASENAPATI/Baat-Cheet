@@ -15,7 +15,7 @@ const userActiveCall = new Map();
 // phone_number -> callId
 
 const RING_TIMEOUT_MS = 40 * 1000;
-const RECONNECT_GRACE_PERIOD_MS = 8000; // 8 seconds grace period for tab refresh
+const RECONNECT_GRACE_PERIOD_MS = 30000; // 30 seconds grace period for tab refresh
 const reconnectTimers = new Map(); // phone_number -> timeout
 
 // ============================================================

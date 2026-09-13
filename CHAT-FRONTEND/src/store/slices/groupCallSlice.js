@@ -1,7 +1,35 @@
 import { createSlice } from "@reduxjs/toolkit";
 import { GROUP_CALL_PHASES } from "../../webrtc/groupCallConstants";
 
-const initialState = {
+const GROUP_STORAGE_KEY = "activeGroupCallSession";
+
+const getSavedGroupCallSession = () => {
+    try {
+        const raw = sessionStorage.getItem(GROUP_STORAGE_KEY);
+        if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && parsed.chatId) {
+                return {
+                    chatId: parsed.chatId,
+                    phase: GROUP_CALL_PHASES.ACTIVE,
+                    isVideoCall: Boolean(parsed.video),
+                    participants: {},
+                    localUserId: parsed.localUserId || null,
+                    joinedAt: parsed.joinedAt || Date.now(),
+                    startedAt: parsed.startedAt || Date.now(),
+                    isMicEnabled: true,
+                    isCameraEnabled: Boolean(parsed.video),
+                    isMinimized: false,
+                    error: null,
+                    discoveredCalls: [],
+                };
+            }
+        }
+    } catch (_) {}
+    return null;
+};
+
+const defaultGroupInitialState = {
     chatId: null,
     phase: GROUP_CALL_PHASES.IDLE,
     isVideoCall: false,
@@ -15,6 +43,8 @@ const initialState = {
     error: null,
     discoveredCalls: [], // array of discovered active group calls
 };
+
+const initialState = getSavedGroupCallSession() || defaultGroupInitialState;
 
 const groupCallSlice = createSlice({
     name: "groupCall",
@@ -32,6 +62,18 @@ const groupCallSlice = createSlice({
             state.joinedAt = action.payload.joinedAt || Date.now();
             state.error = null;
             state.incomingGroupCall = null;
+            try {
+                sessionStorage.setItem(
+                    GROUP_STORAGE_KEY,
+                    JSON.stringify({
+                        chatId: state.chatId,
+                        video: state.isVideoCall,
+                        localUserId: state.localUserId,
+                        startedAt: state.startedAt,
+                        joinedAt: state.joinedAt,
+                    })
+                );
+            } catch (_) {}
         },
 
         setIncomingGroupCall: (state, action) => {
@@ -169,7 +211,12 @@ const groupCallSlice = createSlice({
             state.screenSharerUserId = isScreenSharing ? userId : null;
         },
 
-        resetGroupCall: () => initialState,
+        resetGroupCall: () => {
+            try {
+                sessionStorage.removeItem(GROUP_STORAGE_KEY);
+            } catch (_) {}
+            return defaultGroupInitialState;
+        },
     },
 });
 

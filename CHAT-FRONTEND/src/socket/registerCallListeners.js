@@ -316,12 +316,35 @@ export const registerCallListeners = (socket, dispatch, getState) => {
     socket.on("peerReconnected", handlePeerReconnected);
     socket.on("activeCallState", handleActiveCallState);
 
-    // Ask server if there is an active 1:1 call session to reconnect after page refresh
+    // If refreshing during an active 1-1 call, immediately restore local stream
+    const currentCall = getState?.()?.call?.call;
+    const currentPhase = getState?.()?.call?.phase;
+    if (currentCall && (currentPhase === CALL_PHASES.ACTIVE || currentPhase === CALL_PHASES.CONNECTING)) {
+        const isVideo = currentCall.callType === "VIDEO";
+        (async () => {
+            try {
+                const stream = isVideo ? await getVideoCallStream() : await getAudioCallStream();
+                setCallLocalStream(stream);
+            } catch (err) {
+                console.warn("[Call 📞] Media restore notice on refresh:", err);
+            }
+        })();
+    }
+
+    const checkActiveCall = () => {
+        if (socket?.connected) {
+            console.log("[Call 📞] Socket connected, checking active 1-1 call state...");
+            socket.emit("getCallState");
+        }
+    };
+
+    socket.on("connect", checkActiveCall);
     if (socket?.connected) {
-        socket.emit("getCallState");
+        checkActiveCall();
     }
 
     return () => {
+        socket.off("connect", checkActiveCall);
         socket.off("incomingCall", handleIncomingCall);
         socket.off("acceptCall", handleAcceptCall);
         socket.off("webrtcOffer", handleWebrtcOffer);

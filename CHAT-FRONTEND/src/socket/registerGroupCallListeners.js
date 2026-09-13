@@ -22,7 +22,11 @@ import {
 import { GROUP_CALL_PHASES } from "../webrtc/groupCallConstants";
 import { CALL_PHASES } from "../webrtc/callConstants";
 import { getVideoCallStream, getAudioCallStream } from "../webrtc/media";
-import { clearGroupCallSession, setGroupLocalStream } from "../webrtc/groupCallSession";
+import {
+    clearGroupCallSession,
+    setGroupLocalStream,
+    getGroupLocalStream,
+} from "../webrtc/groupCallSession";
 import { baseApi } from "../api/baseApi";
 
 export const registerGroupCallListeners = (socket, dispatch, getState) => {
@@ -38,11 +42,21 @@ export const registerGroupCallListeners = (socket, dispatch, getState) => {
             if (!session?.chatId) return;
 
             const { chatId, video, startedAt, joinedAt } = session;
-            const me = getState?.()?.auth?.user?.phone_number;
+            const me = getState?.()?.auth?.user?.phone_number || session.localUserId;
             if (!me) return;
 
-            const currentPhase = getState?.()?.groupCall?.phase;
-            if (currentPhase && currentPhase !== GROUP_CALL_PHASES.IDLE) return;
+            let stream = getGroupLocalStream?.();
+            if (!stream) {
+                try {
+                    stream = video ? await getVideoCallStream() : await getAudioCallStream();
+                } catch (_) {
+                    stream = await getAudioCallStream();
+                }
+
+                if (stream) {
+                    setGroupLocalStream(stream);
+                }
+            }
 
             dispatch(
                 beginJoinGroupCall({
@@ -53,24 +67,16 @@ export const registerGroupCallListeners = (socket, dispatch, getState) => {
                     joinedAt,
                 })
             );
-            dispatch(setGroupCallPhase(GROUP_CALL_PHASES.JOINING));
+            dispatch(setGroupCallPhase(GROUP_CALL_PHASES.CONNECTED));
 
-            let stream = null;
-            try {
-                stream = video ? await getVideoCallStream() : await getAudioCallStream();
-            } catch (_) {
-                stream = await getAudioCallStream();
+            if (socket?.connected) {
+                console.log("[GroupCall 👥] Emitting rejoin for room on refresh:", chatId);
+                socket.emit("startGroupCall", {
+                    chat_id: chatId,
+                    call_type: video ? "VIDEO" : "AUDIO",
+                });
+                socket.emit("joinCall", { chat_id: chatId });
             }
-
-            if (stream) {
-                setGroupLocalStream(stream);
-            }
-
-            socket.emit("startGroupCall", {
-                chat_id: chatId,
-                call_type: video ? "VIDEO" : "AUDIO",
-            });
-            socket.emit("joinCall", { chat_id: chatId });
         } catch (err) {
             console.error("Auto-rejoin error:", err);
             try { sessionStorage.removeItem("activeGroupCallSession"); } catch (_) {}

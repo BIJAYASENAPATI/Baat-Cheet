@@ -630,7 +630,7 @@ function leaveRoom(io, socket, chatId, userId) {
     }
 }
 
-const GROUP_RECONNECT_GRACE_MS = 10000;
+const GROUP_RECONNECT_GRACE_MS = 30000; // 30 seconds grace period for tab refresh
 const disconnectGraceTimeouts = new Map();
 
 // ============================================================

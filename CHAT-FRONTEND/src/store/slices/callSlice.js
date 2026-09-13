@@ -1,7 +1,67 @@
 import { createSlice } from "@reduxjs/toolkit";
 import { CALL_PHASES, CALL_TYPES } from "../../webrtc/callConstants";
 
-const initialState = {
+const STORAGE_KEY = "active1to1CallSession";
+
+const getSavedCallSession = () => {
+    try {
+        const raw = sessionStorage.getItem(STORAGE_KEY);
+        if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && parsed.call) {
+                return {
+                    call: parsed.call,
+                    direction: parsed.direction || "OUTGOING",
+                    phase: CALL_PHASES.ACTIVE,
+                    isMicEnabled: parsed.isMicEnabled ?? true,
+                    isSpeakerEnabled: parsed.isSpeakerEnabled ?? false,
+                    isRemoteMicEnabled: parsed.isRemoteMicEnabled ?? true,
+                    isCameraEnabled: parsed.isCameraEnabled ?? (parsed.call?.callType === CALL_TYPES.VIDEO),
+                    isRemoteCameraEnabled: parsed.isRemoteCameraEnabled ?? (parsed.call?.callType === CALL_TYPES.VIDEO),
+                    isScreenSharing: false,
+                    isRemoteScreenSharing: false,
+                    screenShareError: null,
+                    connectedAt: parsed.connectedAt || Date.now(),
+                    error: null,
+                    isMinimized: Boolean(parsed.isMinimized),
+                };
+            }
+        }
+    } catch (_) {}
+    return null;
+};
+
+const saveActiveCallSession = (state) => {
+    try {
+        if (
+            state.call &&
+            (state.phase === CALL_PHASES.ACTIVE ||
+             state.phase === CALL_PHASES.CONNECTING)
+        ) {
+            sessionStorage.setItem(
+                STORAGE_KEY,
+                JSON.stringify({
+                    call: state.call,
+                    direction: state.direction,
+                    connectedAt: state.connectedAt,
+                    isCameraEnabled: state.isCameraEnabled,
+                    isRemoteCameraEnabled: state.isRemoteCameraEnabled,
+                    isMicEnabled: state.isMicEnabled,
+                    isSpeakerEnabled: state.isSpeakerEnabled,
+                    isMinimized: state.isMinimized,
+                })
+            );
+        }
+    } catch (_) {}
+};
+
+const clearSavedCallSession = () => {
+    try {
+        sessionStorage.removeItem(STORAGE_KEY);
+    } catch (_) {}
+};
+
+const defaultInitialState = {
     call: null,
     direction: null,
     phase: CALL_PHASES.IDLE,
@@ -17,6 +77,8 @@ const initialState = {
     error: null,
     isMinimized: false,
 };
+
+const initialState = getSavedCallSession() || defaultInitialState;
 
 const callSlice = createSlice({
     name: "call",
@@ -59,6 +121,7 @@ const callSlice = createSlice({
             } else if (!state.connectedAt) {
                 state.connectedAt = Date.now();
             }
+            saveActiveCallSession(state);
         },
         setCallData: (state, action) => {
             state.call = {
@@ -73,27 +136,37 @@ const callSlice = createSlice({
                 state.isCameraEnabled = isVideo;
                 state.isRemoteCameraEnabled = isVideo;
             }
+            saveActiveCallSession(state);
         },
         setCallPhase: (state, action) => {
             state.phase = action.payload;
             if (action.payload === CALL_PHASES.ACTIVE && !state.connectedAt) {
                 state.connectedAt = Date.now();
             }
+            if (action.payload === CALL_PHASES.ACTIVE || action.payload === CALL_PHASES.CONNECTING) {
+                saveActiveCallSession(state);
+            } else if (action.payload === CALL_PHASES.ENDED || action.payload === CALL_PHASES.FAILED || action.payload === CALL_PHASES.IDLE) {
+                clearSavedCallSession();
+            }
         },
         setMicEnabled: (state, action) => {
             state.isMicEnabled = action.payload;
+            saveActiveCallSession(state);
         },
         setSpeakerEnabled: (state, action) => {
             state.isSpeakerEnabled = action.payload;
+            saveActiveCallSession(state);
         },
         setRemoteMicEnabled: (state, action) => {
             state.isRemoteMicEnabled = action.payload;
         },
         setCameraEnabled: (state, action) => {
             state.isCameraEnabled = action.payload;
+            saveActiveCallSession(state);
         },
         setRemoteCameraEnabled: (state, action) => {
             state.isRemoteCameraEnabled = action.payload;
+            saveActiveCallSession(state);
         },
         setScreenSharing: (state, action) => {
             state.isScreenSharing = Boolean(action.payload);
@@ -109,11 +182,16 @@ const callSlice = createSlice({
         },
         setMinimizedCall: (state, action) => {
             state.isMinimized = Boolean(action.payload);
+            saveActiveCallSession(state);
         },
         toggleMinimizeCall: (state) => {
             state.isMinimized = !state.isMinimized;
+            saveActiveCallSession(state);
         },
-        resetCall: () => initialState,
+        resetCall: () => {
+            clearSavedCallSession();
+            return defaultInitialState;
+        },
     },
 });
 

@@ -88,6 +88,7 @@ export const useGroupCall = () => {
                         JSON.stringify({
                             chatId,
                             video: !!video,
+                            localUserId: user?.phone_number,
                             startedAt: groupCallState.startedAt || Date.now(),
                             joinedAt: groupCallState.joinedAt || Date.now(),
                         })
