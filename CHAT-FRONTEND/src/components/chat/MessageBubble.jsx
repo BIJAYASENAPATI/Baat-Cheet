@@ -549,6 +549,7 @@ function MessageBubble({
     const longPressTimerRef = useRef(null);
     const touchStartRef = useRef(null);
     const didLongPressRef = useRef(false);
+    const lastLongPressTimeRef = useRef(0);
 
     const LONG_PRESS_MS = 350;
     const MOVE_THRESHOLD = 18;
@@ -576,11 +577,9 @@ function MessageBubble({
 
         clearLongPress();
 
-        console.log("TOUCH START", message.id);
-
         longPressTimerRef.current = setTimeout(() => {
-            console.log("LONG PRESS FIRED", message.id);
             didLongPressRef.current = true;
+            lastLongPressTimeRef.current = Date.now();
 
             onStartSelection?.(message.id);
 
@@ -608,14 +607,12 @@ function MessageBubble({
         const distance = Math.sqrt(dx * dx + dy * dy);
 
         if (distance > MOVE_THRESHOLD) {
-            console.log("TOUCH MOVE CANCELLED", message.id);
             clearLongPress();
         }
     };
 
     // Mobile touch end
     const handleTouchEnd = () => {
-        console.log("TOUCH END", message.id);
         clearLongPress();
         touchStartRef.current = null;
     };
@@ -637,6 +634,7 @@ function MessageBubble({
         clearLongPress();
         longPressTimerRef.current = setTimeout(() => {
             didLongPressRef.current = true;
+            lastLongPressTimeRef.current = Date.now();
             onStartSelection?.(message.id);
             clearLongPress();
         }, LONG_PRESS_MS);
@@ -666,6 +664,13 @@ function MessageBubble({
 
     // Prevent synthetic click after long press & toggle selection
     const handleMessageClick = (e) => {
+        if (didLongPressRef.current || (Date.now() - lastLongPressTimeRef.current < 700)) {
+            e.preventDefault();
+            e.stopPropagation();
+            didLongPressRef.current = false;
+            return;
+        }
+
         if (isSelectionMode) {
             e.preventDefault();
             e.stopPropagation();
@@ -676,10 +681,6 @@ function MessageBubble({
     const handleChevronClick = (e) => {
         e.stopPropagation();
         e.preventDefault();
-        if (typeof window !== "undefined" && window.innerWidth <= 768) {
-            onStartSelection?.(message.id);
-            return;
-        }
         if (!showMenu) {
             calculateMenuPosition(e.currentTarget);
         }
@@ -821,16 +822,16 @@ function MessageBubble({
                     )}
 
                     <div
-                        className={`message-bubble ${ownMessage ? "own" : "other"} ${isCallMessage ? "is-call-msg" : ""}`}
+                        className={isDeleted ? "message-bubble deleted" : `message-bubble ${isCallMessage ? "is-call-msg" : ""}`}
                         style={{ position: "relative" }}
                     >
                         {/* WhatsApp-Style Hover Dropdown Trigger Button */}
-                        {!isDeleted && (
+                        {!isSelectionMode && !isDeleted && (
                             <button
                                 type="button"
-                                className={`wa-bubble-dropdown-btn ${showMenu ? "active" : ""}`}
+                                className={`message-chevron-btn ${showMenu ? "menu-open" : ""} ${hasMedia ? "on-media" : ""}`}
                                 onClick={handleChevronClick}
-                                aria-label="Message menu"
+                                aria-label="Message options"
                                 title="Message options"
                             >
                                 <Icons.ChevronDown />
@@ -871,6 +872,7 @@ function MessageBubble({
                                 onStopLiveLocation={onStopLiveLocation}
                                 isSelectionMode={isSelectionMode}
                                 onToggleSelect={() => onToggleSelect?.(message.id)}
+                                isRecentLongPress={() => didLongPressRef.current || (Date.now() - lastLongPressTimeRef.current < 700)}
                             />
                         )}
 

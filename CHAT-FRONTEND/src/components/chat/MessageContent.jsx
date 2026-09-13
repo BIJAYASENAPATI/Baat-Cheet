@@ -16,6 +16,7 @@ function MessageContent({
     onStopLiveLocation,
     isSelectionMode = false,
     onToggleSelect,
+    isRecentLongPress,
 }) {
     const dispatch = useDispatch();
     const [lightboxOpen, setLightboxOpen] = useState(false);
@@ -40,40 +41,37 @@ function MessageContent({
         (url.startsWith('{"question"') && url.includes('"options"'));
 
     if (isPollContent) {
-        return <PollMessageCard message={message} />;
+        return <PollMessageCard message={message} chat={chat} />;
     }
 
-    // ── LOCATION / LIVE LOCATION ──────────────────────────────
-    const isLocationContent =
-        type === "LOCATION" ||
-        message.location_latitude != null ||
-        url.startsWith('{"type":"location"') ||
-        url.startsWith('{"type":"live_location"');
+    // ── LIVE LOCATION MESSAGE ─────────────────────────────────
+    const isLiveLocationContent =
+        type === "LOCATION" &&
+        (url.startsWith('{"type":"live_location"') || url.startsWith('{"type":"location"'));
 
-    if (isLocationContent) {
-        const liveUpdate = liveLocationUpdates?.[message.id] || null;
-        const currentUserPhone = user?.phone_number;
-        const isOwn = message.sender_id === currentUserPhone || message.sender?.phone_number === currentUserPhone;
+    if (isLiveLocationContent) {
         return (
             <LocationMessageCard
                 message={message}
-                isOwn={isOwn}
-                liveUpdate={liveUpdate}
+                chat={chat}
+                recipient={recipient}
+                liveLocationUpdates={liveLocationUpdates}
                 onStopLiveLocation={onStopLiveLocation}
             />
         );
     }
 
+    // ── CALL MESSAGE ──────────────────────────────────────────
     let callData = null;
     if (type === "CALL") {
         try {
             callData = typeof message.content === "string" ? JSON.parse(message.content) : message.content;
         } catch {
-            callData = { callType: "AUDIO", status: "MISSED", duration: 0 };
+            callData = { callType: "VOICE", status: "ENDED", duration: 0 };
         }
-    } else if (type === "TEXT" && typeof message.content === "string" && message.content.startsWith('{"callType"')) {
+    } else if (url.startsWith('{"callType"')) {
         try {
-            callData = JSON.parse(message.content);
+            callData = JSON.parse(url);
         } catch {
             callData = null;
         }
@@ -102,9 +100,12 @@ function MessageContent({
         }
 
         const handleCallCardClick = (e) => {
-            if (isSelectionMode) {
+            if (isSelectionMode || (typeof isRecentLongPress === "function" && isRecentLongPress())) {
+                e.preventDefault();
                 e.stopPropagation();
-                onToggleSelect?.();
+                if (isSelectionMode) {
+                    onToggleSelect?.();
+                }
                 return;
             }
 

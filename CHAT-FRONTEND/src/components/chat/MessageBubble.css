@@ -231,10 +231,16 @@
     color: #ffffff !important;
 }
 
-/* Touch & Mobile/Tablet: Hide floating chevron; users press-and-hold (long press) to open options */
+/* Touch & Mobile/Tablet: Hide floating chevron for general text messages; keep visible on call cards for instant options */
 @media (max-width: 1024px), (pointer: coarse) {
     .message-chevron-btn {
         display: none !important;
+    }
+
+    .message-bubble.is-call-msg .message-chevron-btn {
+        display: flex !important;
+        opacity: 0.85 !important;
+        pointer-events: auto !important;
     }
 }
 
