@@ -47,15 +47,27 @@ export const getUserMediaStream = async ({
     audio = true,
     video = false,
 } = {}) => {
-    // 1. Modern API
-    if (navigator?.mediaDevices?.getUserMedia) {
+    // 1. Modern MediaDevices API
+    if (typeof navigator !== "undefined" && navigator.mediaDevices?.getUserMedia) {
         try {
             return await navigator.mediaDevices.getUserMedia({
                 audio,
                 video,
             });
         } catch (err) {
-            console.warn("[Media 🎙️] navigator.mediaDevices.getUserMedia failed:", err?.name, err?.message);
+            console.warn("[Media 🎙️] navigator.mediaDevices.getUserMedia failed with constraints:", err?.name, err?.message);
+            // If constraints were complex (like facingMode or audio processing), retry with basic booleans
+            if (typeof audio === "object" || typeof video === "object") {
+                try {
+                    return await navigator.mediaDevices.getUserMedia({
+                        audio: Boolean(audio),
+                        video: Boolean(video),
+                    });
+                } catch (retryErr) {
+                    console.warn("[Media 🎙️] Basic getUserMedia retry also failed:", retryErr?.name, retryErr?.message);
+                    throw retryErr;
+                }
+            }
             throw err;
         }
     }
@@ -70,7 +82,7 @@ export const getUserMediaStream = async ({
     if (legacyGUM) {
         try {
             return await new Promise((resolve, reject) => {
-                legacyGUM.call(navigator, { audio, video }, resolve, reject);
+                legacyGUM.call(navigator, { audio: Boolean(audio), video: Boolean(video) }, resolve, reject);
             });
         } catch (legacyErr) {
             console.warn("[Media 🎙️] legacy getUserMedia failed:", legacyErr);
@@ -78,7 +90,11 @@ export const getUserMediaStream = async ({
         }
     }
 
-    // 3. In environments without MediaDevices (e.g. non-HTTPS IP testing on mobile), create synthetic stream
+    // 3. Notice for insecure HTTP context on mobile
+    if (typeof window !== "undefined" && !window.isSecureContext && window.location.protocol !== "https:") {
+        console.warn("[Media 🎙️] Mobile browser security policy: Camera and Microphone access requires HTTPS (e.g. deployed link or localhost with port-forwarding).");
+    }
+
     console.warn("[Media 🎙️] MediaDevices API not available in this context. Using synthetic stream.");
     return createSilentMediaStream({ video: !!video });
 };
@@ -102,25 +118,19 @@ export const getAudioCallStream = async () => {
 };
 
 export const getVideoCallStream = async () => {
-    // 1. Try front camera with ideal facingMode
+    // 1. Try front camera
     try {
         return await getUserMediaStream({
-            audio: {
-                echoCancellation: true,
-                noiseSuppression: true,
-                autoGainControl: true,
-            },
+            audio: true,
             video: {
-                facingMode: { ideal: "user" },
-                width: { ideal: 1280 },
-                height: { ideal: 720 },
+                facingMode: "user",
             },
         });
     } catch (err1) {
         console.warn("[Media 🎥] Preferred video constraints failed, trying basic video...", err1);
     }
 
-    // 2. Try simple video: true
+    // 2. Try simple video: true, audio: true
     try {
         return await getUserMediaStream({
             audio: true,
@@ -130,7 +140,7 @@ export const getVideoCallStream = async () => {
         console.warn("[Media 🎥] Basic video failed, falling back to audio-only stream...", err2);
     }
 
-    // 3. Fallback to audio-only so the call does not drop
+    // 3. Fallback to audio-only
     return await getAudioCallStream();
 };
 

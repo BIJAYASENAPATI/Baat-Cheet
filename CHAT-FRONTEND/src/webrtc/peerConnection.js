@@ -126,6 +126,13 @@ export class PeerConnectionManager {
 
     async handleOffer(offer) {
         if (!this.pc) throw new Error("PeerConnection not initialized");
+        if (this.pc.signalingState === "have-local-offer" || this.pc.signalingState === "have-remote-offer") {
+            try {
+                await this.pc.setLocalDescription({ type: "rollback" });
+            } catch (rbErr) {
+                console.warn("[PeerConnection] Rollback notice:", rbErr);
+            }
+        }
         await this.pc.setRemoteDescription(new RTCSessionDescription(offer));
         await this.processPendingCandidates();
 
@@ -136,6 +143,11 @@ export class PeerConnectionManager {
 
     async handleAnswer(answer) {
         if (!this.pc) throw new Error("PeerConnection not initialized");
+        // Only set remote answer if we have a pending local offer
+        if (this.pc.signalingState !== "have-local-offer") {
+            console.warn(`[PeerConnection] handleAnswer skipped: signalingState is "${this.pc.signalingState}", expected "have-local-offer"`);
+            return;
+        }
         await this.pc.setRemoteDescription(new RTCSessionDescription(answer));
         await this.processPendingCandidates();
     }
