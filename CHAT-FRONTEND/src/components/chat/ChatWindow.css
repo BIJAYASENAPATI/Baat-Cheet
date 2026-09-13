@@ -342,7 +342,7 @@ body.dark-mode .call-menu-text .subtitle {
     padding: 16px 20px;
     overflow-y: auto;
     -webkit-overflow-scrolling: touch;
-    overscroll-behavior: contain;
+    overscroll-behavior-y: auto;
     display: flex;
     flex-direction: column;
     gap: 8px;
@@ -783,7 +783,7 @@ body.dark-mode .chat-header-btn.group-call-btn:hover {
         min-height: 0 !important;
         overflow-y: auto !important;
         -webkit-overflow-scrolling: touch !important;
-        overscroll-behavior: contain !important;
+        overscroll-behavior-y: auto !important;
         padding: 12px 10px;
     }
 
