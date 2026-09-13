@@ -121,3 +121,74 @@
     font-size: 0.78rem;
     margin-top: 4px;
 }
+
+/* Professional Application Auth Links */
+.auth-card a,
+.auth-link {
+    color: #2563eb !important;
+    font-weight: 600;
+    text-decoration: none;
+    transition: color 0.15s ease, text-decoration 0.15s ease;
+}
+
+.auth-card a:hover,
+.auth-link:hover {
+    color: #1d4ed8 !important;
+    text-decoration: underline !important;
+}
+
+.auth-footer {
+    margin-top: 24px;
+    text-align: center;
+}
+
+.auth-footer p,
+.auth-card > p:last-child {
+    margin: 0;
+    font-size: 0.92rem;
+    color: #475569;
+    font-weight: 500;
+    line-height: 1.4;
+}
+
+.forgot-password-link {
+    color: #2563eb !important;
+    font-weight: 600 !important;
+    font-size: 0.85rem !important;
+    text-decoration: none !important;
+    transition: color 0.15s ease;
+}
+
+.forgot-password-link:hover {
+    color: #1d4ed8 !important;
+    text-decoration: underline !important;
+}
+
+/* Dark Mode Overrides */
+body.dark-mode .auth-card {
+    background: #1e293b;
+    border: 1px solid #334155;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.4);
+}
+
+body.dark-mode .auth-card h1 {
+    color: #f1f5f9;
+}
+
+body.dark-mode .auth-footer p,
+body.dark-mode .auth-card > p:last-child {
+    color: #94a3b8;
+}
+
+body.dark-mode .auth-card a,
+body.dark-mode .auth-link,
+body.dark-mode .forgot-password-link {
+    color: #38bdf8 !important;
+}
+
+body.dark-mode .auth-card a:hover,
+body.dark-mode .auth-link:hover,
+body.dark-mode .forgot-password-link:hover {
+    color: #7dd3fc !important;
+    text-decoration: underline !important;
+}

@@ -525,12 +525,14 @@ function Signup() {
                 </form>
 
 
-                <p>
-                    Already have an account?{" "}
-                    <Link to="/login">
-                        Login
-                    </Link>
-                </p>
+                <div className="auth-footer">
+                    <p>
+                        Already have an account?{" "}
+                        <Link to="/login" className="auth-link">
+                            Login
+                        </Link>
+                    </p>
+                </div>
 
             </div>
 

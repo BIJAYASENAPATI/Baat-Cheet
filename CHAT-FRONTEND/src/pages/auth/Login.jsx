@@ -412,7 +412,7 @@ function Login() {
                             <label htmlFor="password" style={{ marginBottom: 0 }}>
                                 Password
                             </label>
-                            <Link to="/forgot-password" className="forgot-password-link" style={{ fontSize: "0.85rem", textDecoration: "none", color: "#6366f1", fontWeight: "500" }}>
+                            <Link to="/forgot-password" className="forgot-password-link">
                                 Forgot Password?
                             </Link>
                         </div>
@@ -469,10 +469,10 @@ function Login() {
                 </form>
 
 
-                <div style={{ marginTop: "20px", display: "flex", flexDirection: "column", gap: "8px", alignItems: "center" }}>
-                    <p style={{ margin: 0 }}>
+                <div className="auth-footer">
+                    <p>
                         Don't have an account?{" "}
-                        <Link to="/signup">
+                        <Link to="/signup" className="auth-link">
                             Create Account
                         </Link>
                     </p>

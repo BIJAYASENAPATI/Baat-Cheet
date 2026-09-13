@@ -240,12 +240,14 @@ function ForgotPassword() {
                 </form>
 
 
-                <p>
-                    Remember your password?{" "}
-                    <Link to="/login">
-                        Back to Login
-                    </Link>
-                </p>
+                <div className="auth-footer">
+                    <p>
+                        Remember your password?{" "}
+                        <Link to="/login" className="auth-link">
+                            Back to Login
+                        </Link>
+                    </p>
+                </div>
 
 
                 <p>

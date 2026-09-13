@@ -313,13 +313,13 @@ function ResetPassword() {
                     </p>
 
 
-                    <Link to="/forgot-password">
+                    <Link to="/forgot-password" className="auth-link">
                         Forgot Password
                     </Link>
 
 
                     <p>
-                        <Link to="/login">
+                        <Link to="/login" className="auth-link">
                             Back to Login
                         </Link>
                     </p>
@@ -528,11 +528,13 @@ function ResetPassword() {
                 </form>
 
 
-                <p>
-                    <Link to="/login">
-                        Back to Login
-                    </Link>
-                </p>
+                <div className="auth-footer">
+                    <p>
+                        <Link to="/login" className="auth-link">
+                            Back to Login
+                        </Link>
+                    </p>
+                </div>
 
             </div>
 
