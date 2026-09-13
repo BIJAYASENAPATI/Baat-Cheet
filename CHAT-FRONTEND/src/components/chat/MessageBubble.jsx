@@ -705,14 +705,14 @@ function MessageBubble({
         if (!showMenu) return;
 
         const handleClickOutside = (event) => {
-            if (menuRef.current && !menuRef.current.contains(event.target)) {
+            if (menuRef.current && event?.target instanceof Node && !menuRef.current.contains(event.target)) {
                 setShowMenu(false);
             }
         };
 
         const handleDismiss = (e) => {
             // Ignore scroll events originating from inside the dropdown menu itself
-            if (e && e.target && menuRef.current && (menuRef.current === e.target || menuRef.current.contains(e.target))) {
+            if (e?.target instanceof Node && menuRef.current && (menuRef.current === e.target || menuRef.current.contains(e.target))) {
                 return;
             }
             setShowMenu(false);
