@@ -820,81 +820,8 @@ body.dark-mode .reset-settings-btn:hover {
     color: #e9edef;
 }
 
-body.dark-mode .settings-back-btn {
-    background: #2a3942;
-    border-color: #3b4a54;
-    color: #e9edef;
-}
-
-body.dark-mode .settings-back-btn:hover {
-    background: #00a884;
-    color: #ffffff;
-    border-color: #00a884;
-}
-
 body.dark-mode .settings-main-content::-webkit-scrollbar-thumb,
 body.dark-mode .settings-sidebar::-webkit-scrollbar-thumb {
     background-color: #37404a;
-}
-
-/* Settings Session & Logout Box */
-.settings-session-box {
-    margin-top: 32px;
-    padding: 20px 24px;
-    background: #fffafa;
-    border: 1px solid #fee2e2;
-    border-radius: 14px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 20px;
-    transition: all 0.2s ease;
-}
-
-.settings-session-box:hover {
-    border-color: #fca5a5;
-    background: #fef2f2;
-}
-
-.settings-session-info {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-}
-
-.settings-session-heading {
-    margin: 0;
-    font-size: 15px;
-    font-weight: 700;
-    color: #991b1b;
-}
-
-.settings-session-desc {
-    margin: 0;
-    font-size: 13px;
-    color: #64748b;
-}
-
-.settings-session-logout-btn {
-    flex-shrink: 0;
-    white-space: nowrap;
-}
-
-body.dark-mode .settings-session-box {
-    background: rgba(239, 68, 68, 0.06);
-    border-color: rgba(239, 68, 68, 0.25);
-}
-
-body.dark-mode .settings-session-box:hover {
-    background: rgba(239, 68, 68, 0.1);
-    border-color: rgba(239, 68, 68, 0.4);
-}
-
-body.dark-mode .settings-session-heading {
-    color: #f87171;
-}
-
-body.dark-mode .settings-session-desc {
-    color: #8696a0;
 }
 
