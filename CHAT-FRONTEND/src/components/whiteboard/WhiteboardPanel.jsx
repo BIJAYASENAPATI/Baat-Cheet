@@ -7,8 +7,16 @@ import "./Whiteboard.css";
 
 const WhiteboardPanel = () => {
     const dispatch = useDispatch();
-    const { isJoined, emitDrawOperation, clearBoard, leaveWhiteboardSession } =
-        useWhiteboardSocket();
+    const {
+        isJoined,
+        emitDrawOperation,
+        clearBoard,
+        leaveWhiteboardSession,
+        undo,
+        redo,
+        canUndo,
+        canRedo,
+    } = useWhiteboardSocket();
     const { error, historyLoaded, isMaximized } = useSelector((state) => state.whiteboard);
 
     return (
@@ -57,7 +65,13 @@ const WhiteboardPanel = () => {
                     </div>
                 )}
 
-                <WhiteboardToolbar onClear={clearBoard} />
+                <WhiteboardToolbar
+                    onClear={clearBoard}
+                    onUndo={undo}
+                    onRedo={redo}
+                    canUndo={canUndo}
+                    canRedo={canRedo}
+                />
 
                 <WhiteboardCanvas emitDrawOperation={emitDrawOperation} />
             </div>

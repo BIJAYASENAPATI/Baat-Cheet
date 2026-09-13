@@ -277,6 +277,43 @@ function registerWhiteboardHandlers(
     );
 
     // ========================================================
+    // UNDO OPERATION / STROKE
+
+    socket.on("whiteboard:undo", ({ chat_id, strokeId }) => {
+        if (!chat_id) {
+            return socket.emit("errorEvent", { error: "chat_id is required" });
+        }
+
+        const room = rooms.get(chat_id);
+        if (!room || !room.participants.has(me)) {
+            return socket.emit("errorEvent", { error: "Join this whiteboard before undoing" });
+        }
+
+        if (strokeId) {
+            room.operations = room.operations.filter((op) => op.strokeId !== strokeId);
+        } else {
+            for (let i = room.operations.length - 1; i >= 0; i--) {
+                if (room.operations[i].userId === me) {
+                    const targetStrokeId = room.operations[i].strokeId;
+                    if (targetStrokeId) {
+                        room.operations = room.operations.filter((op) => op.strokeId !== targetStrokeId);
+                    } else {
+                        room.operations.splice(i, 1);
+                    }
+                    break;
+                }
+            }
+        }
+
+        socket.to(`whiteboard:${chat_id}`).emit("whiteboard:undo", {
+            chat_id,
+            strokeId,
+            userId: me,
+            ts: Date.now(),
+        });
+    });
+
+    // ========================================================
     // CLEAR BOARD
 
     socket.on("whiteboard:clear", ({ chat_id }) => {

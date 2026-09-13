@@ -156,6 +156,48 @@
     line-height: 1;
 }
 
+.whiteboard-tools-divider {
+    width: 1px;
+    height: 24px;
+    background: #cbd5e1;
+    margin: 0 4px;
+    flex-shrink: 0;
+}
+
+.whiteboard-action-btn {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    color: #334155;
+    border-radius: 8px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    user-select: none;
+}
+
+.whiteboard-action-btn:hover:not(:disabled) {
+    background: #f1f5f9;
+    color: #0f172a;
+    border-color: #94a3b8;
+}
+
+.whiteboard-action-btn:active:not(:disabled) {
+    transform: scale(0.97);
+}
+
+.whiteboard-action-btn:disabled {
+    opacity: 0.38;
+    cursor: not-allowed;
+    background: #f8fafc;
+    border-color: #e2e8f0;
+    color: #94a3b8;
+}
+
 .whiteboard-clear-btn {
     display: flex;
     align-items: center;
@@ -279,7 +321,8 @@
         gap: 6px;
     }
 
-    .whiteboard-tool-btn {
+    .whiteboard-tool-btn,
+    .whiteboard-action-btn {
         padding: 6px 9px;
         font-size: 0.8rem;
     }
@@ -350,7 +393,13 @@
         width: 100%;
     }
 
-    .whiteboard-tool-btn {
+    .whiteboard-tools-divider {
+        height: 18px;
+        margin: 0 2px;
+    }
+
+    .whiteboard-tool-btn,
+    .whiteboard-action-btn {
         padding: 5px 7px;
         font-size: 0.75rem;
         border-radius: 6px;

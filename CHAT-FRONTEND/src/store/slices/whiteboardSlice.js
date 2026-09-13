@@ -19,6 +19,7 @@ const initialState = {
     historyLoaded: false,
 
     operations: [],
+    undoneStrokes: [], // Stack of undone strokes for Redo
 
     selectedTool: WHITEBOARD_TOOLS.DRAW,
 
@@ -45,6 +46,7 @@ const whiteboardSlice = createSlice({
             state.isJoined = false;
             state.historyLoaded = false;
             state.operations = [];
+            state.undoneStrokes = [];
             state.zoom = 1.0;
             state.panX = 0;
             state.panY = 0;
@@ -58,6 +60,7 @@ const whiteboardSlice = createSlice({
             state.isJoined = false;
             state.historyLoaded = false;
             state.operations = [];
+            state.undoneStrokes = [];
             state.zoom = 1.0;
             state.panX = 0;
             state.panY = 0;
@@ -77,6 +80,7 @@ const whiteboardSlice = createSlice({
             }
 
             state.operations = Array.isArray(operations) ? operations : [];
+            state.undoneStrokes = [];
             state.historyLoaded = true;
             state.isJoined = true;
         },
@@ -95,6 +99,87 @@ const whiteboardSlice = createSlice({
             }
         },
 
+        clearUndoneStrokes: (state) => {
+            state.undoneStrokes = [];
+        },
+
+        undoStroke: (state, action) => {
+            if (state.operations.length === 0) {
+                return;
+            }
+
+            const { userId, strokeId } = action.payload || {};
+            let targetStrokeId = strokeId || null;
+            let targetOpIndex = -1;
+
+            if (targetStrokeId) {
+                targetOpIndex = state.operations.findIndex(
+                    (op) => op.strokeId === targetStrokeId
+                );
+            } else if (userId) {
+                // Find last operation by this user
+                for (let i = state.operations.length - 1; i >= 0; i--) {
+                    if (state.operations[i].userId === userId) {
+                        targetOpIndex = i;
+                        targetStrokeId = state.operations[i].strokeId || null;
+                        break;
+                    }
+                }
+            }
+
+            // Fallback: if no user match or no user specified, take the last operation
+            if (targetOpIndex === -1 && state.operations.length > 0) {
+                targetOpIndex = state.operations.length - 1;
+                targetStrokeId = state.operations[targetOpIndex].strokeId || null;
+            }
+
+            if (targetOpIndex === -1) {
+                return;
+            }
+
+            let removedOps = [];
+            if (targetStrokeId) {
+                removedOps = state.operations.filter(
+                    (op) => op.strokeId === targetStrokeId
+                );
+                state.operations = state.operations.filter(
+                    (op) => op.strokeId !== targetStrokeId
+                );
+            } else {
+                removedOps = state.operations.splice(targetOpIndex, 1);
+            }
+
+            if (removedOps.length > 0) {
+                state.undoneStrokes.push({
+                    strokeId: targetStrokeId || `stroke_${Date.now()}`,
+                    operations: removedOps,
+                });
+            }
+        },
+
+        redoStroke: (state) => {
+            if (state.undoneStrokes.length === 0) {
+                return;
+            }
+
+            const restored = state.undoneStrokes.pop();
+            if (restored && Array.isArray(restored.operations) && restored.operations.length > 0) {
+                state.operations.push(...restored.operations);
+            }
+        },
+
+        removeStrokeById: (state, action) => {
+            const { strokeId } = action.payload || {};
+            if (!strokeId) return;
+
+            state.operations = state.operations.filter(
+                (op) => op.strokeId !== strokeId
+            );
+            state.undoneStrokes = state.undoneStrokes.filter(
+                (s) => s.strokeId !== strokeId
+            );
+        },
+
         clearWhiteboardOperations: (state, action) => {
             const chatId = action.payload;
 
@@ -103,6 +188,7 @@ const whiteboardSlice = createSlice({
             }
 
             state.operations = [];
+            state.undoneStrokes = [];
         },
 
         setWhiteboardTool: (state, action) => {
@@ -189,6 +275,10 @@ export const {
     setWhiteboardJoined,
     setWhiteboardHistory,
     appendWhiteboardOperation,
+    clearUndoneStrokes,
+    undoStroke,
+    redoStroke,
+    removeStrokeById,
     clearWhiteboardOperations,
     setWhiteboardTool,
     setWhiteboardColor,

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import {
     WHITEBOARD_TOOLS,
@@ -62,7 +62,7 @@ const TOOL_ITEMS = [
     },
 ];
 
-const WhiteboardToolbar = ({ onClear }) => {
+const WhiteboardToolbar = ({ onClear, onUndo, onRedo, canUndo, canRedo }) => {
     const dispatch = useDispatch();
     const [showConfirmModal, setShowConfirmModal] = useState(false);
     const { selectedTool, color, width, opacity, zoom } = useSelector(
@@ -70,6 +70,38 @@ const WhiteboardToolbar = ({ onClear }) => {
     );
 
     const isErase = selectedTool === WHITEBOARD_TOOLS.ERASE;
+
+    // Keyboard shortcuts: Ctrl+Z (Undo), Ctrl+Y / Ctrl+Shift+Z (Redo)
+    useEffect(() => {
+        const handleKeyDown = (e) => {
+            if (
+                e.target.tagName === "INPUT" ||
+                e.target.tagName === "TEXTAREA" ||
+                e.target.isContentEditable
+            ) {
+                return;
+            }
+
+            const isCtrlOrMeta = e.ctrlKey || e.metaKey;
+            if (!isCtrlOrMeta) return;
+
+            if (e.key === "z" || e.key === "Z") {
+                if (e.shiftKey) {
+                    e.preventDefault();
+                    if (canRedo && onRedo) onRedo();
+                } else {
+                    e.preventDefault();
+                    if (canUndo && onUndo) onUndo();
+                }
+            } else if (e.key === "y" || e.key === "Y") {
+                e.preventDefault();
+                if (canRedo && onRedo) onRedo();
+            }
+        };
+
+        window.addEventListener("keydown", handleKeyDown);
+        return () => window.removeEventListener("keydown", handleKeyDown);
+    }, [onUndo, onRedo, canUndo, canRedo]);
 
     const handleClearClick = () => {
         if (!onClear) return;
@@ -104,6 +136,34 @@ const WhiteboardToolbar = ({ onClear }) => {
                         <span className="whiteboard-tool-label short-label">{tool.shortLabel || tool.label}</span>
                     </button>
                 ))}
+
+                <div className="whiteboard-tools-divider" />
+
+                <button
+                    type="button"
+                    className="whiteboard-action-btn whiteboard-undo-btn"
+                    onClick={onUndo}
+                    disabled={!canUndo}
+                    title="Undo (Ctrl+Z)"
+                    aria-label="Undo"
+                >
+                    <span className="whiteboard-tool-icon">↩</span>
+                    <span className="whiteboard-tool-label full-label">Undo</span>
+                    <span className="whiteboard-tool-label short-label">Undo</span>
+                </button>
+
+                <button
+                    type="button"
+                    className="whiteboard-action-btn whiteboard-redo-btn"
+                    onClick={onRedo}
+                    disabled={!canRedo}
+                    title="Redo (Ctrl+Y)"
+                    aria-label="Redo"
+                >
+                    <span className="whiteboard-tool-icon">↪</span>
+                    <span className="whiteboard-tool-label full-label">Redo</span>
+                    <span className="whiteboard-tool-label short-label">Redo</span>
+                </button>
 
                 {onClear && (
                     <button

@@ -7,6 +7,7 @@ export const normalizeWhiteboardOperation = (operation) => {
         chat_id: operation.chat_id,
         userId: operation.userId ?? null,
         ts: operation.ts ?? null,
+        strokeId: operation.strokeId ?? null,
         type: operation.type,
         x1: Number(operation.x1),
         y1: Number(operation.y1),

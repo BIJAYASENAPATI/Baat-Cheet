@@ -19,6 +19,7 @@ const WhiteboardCanvas = ({ emitDrawOperation }) => {
     const lastPanPosRef = useRef(null);
     const startPointRef = useRef(null);
     const lastPointRef = useRef(null);
+    const currentStrokeIdRef = useRef(null);
     const [previewOperation, setPreviewOperation] = useState(null);
 
     // Text tool state
@@ -91,6 +92,7 @@ const WhiteboardCanvas = ({ emitDrawOperation }) => {
             isPointerDownRef.current = false;
             startPointRef.current = null;
             lastPointRef.current = null;
+            currentStrokeIdRef.current = null;
         }
     }, [operations.length, updateTextInputState]);
 
@@ -129,6 +131,7 @@ const WhiteboardCanvas = ({ emitDrawOperation }) => {
         if (trimmed) {
             emitDrawOperation({
                 type: WHITEBOARD_TOOLS.TEXT,
+                strokeId: `stroke_${Date.now()}_${Math.random().toString(36).substring(2, 8)}`,
                 x1: state.normX,
                 y1: state.normY,
                 text: trimmed,
@@ -173,6 +176,7 @@ const WhiteboardCanvas = ({ emitDrawOperation }) => {
         }
 
         isPointerDownRef.current = true;
+        currentStrokeIdRef.current = `stroke_${Date.now()}_${Math.random().toString(36).substring(2, 8)}`;
         startPointRef.current = { normX, normY };
         lastPointRef.current = { normX, normY };
     };
@@ -197,9 +201,10 @@ const WhiteboardCanvas = ({ emitDrawOperation }) => {
             selectedTool === WHITEBOARD_TOOLS.DRAW ||
             selectedTool === WHITEBOARD_TOOLS.ERASE
         ) {
-            // Continuously emit small stroke segments
+            // Continuously emit small stroke segments with shared strokeId
             emitDrawOperation({
                 type: selectedTool,
+                strokeId: currentStrokeIdRef.current,
                 x1: last.normX,
                 y1: last.normY,
                 x2: normX,
@@ -219,6 +224,7 @@ const WhiteboardCanvas = ({ emitDrawOperation }) => {
             // Update live shape preview
             setPreviewOperation({
                 type: selectedTool,
+                strokeId: currentStrokeIdRef.current,
                 x1: start.normX,
                 y1: start.normY,
                 x2: normX,
@@ -252,6 +258,7 @@ const WhiteboardCanvas = ({ emitDrawOperation }) => {
             // Finalize shape operation and emit
             emitDrawOperation({
                 type: selectedTool,
+                strokeId: currentStrokeIdRef.current || `stroke_${Date.now()}_${Math.random().toString(36).substring(2, 8)}`,
                 x1: start.normX,
                 y1: start.normY,
                 x2: normX,
@@ -266,6 +273,7 @@ const WhiteboardCanvas = ({ emitDrawOperation }) => {
 
         startPointRef.current = null;
         lastPointRef.current = null;
+        currentStrokeIdRef.current = null;
     };
 
     const handlePointerCancel = () => {
@@ -274,6 +282,7 @@ const WhiteboardCanvas = ({ emitDrawOperation }) => {
         isPointerDownRef.current = false;
         startPointRef.current = null;
         lastPointRef.current = null;
+        currentStrokeIdRef.current = null;
         setPreviewOperation(null);
     };
 
