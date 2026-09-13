@@ -6,7 +6,19 @@ import AppProviders from "./app/providers";
 
 import "./index.css";
 
-// Auto-reload once when dynamic imports/chunks fail due to a new deployment update
+// Suppress noisy browser extension errors and handle chunk preload errors
+window.addEventListener("unhandledrejection", (event) => {
+    const msg = String(event?.reason?.message || event?.reason || "");
+    if (
+        msg.includes("message channel closed") ||
+        msg.includes("listener indicated an asynchronous response") ||
+        msg.includes("ResizeObserver loop")
+    ) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+    }
+});
+
 window.addEventListener("vite:preloadError", (event) => {
     event.preventDefault();
     window.location.reload();
