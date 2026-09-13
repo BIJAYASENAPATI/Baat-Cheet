@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useRef, useEffect } from "react";
 import "./PinnedMessageBar.css";
 
 const PinnedMessageBar = ({
@@ -10,10 +10,45 @@ const PinnedMessageBar = ({
     onUnpinMessage,
 }) => {
     const [currentIndex, setCurrentIndex] = useState(0);
+    const [isMenuOpen, setIsMenuOpen] = useState(false);
+    const menuRef = useRef(null);
+    const dropdownBtnRef = useRef(null);
 
     const validList = useMemo(() => {
         return Array.isArray(pinnedMessages) ? pinnedMessages.filter(Boolean) : [];
     }, [pinnedMessages]);
+
+    // Close dropdown on outside click or Escape
+    useEffect(() => {
+        if (!isMenuOpen) return;
+
+        const handleClickOutside = (e) => {
+            if (
+                menuRef.current &&
+                !menuRef.current.contains(e.target) &&
+                dropdownBtnRef.current &&
+                !dropdownBtnRef.current.contains(e.target)
+            ) {
+                setIsMenuOpen(false);
+            }
+        };
+
+        const handleKeyDown = (e) => {
+            if (e.key === "Escape") {
+                setIsMenuOpen(false);
+            }
+        };
+
+        document.addEventListener("mousedown", handleClickOutside);
+        document.addEventListener("touchstart", handleClickOutside);
+        document.addEventListener("keydown", handleKeyDown);
+
+        return () => {
+            document.removeEventListener("mousedown", handleClickOutside);
+            document.removeEventListener("touchstart", handleClickOutside);
+            document.removeEventListener("keydown", handleKeyDown);
+        };
+    }, [isMenuOpen]);
 
     if (!validList || validList.length === 0) {
         return null;
@@ -96,20 +131,33 @@ const PinnedMessageBar = ({
         chat?.chat_type === "DIRECT"
     );
 
-    const handleClick = () => {
+    const handleJump = () => {
         if (isDeleted) return;
         if (onJumpToMessage && activeMessage?.id) {
             onJumpToMessage(activeMessage.id);
         }
+        setIsMenuOpen(false);
+    };
+
+    const handleBarClick = () => {
+        if (isDeleted) return;
+        handleJump();
         // If multiple pinned messages exist, advance to next pin on consecutive clicks
         if (validList.length > 1) {
             setCurrentIndex((prev) => (prev + 1) % validList.length);
         }
     };
 
-    const handleUnpin = (e) => {
+    const handleToggleMenu = (e) => {
         e.stopPropagation();
         e.preventDefault();
+        setIsMenuOpen((prev) => !prev);
+    };
+
+    const handleUnpinClick = (e) => {
+        e.stopPropagation();
+        e.preventDefault();
+        setIsMenuOpen(false);
         if (onUnpinMessage && activeMessage?.id) {
             onUnpinMessage(activeMessage.id);
         }
@@ -141,7 +189,7 @@ const PinnedMessageBar = ({
             <button
                 type="button"
                 className="pinned-content-button"
-                onClick={handleClick}
+                onClick={handleBarClick}
                 aria-label={`Jump to pinned message: ${senderTitle} - ${previewText}`}
                 title={isDeleted ? "Message was deleted" : "Click to view pinned message"}
             >
@@ -158,30 +206,87 @@ const PinnedMessageBar = ({
                 </span>
             </button>
 
-            {/* Unpin Button */}
-            {canUnpin && (
+            {/* Dropdown Options Menu Trigger (Chevron ⌄ Button) */}
+            <div className="pinned-actions-wrapper">
                 <button
+                    ref={dropdownBtnRef}
                     type="button"
-                    className="pinned-action-btn"
-                    onClick={handleUnpin}
-                    aria-label="Unpin message"
-                    title="Unpin message"
+                    className={`pinned-chevron-btn ${isMenuOpen ? "active" : ""}`}
+                    onClick={handleToggleMenu}
+                    aria-label="Pinned message options"
+                    aria-expanded={isMenuOpen}
+                    title="Pinned message options"
                 >
                     <svg
                         viewBox="0 0 24 24"
-                        width="16"
-                        height="16"
+                        width="18"
+                        height="18"
                         fill="none"
                         stroke="currentColor"
                         strokeWidth="2.2"
                         strokeLinecap="round"
                         strokeLinejoin="round"
                     >
-                        <line x1="18" y1="6" x2="6" y2="18" />
-                        <line x1="6" y1="6" x2="18" y2="18" />
+                        <polyline points="6 9 12 15 18 9" />
                     </svg>
                 </button>
-            )}
+
+                {/* Dropdown Menu */}
+                {isMenuOpen && (
+                    <div
+                        ref={menuRef}
+                        className="pinned-dropdown-menu"
+                        role="menu"
+                        aria-label="Pinned message actions"
+                    >
+                        {canUnpin && (
+                            <button
+                                type="button"
+                                className="pinned-dropdown-item"
+                                role="menuitem"
+                                onClick={handleUnpinClick}
+                            >
+                                <svg
+                                    viewBox="0 0 24 24"
+                                    width="18"
+                                    height="18"
+                                    fill="currentColor"
+                                    className="pinned-item-icon"
+                                >
+                                    {/* Unpin icon with slash */}
+                                    <path d="M2 5.27L3.28 4L20 20.72L18.73 22L12.8 16.07V22H11.2V14.47L7.2 10.47V9H5.73L2 5.27ZM16 9V4H17V2H7.2L9.2 4H14.4V9L16 10.6V9H16ZM12.8 12.8L8.8 8.8V10.47L12.8 14.47V12.8Z" />
+                                </svg>
+                                <span>Unpin</span>
+                            </button>
+                        )}
+
+                        {!isDeleted && (
+                            <button
+                                type="button"
+                                className="pinned-dropdown-item"
+                                role="menuitem"
+                                onClick={handleJump}
+                            >
+                                <svg
+                                    viewBox="0 0 24 24"
+                                    width="18"
+                                    height="18"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    strokeWidth="2.2"
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                    className="pinned-item-icon"
+                                >
+                                    <line x1="5" y1="12" x2="19" y2="12" />
+                                    <polyline points="12 5 19 12 12 19" />
+                                </svg>
+                                <span>Go to message</span>
+                            </button>
+                        )}
+                    </div>
+                )}
+            </div>
         </div>
     );
 };

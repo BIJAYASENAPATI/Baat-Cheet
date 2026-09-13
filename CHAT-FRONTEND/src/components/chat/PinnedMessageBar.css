@@ -127,12 +127,21 @@
     color: #8696a0;
 }
 
-/* Unpin Action Button */
-.pinned-action-btn {
-    width: 36px;
-    height: 36px;
-    min-width: 36px;
-    min-height: 36px;
+/* Dropdown & Actions Container */
+.pinned-actions-wrapper {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+/* Chevron Dropdown Trigger Button */
+.pinned-chevron-btn {
+    width: 34px;
+    height: 34px;
+    min-width: 34px;
+    min-height: 34px;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -143,22 +152,86 @@
     cursor: pointer;
     padding: 0;
     margin: 0;
-    flex-shrink: 0;
-    transition: background-color 0.15s ease, color 0.15s ease, transform 0.1s ease;
+    transition: background-color 0.15s ease, color 0.15s ease, transform 0.15s ease;
 }
 
-.pinned-action-btn:hover {
+.pinned-chevron-btn:hover,
+.pinned-chevron-btn.active {
     background-color: rgba(11, 20, 26, 0.08);
     color: #111b21;
 }
 
-.pinned-action-btn:active {
+.pinned-chevron-btn:active {
     transform: scale(0.92);
 }
 
-.pinned-action-btn:focus-visible {
+.pinned-chevron-btn:focus-visible {
     outline: 2px solid #00a884;
     outline-offset: 1px;
+}
+
+/* Floating Dropdown Menu */
+.pinned-dropdown-menu {
+    position: absolute;
+    top: calc(100% + 6px);
+    right: 0;
+    min-width: 175px;
+    background: #ffffff;
+    border-radius: 12px;
+    box-shadow: 0 4px 20px rgba(11, 20, 26, 0.15), 0 2px 6px rgba(11, 20, 26, 0.08);
+    border: 1px solid rgba(11, 20, 26, 0.08);
+    padding: 6px 0;
+    z-index: 100;
+    display: flex;
+    flex-direction: column;
+    animation: pinnedDropdownFadeIn 0.15s cubic-bezier(0.2, 0, 0.2, 1);
+    transform-origin: top right;
+}
+
+@keyframes pinnedDropdownFadeIn {
+    from {
+        opacity: 0;
+        transform: scale(0.95) translateY(-4px);
+    }
+    to {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+    }
+}
+
+/* Menu Items */
+.pinned-dropdown-item {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 16px;
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 400;
+    color: #111b21;
+    text-align: left;
+    transition: background-color 0.12s ease;
+    white-space: nowrap;
+}
+
+.pinned-dropdown-item:hover {
+    background-color: rgba(11, 20, 26, 0.06);
+}
+
+.pinned-dropdown-item:active {
+    background-color: rgba(11, 20, 26, 0.1);
+}
+
+.pinned-item-icon {
+    flex-shrink: 0;
+    color: #54656f;
+}
+
+.pinned-dropdown-item:hover .pinned-item-icon {
+    color: #111b21;
 }
 
 /* ==========================================================================
@@ -220,11 +293,11 @@
         font-size: 12.5px;
     }
 
-    .pinned-action-btn {
-        width: 34px;
-        height: 34px;
-        min-width: 34px;
-        min-height: 34px;
+    .pinned-chevron-btn {
+        width: 32px;
+        height: 32px;
+        min-width: 32px;
+        min-height: 32px;
     }
 }
 
@@ -260,11 +333,15 @@
         font-size: 12px;
     }
 
-    .pinned-action-btn {
-        width: 32px;
-        height: 32px;
-        min-width: 32px;
-        min-height: 32px;
+    .pinned-chevron-btn {
+        width: 30px;
+        height: 30px;
+        min-width: 30px;
+        min-height: 30px;
+    }
+
+    .pinned-dropdown-menu {
+        min-width: 160px;
     }
 }
 
@@ -306,13 +383,48 @@
     color: #8696a0;
 }
 
-.dark .pinned-action-btn,
-[data-theme="dark"] .pinned-action-btn {
+.dark .pinned-chevron-btn,
+[data-theme="dark"] .pinned-chevron-btn {
     color: #8696a0;
 }
 
-.dark .pinned-action-btn:hover,
-[data-theme="dark"] .pinned-action-btn:hover {
+.dark .pinned-chevron-btn:hover,
+.dark .pinned-chevron-btn.active,
+[data-theme="dark"] .pinned-chevron-btn:hover,
+[data-theme="dark"] .pinned-chevron-btn.active {
     background-color: rgba(255, 255, 255, 0.08);
     color: #e9edef;
+}
+
+.dark .pinned-dropdown-menu,
+[data-theme="dark"] .pinned-dropdown-menu {
+    background: #233138;
+    background: rgba(35, 49, 56, 0.98);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+}
+
+.dark .pinned-dropdown-item,
+[data-theme="dark"] .pinned-dropdown-item {
+    color: #e9edef;
+}
+
+.dark .pinned-dropdown-item:hover,
+[data-theme="dark"] .pinned-dropdown-item:hover {
+    background-color: rgba(255, 255, 255, 0.08);
+}
+
+.dark .pinned-dropdown-item:active,
+[data-theme="dark"] .pinned-dropdown-item:active {
+    background-color: rgba(255, 255, 255, 0.12);
+}
+
+.dark .pinned-item-icon,
+[data-theme="dark"] .pinned-item-icon {
+    color: #aebac1;
+}
+
+.dark .pinned-dropdown-item:hover .pinned-item-icon,
+[data-theme="dark"] .pinned-dropdown-item:hover .pinned-item-icon {
+    color: #ffffff;
 }
