@@ -119,59 +119,75 @@
     align-items: center;
 }
 
+/* Outer Glassmorphic Rounded Container (Image 2 style) */
+.header-profile,
 .app-header .header-profile {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
     text-decoration: none;
-    padding: 0;
-    margin: 0;
-    border-radius: 50%;
-    background: transparent;
-    border: none;
+    padding: 3px !important;
+    margin: 0 !important;
+    border-radius: 50% !important;
+    background: linear-gradient(135deg, rgba(15, 23, 42, 0.45) 0%, rgba(30, 41, 59, 0.6) 100%) !important;
+    border: 1px solid rgba(255, 255, 255, 0.35) !important;
+    backdrop-filter: blur(12px) !important;
+    -webkit-backdrop-filter: blur(12px) !important;
+    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.2) !important;
     cursor: pointer;
     outline: none;
-    transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.app-header .header-profile:hover {
-    transform: translateY(-1px) scale(1.04);
-}
-
-.app-header .header-avatar {
-    width: 38px;
-    height: 38px;
-    border-radius: 50%;
-    background: linear-gradient(135deg, #38bdf8 0%, #2563eb 100%);
-    color: #ffffff !important;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-weight: 700;
-    font-size: 15px;
-    overflow: hidden;
+    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
     flex-shrink: 0;
-    border: 2px solid rgba(255, 255, 255, 0.85);
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+}
+
+.header-profile:hover,
+.app-header .header-profile:hover {
+    background: linear-gradient(135deg, rgba(15, 23, 42, 0.65) 0%, rgba(30, 41, 59, 0.8) 100%) !important;
+    border-color: rgba(255, 255, 255, 0.65) !important;
+    transform: translateY(-1.5px) scale(1.04);
+    box-shadow: 0 6px 18px rgba(15, 23, 42, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.3) !important;
+}
+
+.header-profile.open,
+.app-header .header-profile.open {
+    border-color: rgba(255, 255, 255, 0.85) !important;
+    box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.35), 0 6px 20px rgba(15, 23, 42, 0.4) !important;
+}
+
+/* Inner Round Avatar with crisp white border and vibrant blue gradient (Image 2 style) */
+.header-avatar,
+.app-header .header-avatar {
+    width: 36px !important;
+    height: 36px !important;
+    min-width: 36px !important;
+    min-height: 36px !important;
+    max-width: 36px !important;
+    max-height: 36px !important;
+    border-radius: 50% !important;
+    background: linear-gradient(135deg, #38bdf8 0%, #2563eb 100%) !important;
+    color: #ffffff !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    font-weight: 800 !important;
+    font-size: 15px !important;
+    line-height: 1 !important;
+    overflow: hidden !important;
+    flex-shrink: 0 !important;
+    border: 2px solid #ffffff !important;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25) !important;
     transition: all 0.2s ease;
     user-select: none;
+    box-sizing: border-box !important;
 }
 
+.header-avatar img,
 .app-header .header-avatar img {
-    width: 100%;
-    height: 100%;
-    border-radius: 50%;
-    object-fit: cover;
-}
-
-.app-header .header-profile:hover .header-avatar {
-    border-color: #ffffff;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
-}
-
-.app-header .header-profile.open .header-avatar {
-    border-color: #ffffff;
-    box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.4), 0 4px 14px rgba(0, 0, 0, 0.3);
+    width: 100% !important;
+    height: 100% !important;
+    border-radius: 50% !important;
+    object-fit: cover !important;
+    display: block;
 }
 
 /* =========================================================
@@ -402,18 +418,20 @@ body.dark-mode .header-icon-button:hover {
 }
 
 body.dark-mode .header-profile {
-    background: transparent;
-    border: none;
+    background: linear-gradient(135deg, rgba(30, 41, 59, 0.7) 0%, rgba(15, 23, 42, 0.85) 100%) !important;
+    border-color: rgba(255, 255, 255, 0.25) !important;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4) !important;
 }
 
 body.dark-mode .header-profile:hover {
-    background: transparent;
+    background: linear-gradient(135deg, rgba(30, 41, 59, 0.9) 0%, rgba(15, 23, 42, 0.95) 100%) !important;
+    border-color: rgba(255, 255, 255, 0.45) !important;
 }
 
 body.dark-mode .header-avatar {
-    background: #3b82f6;
+    background: linear-gradient(135deg, #38bdf8 0%, #2563eb 100%) !important;
     color: #ffffff !important;
-    border-color: rgba(255, 255, 255, 0.6);
+    border: 2px solid #ffffff !important;
 }
 
 body.dark-mode .header-profile-dropdown {
