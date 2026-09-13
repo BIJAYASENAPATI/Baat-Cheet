@@ -155,8 +155,16 @@ export class PeerConnectionManager {
             console.warn(`[PeerConnection] handleAnswer skipped: signalingState is "${this.pc.signalingState}", expected "have-local-offer"`);
             return;
         }
-        await this.pc.setRemoteDescription(new RTCSessionDescription(answer));
-        await this.processPendingCandidates();
+        try {
+            await this.pc.setRemoteDescription(new RTCSessionDescription(answer));
+            await this.processPendingCandidates();
+        } catch (err) {
+            if (err?.name === "InvalidStateError" || this.pc?.signalingState === "stable") {
+                console.warn("[PeerConnection] handleAnswer ignored InvalidStateError as connection is already stable:", err.message);
+                return;
+            }
+            throw err;
+        }
     }
 
     async addIceCandidate(candidate) {

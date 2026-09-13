@@ -126,12 +126,24 @@ export const registerCallListeners = (socket, dispatch, getState) => {
         const manager = getCallPeerManager();
         if (manager) {
             try {
+                if (manager.pc && manager.pc.signalingState === "stable") {
+                    console.log("[Call 📞] WebRTC connection already stable, skipping redundant answer.");
+                    dispatch(setCallPhase(CALL_PHASES.ACTIVE));
+                    dispatch(setCallError(null));
+                    return;
+                }
                 await manager.handleAnswer(payload.answer);
                 console.log("[Call 📞] WebRTC answer applied. Call active.");
                 dispatch(setCallPhase(CALL_PHASES.ACTIVE));
                 dispatch(setCallError(null));
             } catch (err) {
-                console.error("[Call 📞] Failed to handle 1:1 WebRTC answer:", err);
+                if (err?.name === "InvalidStateError" || err?.message?.includes("stable")) {
+                    console.warn("[Call 📞] WebRTC answer arrived while already in stable state:", err.message);
+                    dispatch(setCallPhase(CALL_PHASES.ACTIVE));
+                    dispatch(setCallError(null));
+                } else {
+                    console.error("[Call 📞] Failed to handle 1:1 WebRTC answer:", err);
+                }
             }
         }
     };
