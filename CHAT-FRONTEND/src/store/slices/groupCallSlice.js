@@ -8,13 +8,13 @@ const getSavedGroupCallSession = () => {
         const raw = sessionStorage.getItem(GROUP_STORAGE_KEY);
         if (raw) {
             const parsed = JSON.parse(raw);
-            if (parsed && parsed.chatId) {
+            if (parsed && parsed.chatId && parsed.localUserId) {
                 return {
                     chatId: parsed.chatId,
                     phase: GROUP_CALL_PHASES.ACTIVE,
                     isVideoCall: Boolean(parsed.video),
                     participants: {},
-                    localUserId: parsed.localUserId || null,
+                    localUserId: parsed.localUserId,
                     joinedAt: parsed.joinedAt || Date.now(),
                     startedAt: parsed.startedAt || Date.now(),
                     isMicEnabled: true,

@@ -67,7 +67,7 @@ export const registerGroupCallListeners = (socket, dispatch, getState) => {
                     joinedAt,
                 })
             );
-            dispatch(setGroupCallPhase(GROUP_CALL_PHASES.CONNECTED));
+            dispatch(setGroupCallPhase(GROUP_CALL_PHASES.ACTIVE));
 
             if (socket?.connected) {
                 console.log("[GroupCall 👥] Emitting rejoin for room on refresh:", chatId);

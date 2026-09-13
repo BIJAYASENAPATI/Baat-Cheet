@@ -2,7 +2,8 @@ const resolveBackendUrl = (configuredUrl, fallbackDefault = "http://localhost:50
     const envUrl = configuredUrl || fallbackDefault;
     if (typeof window !== "undefined" && window.location?.hostname) {
         const currentHost = window.location.hostname;
-        if (currentHost !== "localhost" && currentHost !== "127.0.0.1") {
+        const isLocalIp = /^((192\.168\.)|(10\.)|(172\.(1[6-9]|2[0-9]|3[0-1])\.))/.test(currentHost);
+        if (isLocalIp) {
             return envUrl.replace("localhost", currentHost).replace("127.0.0.1", currentHost);
         }
     }

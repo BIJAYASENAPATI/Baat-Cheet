@@ -8,7 +8,7 @@ const getSavedCallSession = () => {
         const raw = sessionStorage.getItem(STORAGE_KEY);
         if (raw) {
             const parsed = JSON.parse(raw);
-            if (parsed && parsed.call) {
+            if (parsed && parsed.call && (parsed.call.recipient || parsed.call.caller) && parsed.call.callType) {
                 return {
                     call: parsed.call,
                     direction: parsed.direction || "OUTGOING",
@@ -16,8 +16,8 @@ const getSavedCallSession = () => {
                     isMicEnabled: parsed.isMicEnabled ?? true,
                     isSpeakerEnabled: parsed.isSpeakerEnabled ?? false,
                     isRemoteMicEnabled: parsed.isRemoteMicEnabled ?? true,
-                    isCameraEnabled: parsed.isCameraEnabled ?? (parsed.call?.callType === CALL_TYPES.VIDEO),
-                    isRemoteCameraEnabled: parsed.isRemoteCameraEnabled ?? (parsed.call?.callType === CALL_TYPES.VIDEO),
+                    isCameraEnabled: parsed.isCameraEnabled ?? (parsed.call.callType === CALL_TYPES.VIDEO),
+                    isRemoteCameraEnabled: parsed.isRemoteCameraEnabled ?? (parsed.call.callType === CALL_TYPES.VIDEO),
                     isScreenSharing: false,
                     isRemoteScreenSharing: false,
                     screenShareError: null,

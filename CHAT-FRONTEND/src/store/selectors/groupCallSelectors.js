@@ -19,6 +19,7 @@ export const selectGroupParticipantCount = createSelector(
 );
 
 export const selectGroupCallInProgress = (state) =>
-    state.groupCall.phase !== GROUP_CALL_PHASES.IDLE &&
-    state.groupCall.phase !== GROUP_CALL_PHASES.ENDED &&
-    state.groupCall.phase !== GROUP_CALL_PHASES.FAILED;
+    Boolean(state.groupCall?.chatId) &&
+    (state.groupCall.phase === GROUP_CALL_PHASES.JOINING ||
+     state.groupCall.phase === GROUP_CALL_PHASES.CONNECTING ||
+     state.groupCall.phase === GROUP_CALL_PHASES.ACTIVE);

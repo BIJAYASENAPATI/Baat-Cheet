@@ -63,6 +63,9 @@ const CallOverlay = () => {
                 }
 
                 if (phase === CALL_PHASES.ACTIVE || phase === CALL_PHASES.CONNECTING) {
+                    if (!call || (!call.recipient && !call.caller)) {
+                        return null;
+                    }
                     if (call?.callType === CALL_TYPES.VIDEO) {
                         return <ActiveVideoCallPanel onEndCall={endCurrentCall} />;
                     }
