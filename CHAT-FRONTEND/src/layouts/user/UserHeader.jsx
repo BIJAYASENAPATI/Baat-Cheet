@@ -52,7 +52,8 @@ function UserHeader({
                 <Link
                     to="/profile"
                     className="header-profile"
-                    title="View Profile"
+                    title={user?.display_name || user?.username || "View Profile"}
+                    aria-label={user?.display_name || user?.username || "View Profile"}
                 >
                     <div className="header-avatar">
                         {user?.avatar_url ? (
@@ -64,19 +65,6 @@ function UserHeader({
                             user?.display_name
                                 ?.charAt(0)
                                 ?.toUpperCase() || "U"
-                        )}
-                    </div>
-
-                    <div className="header-profile-text">
-                        <strong>
-                            {user?.display_name ||
-                                user?.username ||
-                                user?.phone_number ||
-                                "User"}
-                        </strong>
-
-                        {user?.system_role === "SYSTEM_ADMIN" && (
-                            <span className="admin-badge">SYSTEM ADMIN</span>
                         )}
                     </div>
                 </Link>

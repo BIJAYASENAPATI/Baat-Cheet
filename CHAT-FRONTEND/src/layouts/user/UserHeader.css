@@ -114,31 +114,25 @@
 }
 
 .app-header .header-profile {
-    display: flex;
+    display: inline-flex;
     align-items: center;
-    gap: 10px;
+    justify-content: center;
     text-decoration: none;
     color: #ffffff;
-    padding: 4px 14px 4px 5px;
-    border-radius: 30px;
-    background: linear-gradient(135deg, rgba(15, 23, 42, 0.45) 0%, rgba(30, 41, 59, 0.6) 100%);
-    border: 1px solid rgba(255, 255, 255, 0.35);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-    transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
-    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+    padding: 0;
+    border-radius: 50%;
+    background: transparent;
+    border: none;
+    transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .app-header .header-profile:hover {
-    background: linear-gradient(135deg, rgba(15, 23, 42, 0.65) 0%, rgba(30, 41, 59, 0.8) 100%);
-    border-color: rgba(255, 255, 255, 0.65);
-    transform: translateY(-1.5px);
-    box-shadow: 0 6px 18px rgba(15, 23, 42, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+    transform: translateY(-1.5px) scale(1.05);
 }
 
 .app-header .header-avatar {
-    width: 36px;
-    height: 36px;
+    width: 38px;
+    height: 38px;
     border-radius: 50%;
     background: linear-gradient(135deg, #38bdf8 0%, #2563eb 100%) !important;
     color: #ffffff !important;
@@ -151,6 +145,12 @@
     flex-shrink: 0;
     border: 2px solid #ffffff;
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.app-header .header-profile:hover .header-avatar {
+    border-color: #ffffff;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
 }
 
 .app-header .header-avatar img {
@@ -220,22 +220,15 @@
     }
 
     .app-header .header-profile {
-        padding: 3px 10px 3px 4px;
-        gap: 6px;
+        padding: 0;
+        border: none;
+        background: transparent;
     }
 
     .app-header .header-avatar {
-        width: 30px;
-        height: 30px;
-        font-size: 13px;
-    }
-
-    .app-header .header-profile-text strong {
-        font-size: 0.78rem;
-        max-width: 90px;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
+        width: 34px;
+        height: 34px;
+        font-size: 14px;
     }
 }
 
@@ -283,24 +276,16 @@ body.dark-mode .header-icon-button:hover {
 }
 
 body.dark-mode .header-profile {
-    background: #202c33;
-    border-color: #2a3942;
+    background: transparent;
+    border: none;
 }
 
 body.dark-mode .header-profile:hover {
-    background: #2a3942;
-}
-
-body.dark-mode .header-profile-text strong {
-    color: #e9edef !important;
+    background: transparent;
 }
 
 body.dark-mode .header-avatar {
     background: #3b82f6;
     color: #ffffff !important;
-    border-color: rgba(59, 130, 246, 0.4);
-}
-
-body.dark-mode .admin-badge {
-    color: #60a5fa !important;
+    border-color: rgba(255, 255, 255, 0.6);
 }
