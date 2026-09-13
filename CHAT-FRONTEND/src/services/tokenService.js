@@ -2,56 +2,53 @@ const ACCESS_TOKEN_KEY = "accessToken";
 const REFRESH_TOKEN_KEY = "refreshToken";
 const USER_KEY = "authUser";
 
-// Clear any existing legacy authentication tokens from localStorage so previous browser-persistent logins are reset.
-try {
-    localStorage.removeItem(ACCESS_TOKEN_KEY);
-    localStorage.removeItem(REFRESH_TOKEN_KEY);
-    localStorage.removeItem(USER_KEY);
-} catch {
-    // Ignore if localStorage is unavailable
-}
-
 export const tokenService = {
 
     getAccessToken() {
-        return sessionStorage.getItem(ACCESS_TOKEN_KEY);
+        try {
+            return localStorage.getItem(ACCESS_TOKEN_KEY) || sessionStorage.getItem(ACCESS_TOKEN_KEY);
+        } catch {
+            return null;
+        }
     },
 
 
     setAccessToken(token) {
         if (!token) return;
 
-        sessionStorage.setItem(
-            ACCESS_TOKEN_KEY,
-            token
-        );
+        try {
+            localStorage.setItem(ACCESS_TOKEN_KEY, token);
+            sessionStorage.setItem(ACCESS_TOKEN_KEY, token);
+        } catch {}
     },
 
 
     getRefreshToken() {
-        return sessionStorage.getItem(REFRESH_TOKEN_KEY);
+        try {
+            return localStorage.getItem(REFRESH_TOKEN_KEY) || sessionStorage.getItem(REFRESH_TOKEN_KEY);
+        } catch {
+            return null;
+        }
     },
 
 
     setRefreshToken(token) {
         if (!token) return;
 
-        sessionStorage.setItem(
-            REFRESH_TOKEN_KEY,
-            token
-        );
+        try {
+            localStorage.setItem(REFRESH_TOKEN_KEY, token);
+            sessionStorage.setItem(REFRESH_TOKEN_KEY, token);
+        } catch {}
     },
 
 
     getUser() {
-        const user = sessionStorage.getItem(USER_KEY);
-
-        if (!user) {
-            return null;
-        }
-
         try {
-            return JSON.parse(user);
+            const rawUser = localStorage.getItem(USER_KEY) || sessionStorage.getItem(USER_KEY);
+            if (!rawUser) {
+                return null;
+            }
+            return JSON.parse(rawUser);
         } catch {
             return null;
         }
@@ -61,10 +58,11 @@ export const tokenService = {
     setUser(user) {
         if (!user) return;
 
-        sessionStorage.setItem(
-            USER_KEY,
-            JSON.stringify(user)
-        );
+        try {
+            const serialized = JSON.stringify(user);
+            localStorage.setItem(USER_KEY, serialized);
+            sessionStorage.setItem(USER_KEY, serialized);
+        } catch {}
     },
 
 
@@ -73,7 +71,6 @@ export const tokenService = {
         refreshToken,
         user,
     }) {
-
         if (accessToken) {
             this.setAccessToken(accessToken);
         }
@@ -89,25 +86,16 @@ export const tokenService = {
 
 
     clearAuth() {
-
-        sessionStorage.removeItem(
-            ACCESS_TOKEN_KEY
-        );
-
-        sessionStorage.removeItem(
-            REFRESH_TOKEN_KEY
-        );
-
-        sessionStorage.removeItem(
-            USER_KEY
-        );
-
         try {
             localStorage.removeItem(ACCESS_TOKEN_KEY);
             localStorage.removeItem(REFRESH_TOKEN_KEY);
             localStorage.removeItem(USER_KEY);
-        } catch {
-            // Ignore if localStorage is unavailable
-        }
+        } catch {}
+
+        try {
+            sessionStorage.removeItem(ACCESS_TOKEN_KEY);
+            sessionStorage.removeItem(REFRESH_TOKEN_KEY);
+            sessionStorage.removeItem(USER_KEY);
+        } catch {}
     },
 };

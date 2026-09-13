@@ -202,7 +202,8 @@ function Login() {
                 return;
             }
 
-            navigate("/chat", { replace: true });
+            const fromPath = location.state?.from || "/chats";
+            navigate(fromPath, { replace: true });
 
         } catch (err) {
             console.error("Login error:", err);

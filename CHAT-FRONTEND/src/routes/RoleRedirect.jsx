@@ -19,6 +19,7 @@ function RoleRedirect() {
 
     const {
         isAuthenticated,
+        isInitialized,
         role,
     } = useAuth();
 
@@ -27,6 +28,11 @@ function RoleRedirect() {
         isSuspended,
         isBanned,
     } = useModeration();
+
+
+    if (!isInitialized) {
+        return null;
+    }
 
 
     if (
@@ -84,7 +90,7 @@ function RoleRedirect() {
 
     return (
         <Navigate
-            to="/chat"
+            to="/chats"
             replace
         />
     );

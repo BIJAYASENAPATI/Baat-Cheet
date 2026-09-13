@@ -272,7 +272,7 @@ function ChatWindow({
 
 
     const {
-        currentData: rawMessages,
+        data: rawMessages,
         isLoading: isMessagesLoading,
         isError: isMessagesError,
         error: messagesError,
@@ -345,15 +345,20 @@ function ChatWindow({
             return;
         }
 
-        socket.emit("join", {
-            chat_id: chatId,
-        });
+        const joinRoom = () => {
+            socket.emit("join", {
+                chat_id: chatId,
+            });
 
-        // Emit initial messageSeen when joining room
-        socket.emit("messageSeen", {
-            chat_id: chatId,
-        });
-        markChatAsRead({ chatId }).unwrap().catch(() => {});
+            // Emit initial messageSeen when joining room
+            socket.emit("messageSeen", {
+                chat_id: chatId,
+            });
+            markChatAsRead({ chatId }).unwrap().catch(() => {});
+        };
+
+        joinRoom();
+        socket.on("connect", joinRoom);
 
         const handleReceiveMessage = (incomingMessage) => {
             if (!incomingMessage) return;
@@ -672,6 +677,10 @@ function ChatWindow({
         socket.on("chatCleared", handleChatCleared);
 
         return () => {
+            socket.off("connect", joinRoom);
+            socket.emit("leave", {
+                chat_id: chatId,
+            });
             socket.off("receiveMessage", handleReceiveMessage);
             socket.off("updateMessage", handleUpdateMessage);
             socket.off("message_updated", handleUpdateMessage);
@@ -1356,42 +1365,94 @@ function ChatWindow({
             "Unable to load chat."
         );
 
+    const isNotFound = chatError?.status === 404 || (!isChatLoading && !chat && !isChatError);
+    const isForbidden = chatError?.status === 403;
 
-    const isLoading =
-        isChatLoading ||
-        isMessagesLoading;
-
-
-    const isError =
-        isChatError ||
-        isMessagesError;
-
-
-    if (isLoading) {
+    if (isNotFound) {
         return (
-            <div className="chat-window-state">
-                Loading conversation...
+            <div className="chat-window-state" role="alert">
+                <div style={{ fontSize: 40, marginBottom: 12 }}>🔍</div>
+                <h3 style={{ margin: "0 0 8px", fontSize: 18, color: "#1e293b", fontWeight: 600 }}>Conversation Not Found</h3>
+                <p style={{ margin: "0 0 16px", color: "#64748b", fontSize: 14 }}>This conversation does not exist or may have been deleted.</p>
+                <button
+                    type="button"
+                    onClick={() => (onBack ? onBack() : navigate("/chats"))}
+                    style={{ padding: "8px 20px", background: "#00a884", color: "#ffffff", border: "none", borderRadius: 20, cursor: "pointer", fontWeight: 600 }}
+                >
+                    Back to Conversations
+                </button>
             </div>
         );
     }
 
+    if (isForbidden) {
+        return (
+            <div className="chat-window-state" role="alert">
+                <div style={{ fontSize: 40, marginBottom: 12 }}>🔒</div>
+                <h3 style={{ margin: "0 0 8px", fontSize: 18, color: "#1e293b", fontWeight: 600 }}>Access Denied</h3>
+                <p style={{ margin: "0 0 16px", color: "#64748b", fontSize: 14 }}>You are not a participant in this conversation.</p>
+                <button
+                    type="button"
+                    onClick={() => (onBack ? onBack() : navigate("/chats"))}
+                    style={{ padding: "8px 20px", background: "#00a884", color: "#ffffff", border: "none", borderRadius: 20, cursor: "pointer", fontWeight: 600 }}
+                >
+                    Back to Conversations
+                </button>
+            </div>
+        );
+    }
 
-    if (isError) {
+    if (isChatError || isMessagesError) {
         return (
             <div
                 className="chat-window-state"
                 role="alert"
             >
-                <p>{errorMessage}</p>
+                <div style={{ fontSize: 40, marginBottom: 12 }}>⚠️</div>
+                <p style={{ margin: "0 0 16px", color: "#dc2626", fontSize: 14 }}>{errorMessage}</p>
 
+                <div style={{ display: "flex", gap: 10 }}>
+                    <button
+                        type="button"
+                        onClick={() => {
+                            refetchChat();
+                            refetchMessages();
+                        }}
+                        style={{ padding: "8px 20px", background: "#00a884", color: "#ffffff", border: "none", borderRadius: 20, cursor: "pointer", fontWeight: 600 }}
+                    >
+                        Try Again
+                    </button>
+                    <button
+                        type="button"
+                        onClick={() => (onBack ? onBack() : navigate("/chats"))}
+                        style={{ padding: "8px 20px", background: "#f1f5f9", color: "#475569", border: "1px solid #cbd5e1", borderRadius: 20, cursor: "pointer", fontWeight: 600 }}
+                    >
+                        Back to Conversations
+                    </button>
+                </div>
+            </div>
+        );
+    }
+
+    if (isChatLoading && !chat) {
+        return (
+            <div className="chat-window-state">
+                <div style={{
+                    width: 36,
+                    height: 36,
+                    border: "3px solid #e2e8f0",
+                    borderTopColor: "#00a884",
+                    borderRadius: "50%",
+                    animation: "spin 0.8s linear infinite",
+                    marginBottom: 16,
+                }} />
+                <p style={{ color: "#64748b", fontSize: 14, margin: "0 0 16px" }}>Loading conversation...</p>
                 <button
                     type="button"
-                    onClick={() => {
-                        refetchChat();
-                        refetchMessages();
-                    }}
+                    onClick={() => (onBack ? onBack() : navigate("/chats"))}
+                    style={{ padding: "6px 16px", background: "transparent", color: "#64748b", border: "1px solid #cbd5e1", borderRadius: 16, cursor: "pointer", fontSize: 12 }}
                 >
-                    Try Again
+                    Cancel
                 </button>
             </div>
         );

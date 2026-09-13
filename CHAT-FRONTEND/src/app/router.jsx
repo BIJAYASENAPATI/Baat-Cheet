@@ -128,7 +128,9 @@ function AppRouter() {
                     </ProtectedRoute>
                 }
             >
+                <Route path="/chats" element={<Chat />} />
                 <Route path="/chat" element={<Chat />} />
+                <Route path="/chat/:chatId" element={<Chat />} />
                 <Route path="/friends" element={<Friends />} />
                 <Route path="/friend-requests" element={<FriendRequests />} />
                 <Route path="/notifications" element={<Notifications />} />

@@ -9,6 +9,7 @@ import "./Chat.css";
 import {
     useNavigate,
     useSearchParams,
+    useParams,
 } from "react-router-dom";
 
 import {
@@ -115,7 +116,8 @@ function Chat() {
 
     const chats = viewArchived ? archivedChats : activeChats;
 
-    const selectedChatId = searchParams.get("id");
+    const { chatId: routeChatId } = useParams();
+    const selectedChatId = routeChatId || searchParams.get("id");
     const parsedChatId = Number(selectedChatId);
     const hasValidChatId = Number.isInteger(parsedChatId) && parsedChatId > 0;
 
@@ -123,7 +125,7 @@ function Chat() {
         const handleRemoved = (event) => {
             const removedChatId = Number(event.detail?.chatId);
             if (removedChatId && removedChatId === Number(selectedChatId)) {
-                navigate("/chat", { replace: true });
+                navigate("/chats", { replace: true });
             }
         };
 
@@ -195,7 +197,7 @@ function Chat() {
 
     const handleSelectChat = (chat) => {
         if (!chat?.id) return;
-        navigate(`/chat?id=${encodeURIComponent(chat.id)}`);
+        navigate(`/chat/${encodeURIComponent(chat.id)}`);
     };
 
     const startChatSelection = (chat) => {
@@ -346,7 +348,7 @@ function Chat() {
                 try {
                     await Promise.allSettled(targets.map((chat) => deleteChat(chat.id).unwrap()));
                     if (targets.some((c) => String(c.id) === String(selectedChatId))) {
-                        navigate("/chat");
+                        navigate("/chats", { replace: true });
                     }
                 } catch (err) {
                     console.error("Batch delete error:", err);
@@ -465,7 +467,7 @@ function Chat() {
                 try {
                     await deleteChat(chat.id).unwrap();
                     if (String(chat.id) === String(selectedChatId)) {
-                        navigate("/chat");
+                        navigate("/chats", { replace: true });
                     }
                 } catch (err) {
                     console.error("Unable to delete chat:", err);
@@ -865,7 +867,7 @@ function Chat() {
                 {hasValidChatId ? (
                     <ChatWindow
                         chatId={parsedChatId}
-                        onBack={() => navigate("/chat")}
+                        onBack={() => navigate("/chats")}
                     />
                 ) : (
                     <div className="chat-placeholder">

@@ -21,6 +21,7 @@ function PublicRoute({
 
     const {
         isAuthenticated,
+        isInitialized,
         role,
     } = useAuth();
 
@@ -29,6 +30,11 @@ function PublicRoute({
         isSuspended,
         isBanned,
     } = useModeration();
+
+
+    if (!isInitialized) {
+        return null;
+    }
 
 
     if (
@@ -81,7 +87,7 @@ function PublicRoute({
 
     return (
         <Navigate
-            to="/chat"
+            to="/chats"
             replace
         />
     );

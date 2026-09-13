@@ -51,6 +51,19 @@ function UserSidebar({
             );
         };
 
+    const getChatNavClass =
+        ({
+            isActive,
+        }) => {
+            const path = window.location.pathname;
+            const isChatActive = isActive || path === "/chat" || path === "/chats" || path.startsWith("/chat/");
+            return (
+                isChatActive
+                    ? "sidebar-link active"
+                    : "sidebar-link"
+            );
+        };
+
 
     const handleLogout =
         async () => {
@@ -112,8 +125,8 @@ function UserSidebar({
                 <nav className="sidebar-nav">
 
                     <NavLink
-                        to="/chat"
-                        className={getNavClass}
+                        to="/chats"
+                        className={getChatNavClass}
                         onClick={onClose}
                     >
                         <span className="sidebar-link-icon">💬</span>

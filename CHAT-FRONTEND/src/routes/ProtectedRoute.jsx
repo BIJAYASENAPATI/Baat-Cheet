@@ -18,11 +18,17 @@ function ProtectedRoute({
 
     const {
         isAuthenticated,
+        isInitialized,
         role,
     } = useAuth();
 
     const location =
         useLocation();
+
+
+    if (!isInitialized) {
+        return null;
+    }
 
 
     if (!isAuthenticated) {
@@ -33,7 +39,7 @@ function ProtectedRoute({
                 replace
                 state={{
                     from:
-                        location.pathname,
+                        location.pathname + location.search,
                 }}
             />
         );
