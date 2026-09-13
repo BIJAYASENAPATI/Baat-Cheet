@@ -232,6 +232,83 @@ const handleModerationError = (
 
 
 // ============================================================
+const isTokenExpired = (token) => {
+    if (!token || typeof token !== "string") return false;
+    try {
+        const parts = token.split(".");
+        if (parts.length !== 3) return false;
+        const payload = JSON.parse(atob(parts[1].replace(/-/g, "+").replace(/_/g, "/")));
+        if (!payload.exp) return false;
+        // Expired if current time >= exp (with 10s grace buffer)
+        return Date.now() >= (payload.exp * 1000) - 10000;
+    } catch {
+        return false;
+    }
+};
+
+const performSilentRefresh = async (api, extraOptions) => {
+    const state = api.getState();
+    const refreshToken = state?.auth?.refreshToken;
+    if (!refreshToken) {
+        api.dispatch(logoutLocal());
+        api.dispatch(resetModeration());
+        return false;
+    }
+
+    if (!refreshPromise) {
+        refreshPromise = (async () => {
+            const refreshResult = await rawBaseQuery(
+                {
+                    url: "/auth/refresh",
+                    method: "POST",
+                    body: {
+                        refreshToken,
+                    },
+                },
+                api,
+                extraOptions
+            );
+
+            if (refreshResult?.error) {
+                api.dispatch(logoutLocal());
+                api.dispatch(resetModeration());
+                return false;
+            }
+
+            const newAccessToken = getAccessTokenFromResponse(refreshResult?.data);
+            const newRefreshToken = getRefreshTokenFromResponse(refreshResult?.data);
+
+            if (!newAccessToken) {
+                api.dispatch(logoutLocal());
+                api.dispatch(resetModeration());
+                return false;
+            }
+
+            if (newRefreshToken) {
+                const currentUser = api.getState()?.auth?.user;
+                api.dispatch(
+                    setCredentials({
+                        user: currentUser,
+                        accessToken: newAccessToken,
+                        refreshToken: newRefreshToken,
+                    })
+                );
+            } else {
+                api.dispatch(updateAccessToken(newAccessToken));
+            }
+
+            return true;
+        })();
+    }
+
+    try {
+        return await refreshPromise;
+    } finally {
+        refreshPromise = null;
+    }
+};
+
+// ============================================================
 // BASE QUERY WITH AUTOMATIC RE-AUTH
 // ============================================================
 
@@ -245,6 +322,17 @@ const baseQueryWithReauth =
         const requestUrl =
             getRequestUrl(args);
 
+        // ----------------------------------------------------
+        // PROACTIVE REFRESH (avoids 401 console error on expired token)
+        // ----------------------------------------------------
+        if (!shouldSkipRefresh(args)) {
+            const state = api.getState();
+            const currentAccessToken = state?.auth?.accessToken;
+            const currentRefreshToken = state?.auth?.refreshToken;
+            if (currentAccessToken && currentRefreshToken && isTokenExpired(currentAccessToken)) {
+                await performSilentRefresh(api, extraOptions);
+            }
+        }
 
         // ----------------------------------------------------
         // FIRST REQUEST
@@ -257,7 +345,6 @@ const baseQueryWithReauth =
                 extraOptions
             );
 
-
         // ----------------------------------------------------
         // CHECK MODERATION ERRORS (403)
         // ----------------------------------------------------
@@ -268,227 +355,31 @@ const baseQueryWithReauth =
             requestUrl
         );
 
-
         // No 401 -> return normally.
-
-        if (
-            result?.error?.status !== 401
-        ) {
-
+        if (result?.error?.status !== 401) {
             return result;
         }
-
-
 
         // ----------------------------------------------------
         // DON'T REFRESH PUBLIC AUTH REQUESTS
         // ----------------------------------------------------
 
-        if (
-            shouldSkipRefresh(args)
-        ) {
-
+        if (shouldSkipRefresh(args)) {
             return result;
         }
 
-
-        const state =
-            api.getState();
-
-
-        const refreshToken =
-            state?.auth?.refreshToken;
-
-
         // ----------------------------------------------------
-        // NO REFRESH TOKEN
+        // REACTIVE REFRESH FALLBACK
         // ----------------------------------------------------
 
-        if (!refreshToken) {
-
-            api.dispatch(
-                logoutLocal()
-            );
-
-            api.dispatch(
-                resetModeration()
-            );
-
-
+        const refreshed = await performSilentRefresh(api, extraOptions);
+        if (!refreshed) {
             return result;
         }
-
-
-
-        // ----------------------------------------------------
-        // CREATE ONE REFRESH REQUEST ONLY
-        // ----------------------------------------------------
-
-        if (!refreshPromise) {
-
-            refreshPromise =
-                (async () => {
-
-                    const refreshResult =
-                        await rawBaseQuery(
-                            {
-                                url:
-                                    "/auth/refresh",
-
-                                method:
-                                    "POST",
-
-                                body: {
-                                    refreshToken,
-                                },
-                            },
-
-                            api,
-
-                            extraOptions
-                        );
-
-
-                    // ----------------------------------------
-                    // REFRESH FAILED
-                    // ----------------------------------------
-
-                    if (
-                        refreshResult?.error
-                    ) {
-
-                        api.dispatch(
-                            logoutLocal()
-                        );
-
-                        api.dispatch(
-                            resetModeration()
-                        );
-
-
-                        return false;
-                    }
-
-
-                    // ----------------------------------------
-                    // GET NEW TOKENS
-                    // ----------------------------------------
-
-                    const newAccessToken =
-                        getAccessTokenFromResponse(
-                            refreshResult?.data
-                        );
-
-
-                    const newRefreshToken =
-                        getRefreshTokenFromResponse(
-                            refreshResult?.data
-                        );
-
-
-                    if (!newAccessToken) {
-
-                        console.error(
-                            "Refresh succeeded but no access token was returned.",
-                            refreshResult?.data
-                        );
-
-
-                        api.dispatch(
-                            logoutLocal()
-                        );
-
-                        api.dispatch(
-                            resetModeration()
-                        );
-
-
-                        return false;
-                    }
-
-
-
-                    // ----------------------------------------
-                    // REFRESH TOKEN ROTATION
-                    // ----------------------------------------
-
-                    if (newRefreshToken) {
-
-                        const currentUser =
-                            api
-                                .getState()
-                                ?.auth
-                                ?.user;
-
-
-                        api.dispatch(
-                            setCredentials({
-                                user:
-                                    currentUser,
-
-                                accessToken:
-                                    newAccessToken,
-
-                                refreshToken:
-                                    newRefreshToken,
-                            })
-                        );
-
-                    } else {
-
-                        // Backend only returned a new access token.
-
-                        api.dispatch(
-                            updateAccessToken(
-                                newAccessToken
-                            )
-                        );
-                    }
-
-
-                    return true;
-                })();
-
-
-            try {
-
-                const refreshed =
-                    await refreshPromise;
-
-
-                if (!refreshed) {
-
-                    return result;
-                }
-
-            } finally {
-
-                refreshPromise = null;
-            }
-
-        } else {
-
-            // Another request is already refreshing.
-            // Wait for that refresh to finish.
-
-            const refreshed =
-                await refreshPromise;
-
-
-            if (!refreshed) {
-
-                return result;
-            }
-        }
-
 
         // ----------------------------------------------------
         // RETRY ORIGINAL REQUEST
         // ----------------------------------------------------
-        //
-        // prepareHeaders executes again here and reads the
-        // NEW access token from Redux.
-        //
 
         result =
             await rawBaseQuery(
@@ -496,7 +387,6 @@ const baseQueryWithReauth =
                 api,
                 extraOptions
             );
-
 
         // ----------------------------------------------------
         // CHECK MODERATION ERRORS ON RETRY (403)
@@ -507,7 +397,6 @@ const baseQueryWithReauth =
             api,
             requestUrl
         );
-
 
         return result;
     };
