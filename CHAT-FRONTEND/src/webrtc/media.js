@@ -174,6 +174,16 @@ export const getVideoTrack = (stream) => {
 };
 
 export const getMediaErrorMessage = (error) => {
+    if (
+        typeof window !== "undefined" &&
+        !window.isSecureContext &&
+        window.location.protocol !== "https:" &&
+        window.location.hostname !== "localhost" &&
+        window.location.hostname !== "127.0.0.1"
+    ) {
+        return "Camera and Mic access on mobile requires HTTPS (e.g. deployed link on Vercel or local HTTPS).";
+    }
+
     switch (error?.name) {
         case "NotAllowedError":
             return "Camera or microphone permission was denied.";
