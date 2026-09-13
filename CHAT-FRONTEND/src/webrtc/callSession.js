@@ -6,9 +6,19 @@ let localStream = null;
 let remoteStream = null;
 let screenStream = null;
 let peerManager = null;
+let earlyIceCandidates = [];
 
 const localStreamListeners = new Set();
 const remoteStreamListeners = new Set();
+
+export const addEarlyIceCandidate = (candidate) => {
+    if (!candidate) return;
+    if (peerManager) {
+        peerManager.addIceCandidate(candidate);
+    } else {
+        earlyIceCandidates.push(candidate);
+    }
+};
 
 export const setCallLocalStream = (stream) => {
     localStream = stream;
@@ -84,6 +94,16 @@ export const createCallPeerManager = (options) => {
 
     peerManager = new PeerConnectionManager(options);
     peerManager.init();
+
+    // Drain and apply any early ICE candidates received before peerManager was created
+    if (earlyIceCandidates.length > 0) {
+        const queued = [...earlyIceCandidates];
+        earlyIceCandidates = [];
+        queued.forEach((cand) => {
+            peerManager.addIceCandidate(cand);
+        });
+    }
+
     return peerManager;
 };
 
@@ -91,6 +111,7 @@ export const getCallPeerManager = () => peerManager;
 
 export const clearCallSession = () => {
     disposeCallScreenStream();
+    earlyIceCandidates = [];
 
     if (peerManager) {
         peerManager.close();

@@ -14,19 +14,56 @@ export const getUserMediaStream = async ({
     });
 };
 
-export const getAudioCallStream = () =>
-    getUserMediaStream({
-        audio: true,
-        video: false,
-    });
+export const getAudioCallStream = async () => {
+    try {
+        return await getUserMediaStream({
+            audio: {
+                echoCancellation: true,
+                noiseSuppression: true,
+                autoGainControl: true,
+            },
+            video: false,
+        });
+    } catch {
+        return await getUserMediaStream({
+            audio: true,
+            video: false,
+        });
+    }
+};
 
-export const getVideoCallStream = () =>
-    getUserMediaStream({
-        audio: true,
-        video: {
-            facingMode: "user",
-        },
-    });
+export const getVideoCallStream = async () => {
+    // 1. Try front camera with ideal facingMode
+    try {
+        return await getUserMediaStream({
+            audio: {
+                echoCancellation: true,
+                noiseSuppression: true,
+                autoGainControl: true,
+            },
+            video: {
+                facingMode: { ideal: "user" },
+                width: { ideal: 1280 },
+                height: { ideal: 720 },
+            },
+        });
+    } catch (err1) {
+        console.warn("[Media 🎥] Preferred video constraints failed, trying basic video...", err1);
+    }
+
+    // 2. Try simple video: true
+    try {
+        return await getUserMediaStream({
+            audio: true,
+            video: true,
+        });
+    } catch (err2) {
+        console.warn("[Media 🎥] Basic video failed, falling back to audio-only stream...", err2);
+    }
+
+    // 3. Fallback to audio-only so the call does not drop
+    return await getAudioCallStream();
+};
 
 export const stopMediaStream = (stream) => {
     if (!stream) return;

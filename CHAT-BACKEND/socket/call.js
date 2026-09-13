@@ -20,8 +20,18 @@ const reconnectTimers = new Map(); // phone_number -> timeout
 
 // ============================================================
 // HELPERS
+function isSameUser(userA, userB) {
+    if (!userA || !userB) return false;
+    const a = String(userA).trim();
+    const b = String(userB).trim();
+    return a === b || a.replace(/^\+/, "") === b.replace(/^\+/, "");
+}
+
 function getCallFor(userId) {
-    const callId = userActiveCall.get(userId);
+    if (!userId) return null;
+    const raw = String(userId).trim();
+    const clean = raw.replace(/^\+/, "");
+    const callId = userActiveCall.get(raw) || userActiveCall.get(clean) || userActiveCall.get(`+${clean}`);
 
     if (!callId) {
         return null;
@@ -30,8 +40,27 @@ function getCallFor(userId) {
     return activeCalls.get(callId) || null;
 }
 
+function setCallFor(userId, callId) {
+    if (!userId) return;
+    const raw = String(userId).trim();
+    const clean = raw.replace(/^\+/, "");
+    userActiveCall.set(raw, callId);
+    userActiveCall.set(clean, callId);
+    userActiveCall.set(`+${clean}`, callId);
+}
+
+function deleteCallFor(userId) {
+    if (!userId) return;
+    const raw = String(userId).trim();
+    const clean = raw.replace(/^\+/, "");
+    userActiveCall.delete(raw);
+    userActiveCall.delete(clean);
+    userActiveCall.delete(`+${clean}`);
+}
+
 function otherPartyOf(call, userId) {
-    return call.caller === userId ? call.callee : call.caller;
+    if (!call) return null;
+    return isSameUser(call.caller, userId) ? call.callee : call.caller;
 }
 
 function cleanupCall(callId) {
@@ -55,8 +84,8 @@ function cleanupCall(callId) {
         reconnectTimers.delete(call.callee);
     }
 
-    userActiveCall.delete(call.caller);
-    userActiveCall.delete(call.callee);
+    deleteCallFor(call.caller);
+    deleteCallFor(call.callee);
     activeCalls.delete(callId);
 
     clearBusy(call.caller);
@@ -401,8 +430,8 @@ function registerCallHandlers(io, socket) {
 
             // Store immediately
             activeCalls.set(callId, call);
-            userActiveCall.set(me, callId);
-            userActiveCall.set(to, callId);
+            setCallFor(me, callId);
+            setCallFor(to, callId);
             markBusy(me, "1:1", callId);
             markBusy(to, "1:1", callId);
 
@@ -504,7 +533,7 @@ function registerCallHandlers(io, socket) {
 
             const call = getCallFor(me);
 
-            if (!call || call.callee !== me || call.caller !== to) {
+            if (!call || !isSameUser(call.callee, me) || (!isSameUser(call.caller, to) && !isSameUser(otherPartyOf(call, me), to))) {
                 return socket.emit("errorEvent", { error: "No matching incoming call from this user", });
             }
 
@@ -570,7 +599,7 @@ function registerCallHandlers(io, socket) {
             relayToUser(
                 io,
                 me,
-                to,
+                call.caller,
                 "acceptCall",
                 { callId: call.callId, }
             );
@@ -592,7 +621,7 @@ function registerCallHandlers(io, socket) {
 
             const call = getCallFor(me);
 
-            if (!call || call.callee !== me || call.caller !== to) {
+            if (!call || !isSameUser(call.callee, me) || (!isSameUser(call.caller, to) && !isSameUser(otherPartyOf(call, me), to))) {
                 return socket.emit("errorEvent", { error: "No matching incoming call from this user", });
             }
 
@@ -603,7 +632,7 @@ function registerCallHandlers(io, socket) {
             relayToUser(
                 io,
                 me,
-                to,
+                call.caller,
                 "rejectCall",
                 {
                     callId: call.callId,
@@ -633,10 +662,7 @@ function registerCallHandlers(io, socket) {
         const call = getCallFor(me);
 
         if (
-            !call || (call.status !== "ACCEPTED" && call.status !== "RINGING") || otherPartyOf(
-                call,
-                me
-            ) !== to
+            !call || (call.status !== "ACCEPTED" && call.status !== "RINGING") || !isSameUser(otherPartyOf(call, me), to)
         ) {
             return socket.emit("errorEvent", { error: "No active or ringing call with this user", });
         }
@@ -664,10 +690,7 @@ function registerCallHandlers(io, socket) {
         const call = getCallFor(me);
 
         if (
-            !call || (call.status !== "ACCEPTED" && call.status !== "RINGING") || otherPartyOf(
-                call,
-                me
-            ) !== to
+            !call || (call.status !== "ACCEPTED" && call.status !== "RINGING") || !isSameUser(otherPartyOf(call, me), to)
         ) {
             return socket.emit("errorEvent", { error: "No active or ringing call with this user", });
         }
@@ -695,10 +718,7 @@ function registerCallHandlers(io, socket) {
         const call = getCallFor(me);
 
         if (
-            !call || (call.status !== "ACCEPTED" && call.status !== "RINGING") || otherPartyOf(
-                call,
-                me
-            ) !== to
+            !call || (call.status !== "ACCEPTED" && call.status !== "RINGING") || !isSameUser(otherPartyOf(call, me), to)
         ) {
             return socket.emit("errorEvent", { error: "No active or ringing call with this user", });
         }
@@ -727,10 +747,7 @@ function registerCallHandlers(io, socket) {
         const call = getCallFor(me);
 
         if (
-            !call || (call.status !== "ACCEPTED" && call.status !== "RINGING") || otherPartyOf(
-                call,
-                me
-            ) !== to
+            !call || (call.status !== "ACCEPTED" && call.status !== "RINGING") || !isSameUser(otherPartyOf(call, me), to)
         ) {
             return socket.emit("errorEvent", { error: "No active or ringing call with this user", });
         }
@@ -759,10 +776,7 @@ function registerCallHandlers(io, socket) {
         const call = getCallFor(me);
 
         if (
-            !call || (call.status !== "ACCEPTED" && call.status !== "RINGING") || otherPartyOf(
-                call,
-                me
-            ) !== to
+            !call || (call.status !== "ACCEPTED" && call.status !== "RINGING") || !isSameUser(otherPartyOf(call, me), to)
         ) {
             return socket.emit("errorEvent", { error: "No active or ringing call with this user", });
         }
@@ -793,10 +807,7 @@ function registerCallHandlers(io, socket) {
             const call = getCallFor(me);
 
             if (
-                !call || otherPartyOf(
-                    call,
-                    me
-                ) !== to
+                !call || !isSameUser(otherPartyOf(call, me), to)
             ) {
                 return socket.emit("errorEvent", { error: "No call with this user", });
             }

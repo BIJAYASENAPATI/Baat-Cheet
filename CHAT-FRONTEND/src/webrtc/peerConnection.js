@@ -111,9 +111,9 @@ export class PeerConnectionManager {
         await sender.replaceTrack(newVideoTrack);
     }
 
-    async createOffer() {
+    async createOffer(options = { offerToReceiveAudio: true, offerToReceiveVideo: true }) {
         if (!this.pc) throw new Error("PeerConnection not initialized");
-        const offer = await this.pc.createOffer();
+        const offer = await this.pc.createOffer(options);
         await this.pc.setLocalDescription(offer);
         return offer;
     }

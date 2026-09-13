@@ -9,12 +9,21 @@ function relayToUser(
     event,
     payload = {}
 ) {
-    io
-        .to(`user:${targetUserId}`)
-        .emit(event, {
+    if (!targetUserId) return;
+    const rawTarget = String(targetUserId).trim();
+    const cleanTarget = rawTarget.replace(/^\+/, "");
+
+    io.to(`user:${rawTarget}`).emit(event, {
+        from: fromUserId,
+        ...payload,
+    });
+
+    if (cleanTarget !== rawTarget) {
+        io.to(`user:${cleanTarget}`).emit(event, {
             from: fromUserId,
             ...payload,
         });
+    }
 }
 
 

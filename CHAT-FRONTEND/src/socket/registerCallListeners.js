@@ -17,6 +17,7 @@ import {
     setCallLocalStream,
     setCallRemoteStream,
     clearCallSession,
+    addEarlyIceCandidate,
 } from "../webrtc/callSession";
 
 export const registerCallListeners = (socket, dispatch, getState) => {
@@ -53,12 +54,15 @@ export const registerCallListeners = (socket, dispatch, getState) => {
     };
 
     const handleIncomingCall = (payload) => {
-        console.log("[Call 📞] Incoming call received from:", payload?.from || payload?.caller?.phone_number);
+        const callerPhone = payload?.from || payload?.caller?.phone_number;
+        console.log("[Call 📞] Incoming call received from:", callerPhone);
         dispatch(
             setIncomingCall({
                 callId: payload.callId,
-                caller: payload?.caller || { phone_number: payload?.from },
+                from: callerPhone,
+                caller: payload?.caller || { phone_number: callerPhone },
                 callType: payload.callType || "AUDIO",
+                chatId: payload.chatId,
             })
         );
     };
@@ -75,6 +79,8 @@ export const registerCallListeners = (socket, dispatch, getState) => {
             callState?.recipient?.phone_number ||
             callState?.recipient_id ||
             callState?.otherParticipant?.phone_number ||
+            callState?.caller?.phone_number ||
+            callState?.from ||
             callState?.to;
 
         if (targetPhone) {
@@ -141,6 +147,9 @@ export const registerCallListeners = (socket, dispatch, getState) => {
             } catch (err) {
                 console.error("[Call 📞] Failed to add 1:1 ICE candidate:", err);
             }
+        } else {
+            console.log("[Call 📞] Buffering early ICE candidate before peerManager creation.");
+            addEarlyIceCandidate(payload.candidate);
         }
     };
 

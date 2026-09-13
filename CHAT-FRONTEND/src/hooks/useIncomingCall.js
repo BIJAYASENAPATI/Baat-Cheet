@@ -32,6 +32,7 @@ export const useIncomingCall = () => {
             call.caller?.phone_number ||
             call.from ||
             call.recipient?.phone_number ||
+            call.caller?.id ||
             call.to;
 
         if (!socket?.connected) {
@@ -42,6 +43,19 @@ export const useIncomingCall = () => {
         let stream = null;
         try {
             dispatch(setCallPhase(CALL_PHASES.REQUESTING_MEDIA));
+
+            // Resume any suspended AudioContext due to browser autoplay policies on mobile touch
+            try {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (AudioCtx) {
+                    const ctx = new AudioCtx();
+                    if (ctx.state === "suspended") {
+                        ctx.resume().catch(() => {});
+                    }
+                }
+            } catch {
+                // Ignore audio context resume failure
+            }
 
             stream =
                 call.callType === CALL_TYPES.VIDEO
@@ -54,6 +68,7 @@ export const useIncomingCall = () => {
 
             const currentSocket = getSocket();
             if (currentSocket?.connected && callerNumber) {
+                console.log("[Call 📞] Emitting acceptCall to:", callerNumber);
                 currentSocket.emit("acceptCall", {
                     to: callerNumber,
                 });
@@ -61,13 +76,9 @@ export const useIncomingCall = () => {
                 console.error("acceptCall: Socket still not connected or missing caller number", { callerNumber });
             }
         } catch (error) {
+            console.error("acceptCall failed:", error);
             if (stream) {
                 stopMediaStream(stream);
-            }
-
-            const currentSocket = getSocket();
-            if (currentSocket?.connected && callerNumber) {
-                currentSocket.emit("rejectCall", { to: callerNumber });
             }
 
             clearCallSession();
