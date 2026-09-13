@@ -4,8 +4,6 @@ import { subscribeRemoteStream } from "../../webrtc/callSession";
 
 const RemoteAudio = () => {
     const audioRef = useRef(null);
-    const audioCtxRef = useRef(null);
-    const gainNodeRef = useRef(null);
     const { isSpeakerEnabled } = useSelector((state) => state.call);
 
     useEffect(() => {
@@ -15,48 +13,31 @@ const RemoteAudio = () => {
         const unsubscribe = subscribeRemoteStream((stream) => {
             if (audio && stream) {
                 audio.srcObject = stream;
-                stream.getAudioTracks().forEach((t) => {
-                    t.enabled = true;
+                audio.muted = false;
+                audio.volume = 1.0;
+
+                // Ensure all incoming audio tracks are enabled
+                stream.getAudioTracks().forEach((track) => {
+                    track.enabled = true;
                 });
-
-                audio.volume = isSpeakerEnabled ? 1.0 : 0.15;
-
-                // Setup Web Audio API gain node for Loudspeaker amplification
-                try {
-                    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-                    if (AudioContextClass && !audioCtxRef.current) {
-                        const ctx = new AudioContextClass();
-                        const source = ctx.createMediaStreamSource(stream);
-                        const gain = ctx.createGain();
-                        gain.gain.value = isSpeakerEnabled ? 3.5 : 0.3;
-                        source.connect(gain);
-                        gain.connect(ctx.destination);
-
-                        audioCtxRef.current = ctx;
-                        gainNodeRef.current = gain;
-                    }
-                } catch (err) {
-                    console.warn("Web Audio API boost setup error:", err);
-                }
 
                 const playPromise = audio.play();
                 if (playPromise !== undefined) {
                     playPromise.catch((error) => {
-                        if (error.name === "AbortError") {
-                            return;
-                        }
-                        if (error.name === "NotAllowedError") {
-                            const handleUserGesture = () => {
+                        console.warn("[RemoteAudio 🔊] Autoplay prevented, waiting for user gesture:", error);
+                        const handleUserGesture = () => {
+                            if (audio) {
+                                audio.muted = false;
+                                audio.volume = 1.0;
                                 audio.play().catch(() => {});
-                                if (audioCtxRef.current && audioCtxRef.current.state === "suspended") {
-                                    audioCtxRef.current.resume().catch(() => {});
-                                }
-                                window.removeEventListener("click", handleUserGesture);
-                                window.removeEventListener("keydown", handleUserGesture);
-                            };
-                            window.addEventListener("click", handleUserGesture, { once: true });
-                            window.addEventListener("keydown", handleUserGesture, { once: true });
-                        }
+                            }
+                            window.removeEventListener("click", handleUserGesture);
+                            window.removeEventListener("touchstart", handleUserGesture);
+                            window.removeEventListener("keydown", handleUserGesture);
+                        };
+                        window.addEventListener("click", handleUserGesture, { once: true });
+                        window.addEventListener("touchstart", handleUserGesture, { once: true });
+                        window.addEventListener("keydown", handleUserGesture, { once: true });
                     });
                 }
             }
@@ -64,11 +45,6 @@ const RemoteAudio = () => {
 
         return () => {
             unsubscribe();
-            if (audioCtxRef.current) {
-                audioCtxRef.current.close().catch(() => {});
-                audioCtxRef.current = null;
-                gainNodeRef.current = null;
-            }
             if (audio) {
                 audio.srcObject = null;
             }
@@ -78,24 +54,20 @@ const RemoteAudio = () => {
     useEffect(() => {
         const audio = audioRef.current;
         if (audio) {
-            // Audio is never muted by speaker toggle (so call remains audible!)
             audio.muted = false;
-            // Scale audio element volume: 1.0 (loudest) vs 0.15 (soft earpiece mode)
-            audio.volume = isSpeakerEnabled ? 1.0 : 0.15;
-
-            // Apply Web Audio gain boost when loudspeaker is ON
-            if (gainNodeRef.current) {
-                // 3.5x gain boost for Loudspeaker mode, 0.3x for Soft Earpiece mode
-                gainNodeRef.current.gain.value = isSpeakerEnabled ? 3.5 : 0.3;
-            }
-
-            if (audioCtxRef.current && audioCtxRef.current.state === "suspended" && isSpeakerEnabled) {
-                audioCtxRef.current.resume().catch(() => {});
-            }
+            audio.volume = 1.0;
         }
     }, [isSpeakerEnabled]);
 
-    return <audio ref={audioRef} autoPlay playsInline controls={false} style={{ display: "none" }} />;
+    return (
+        <audio
+            ref={audioRef}
+            autoPlay
+            playsInline
+            controls={false}
+            style={{ position: "fixed", top: -9999, left: -9999, opacity: 0, pointerEvents: "none" }}
+        />
+    );
 };
 
 export default RemoteAudio;
