@@ -22,6 +22,13 @@ export const addEarlyIceCandidate = (candidate) => {
 
 export const setCallLocalStream = (stream) => {
     localStream = stream;
+    if (peerManager && stream) {
+        try {
+            peerManager.addLocalStream(stream);
+        } catch (err) {
+            console.warn("[Call 📞] peerManager.addLocalStream notice:", err);
+        }
+    }
     localStreamListeners.forEach((listener) => {
         try {
             listener(localStream);
@@ -94,6 +101,14 @@ export const createCallPeerManager = (options) => {
 
     peerManager = new PeerConnectionManager(options);
     peerManager.init();
+
+    if (localStream) {
+        try {
+            peerManager.addLocalStream(localStream);
+        } catch (err) {
+            console.warn("[Call 📞] Auto addLocalStream notice:", err);
+        }
+    }
 
     // Drain and apply any early ICE candidates received before peerManager was created
     if (earlyIceCandidates.length > 0) {

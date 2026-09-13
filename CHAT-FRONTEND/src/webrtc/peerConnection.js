@@ -66,13 +66,19 @@ export class PeerConnectionManager {
 
     addLocalStream(stream) {
         if (!this.pc || !stream) return;
+        const currentSenders = this.pc.getSenders();
         stream.getTracks().forEach((track) => {
-            const sender = this.pc.addTrack(track, stream);
-            if (track.kind === "video") {
-                this.videoSender = sender;
-            }
-            if (track.kind === "audio") {
-                this.audioSender = sender;
+            const alreadyAdded = currentSenders.some(
+                (s) => s.track === track || s.track?.id === track.id
+            );
+            if (!alreadyAdded) {
+                const sender = this.pc.addTrack(track, stream);
+                if (track.kind === "video") {
+                    this.videoSender = sender;
+                }
+                if (track.kind === "audio") {
+                    this.audioSender = sender;
+                }
             }
         });
     }

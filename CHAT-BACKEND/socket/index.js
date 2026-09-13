@@ -218,6 +218,11 @@ function initSocket(httpServer) {
             // Personal room — lets the server reach this user by phone_number
             // regardless of which chat screen they currently have open.
             socket.join(`user:${me}`);
+            const cleanMe = String(me || "").trim().replace(/^\+/, "");
+            if (cleanMe) {
+                socket.join(`user:${cleanMe}`);
+                socket.join(`user:+${cleanMe}`);
+            }
             console.log("Joined personal room:", `user:${me}`, "socket:", socket.id);
 
             // Auto-join every chat this user already belongs to, so messages

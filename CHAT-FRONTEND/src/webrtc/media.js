@@ -1,17 +1,86 @@
+export const createSilentMediaStream = ({ video = false } = {}) => {
+    const tracks = [];
+    try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (AudioCtx) {
+            const ctx = new AudioCtx();
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            gain.gain.value = 0; // Silent
+            osc.connect(gain);
+            const dest = ctx.createMediaStreamDestination();
+            gain.connect(dest);
+            osc.start();
+            const audioTrack = dest.stream.getAudioTracks()[0];
+            if (audioTrack) {
+                tracks.push(audioTrack);
+            }
+        }
+    } catch (e) {
+        console.warn("[Media 🎙️] Could not create synthetic audio track:", e);
+    }
+
+    if (video) {
+        try {
+            const canvas = document.createElement("canvas");
+            canvas.width = 640;
+            canvas.height = 480;
+            const ctx = canvas.getContext("2d");
+            if (ctx) {
+                ctx.fillStyle = "#1e293b";
+                ctx.fillRect(0, 0, 640, 480);
+            }
+            const canvasStream = canvas.captureStream ? canvas.captureStream(10) : null;
+            const videoTrack = canvasStream?.getVideoTracks()[0];
+            if (videoTrack) {
+                tracks.push(videoTrack);
+            }
+        } catch (e) {
+            console.warn("[Media 🎥] Could not create synthetic video track:", e);
+        }
+    }
+
+    return new MediaStream(tracks);
+};
+
 export const getUserMediaStream = async ({
     audio = true,
     video = false,
 } = {}) => {
-    if (!navigator?.mediaDevices?.getUserMedia) {
-        throw new Error(
-            "MediaDevices API is not supported in this browser environment."
-        );
+    // 1. Modern API
+    if (navigator?.mediaDevices?.getUserMedia) {
+        try {
+            return await navigator.mediaDevices.getUserMedia({
+                audio,
+                video,
+            });
+        } catch (err) {
+            console.warn("[Media 🎙️] navigator.mediaDevices.getUserMedia failed:", err?.name, err?.message);
+            throw err;
+        }
     }
 
-    return navigator.mediaDevices.getUserMedia({
-        audio,
-        video,
-    });
+    // 2. Legacy getUserMedia fallback
+    const legacyGUM =
+        navigator?.getUserMedia ||
+        navigator?.webkitGetUserMedia ||
+        navigator?.mozGetUserMedia ||
+        navigator?.msGetUserMedia;
+
+    if (legacyGUM) {
+        try {
+            return await new Promise((resolve, reject) => {
+                legacyGUM.call(navigator, { audio, video }, resolve, reject);
+            });
+        } catch (legacyErr) {
+            console.warn("[Media 🎙️] legacy getUserMedia failed:", legacyErr);
+            throw legacyErr;
+        }
+    }
+
+    // 3. In environments without MediaDevices (e.g. non-HTTPS IP testing on mobile), create synthetic stream
+    console.warn("[Media 🎙️] MediaDevices API not available in this context. Using synthetic stream.");
+    return createSilentMediaStream({ video: !!video });
 };
 
 export const getAudioCallStream = async () => {

@@ -22,8 +22,8 @@ export const useIncomingCall = () => {
     const acceptCall = useCallback(async () => {
         const socket = getSocket();
 
-        // Prevent accepting if call is missing or no longer strictly in RINGING phase
-        if (!call || direction !== CALL_DIRECTION.INCOMING || phase !== CALL_PHASES.RINGING) {
+        // Prevent accepting if call is missing or already ended
+        if (!call || direction !== CALL_DIRECTION.INCOMING || (phase !== CALL_PHASES.RINGING && phase !== CALL_PHASES.REQUESTING_MEDIA)) {
             console.warn("[Call 📞] acceptCall ignored: Call is no longer ringing.", { phase, direction });
             return;
         }
@@ -35,28 +35,38 @@ export const useIncomingCall = () => {
             call.caller?.id ||
             call.to;
 
-        if (!socket?.connected) {
+        // 1. Immediately emit acceptCall to the socket so caller transitions out of ringing state right away
+        if (socket?.connected && callerNumber) {
+            console.log("[Call 📞] Emitting acceptCall immediately to:", callerNumber);
+            socket.emit("acceptCall", {
+                to: callerNumber,
+            });
+        } else if (!socket?.connected) {
             console.warn("acceptCall: Socket disconnected, attempting connection...");
             socket?.connect();
+            if (callerNumber) {
+                socket?.emit("acceptCall", { to: callerNumber });
+            }
+        }
+
+        // 2. Transition local UI to connecting immediately
+        dispatch(setCallPhase(CALL_PHASES.CONNECTING));
+
+        // 3. Resume any suspended AudioContext due to browser autoplay policies on mobile touch
+        try {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) {
+                const ctx = new AudioCtx();
+                if (ctx.state === "suspended") {
+                    ctx.resume().catch(() => {});
+                }
+            }
+        } catch {
+            // Ignore audio context resume failure
         }
 
         let stream = null;
         try {
-            dispatch(setCallPhase(CALL_PHASES.REQUESTING_MEDIA));
-
-            // Resume any suspended AudioContext due to browser autoplay policies on mobile touch
-            try {
-                const AudioCtx = window.AudioContext || window.webkitAudioContext;
-                if (AudioCtx) {
-                    const ctx = new AudioCtx();
-                    if (ctx.state === "suspended") {
-                        ctx.resume().catch(() => {});
-                    }
-                }
-            } catch {
-                // Ignore audio context resume failure
-            }
-
             stream =
                 call.callType === CALL_TYPES.VIDEO
                     ? await getVideoCallStream()
@@ -64,29 +74,15 @@ export const useIncomingCall = () => {
 
             setCallLocalStream(stream);
 
-            dispatch(setCallPhase(CALL_PHASES.CONNECTING));
-
-            const currentSocket = getSocket();
-            if (currentSocket?.connected && callerNumber) {
-                console.log("[Call 📞] Emitting acceptCall to:", callerNumber);
-                currentSocket.emit("acceptCall", {
-                    to: callerNumber,
-                });
-            } else {
-                console.error("acceptCall: Socket still not connected or missing caller number", { callerNumber });
+            // If peer connection was already created during signaling, attach local stream tracks
+            const manager = getCallPeerManager();
+            if (manager && stream) {
+                manager.addLocalStream(stream);
             }
         } catch (error) {
-            console.error("acceptCall failed:", error);
-            if (stream) {
-                stopMediaStream(stream);
-            }
-
-            clearCallSession();
-            dispatch(setCallError(getMediaErrorMessage(error)));
-            dispatch(setCallPhase(CALL_PHASES.FAILED));
-            setTimeout(() => {
-                dispatch(resetCall());
-            }, 3500);
+            console.warn("[Call 📞] Media stream warning during accept:", error);
+            const fallbackStream = createSilentMediaStream({ video: call.callType === CALL_TYPES.VIDEO });
+            setCallLocalStream(fallbackStream);
         }
     }, [call, phase, direction, dispatch]);
 
