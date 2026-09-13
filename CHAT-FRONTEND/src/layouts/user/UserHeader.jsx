@@ -1,3 +1,4 @@
+import { useState, useRef, useEffect } from "react";
 import {
     Link,
 } from "react-router-dom";
@@ -6,6 +7,10 @@ import "./UserHeader.css";
 import {
     useAuth,
 } from "../../hooks/useAuth";
+
+import {
+    useLogout,
+} from "../../hooks/useLogout";
 
 import NotificationBadge
     from "../../components/notifications/NotificationBadge";
@@ -17,6 +22,37 @@ function UserHeader({
     const {
         user,
     } = useAuth();
+
+    const {
+        logout,
+        isLoggingOut,
+    } = useLogout();
+
+    const [isDropdownOpen, setIsDropdownOpen] = useState(false);
+    const dropdownRef = useRef(null);
+
+    useEffect(() => {
+        function handleClickOutside(event) {
+            if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
+                setIsDropdownOpen(false);
+            }
+        }
+
+        if (isDropdownOpen) {
+            document.addEventListener("mousedown", handleClickOutside);
+            document.addEventListener("touchstart", handleClickOutside);
+        }
+
+        return () => {
+            document.removeEventListener("mousedown", handleClickOutside);
+            document.removeEventListener("touchstart", handleClickOutside);
+        };
+    }, [isDropdownOpen]);
+
+    const handleLogout = async () => {
+        setIsDropdownOpen(false);
+        await logout();
+    };
 
     return (
         <header className="app-header">
@@ -49,25 +85,92 @@ function UserHeader({
                     <NotificationBadge />
                 </Link>
 
-                <Link
-                    to="/profile"
-                    className="header-profile"
-                    title={user?.display_name || user?.username || "View Profile"}
-                    aria-label={user?.display_name || user?.username || "View Profile"}
-                >
-                    <div className="header-avatar">
-                        {user?.avatar_url ? (
-                            <img
-                                src={user.avatar_url}
-                                alt={user?.display_name || "Profile"}
-                            />
-                        ) : (
-                            user?.display_name
-                                ?.charAt(0)
-                                ?.toUpperCase() || "U"
-                        )}
-                    </div>
-                </Link>
+                <div className="header-profile-wrapper" ref={dropdownRef}>
+                    <button
+                        type="button"
+                        className={`header-profile ${isDropdownOpen ? "open" : ""}`}
+                        onClick={() => setIsDropdownOpen((prev) => !prev)}
+                        title={user?.display_name || user?.username || "Profile Menu"}
+                        aria-label="Profile menu"
+                        aria-expanded={isDropdownOpen}
+                        aria-haspopup="true"
+                    >
+                        <div className="header-avatar">
+                            {user?.avatar_url ? (
+                                <img
+                                    src={user.avatar_url}
+                                    alt={user?.display_name || "Profile"}
+                                />
+                            ) : (
+                                user?.display_name
+                                    ?.charAt(0)
+                                    ?.toUpperCase() || "U"
+                            )}
+                        </div>
+                    </button>
+
+                    {isDropdownOpen && (
+                        <div className="header-profile-dropdown" role="menu">
+                            <div className="header-dropdown-user">
+                                <div className="header-dropdown-avatar">
+                                    {user?.avatar_url ? (
+                                        <img
+                                            src={user.avatar_url}
+                                            alt={user?.display_name || "Profile"}
+                                        />
+                                    ) : (
+                                        user?.display_name
+                                            ?.charAt(0)
+                                            ?.toUpperCase() || "U"
+                                    )}
+                                </div>
+                                <div className="header-dropdown-info">
+                                    <span className="header-dropdown-name">
+                                        {user?.display_name || user?.username || "User"}
+                                    </span>
+                                    <span className="header-dropdown-sub">
+                                        {user?.phone_number || user?.email || (user?.username ? `@${user.username}` : "")}
+                                    </span>
+                                </div>
+                            </div>
+
+                            <div className="header-dropdown-divider" />
+
+                            <Link
+                                to="/profile"
+                                className="header-dropdown-item"
+                                role="menuitem"
+                                onClick={() => setIsDropdownOpen(false)}
+                            >
+                                <span className="header-dropdown-icon">👤</span>
+                                <span>My Profile</span>
+                            </Link>
+
+                            <Link
+                                to="/settings"
+                                className="header-dropdown-item"
+                                role="menuitem"
+                                onClick={() => setIsDropdownOpen(false)}
+                            >
+                                <span className="header-dropdown-icon">⚙️</span>
+                                <span>Settings</span>
+                            </Link>
+
+                            <div className="header-dropdown-divider" />
+
+                            <button
+                                type="button"
+                                className="header-dropdown-item logout"
+                                role="menuitem"
+                                onClick={handleLogout}
+                                disabled={isLoggingOut}
+                            >
+                                <span className="header-dropdown-icon">🚪</span>
+                                <span>{isLoggingOut ? "Logging out..." : "Logout"}</span>
+                            </button>
+                        </div>
+                    )}
+                </div>
             </div>
         </header>
     );

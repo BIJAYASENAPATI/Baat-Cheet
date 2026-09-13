@@ -8,10 +8,12 @@ import {
 } from "../../api/userApi";
 import { extractUserFromResponse } from "../../utils/userHelpers";
 import { syncUserFromResponse } from "../../utils/syncUser";
+import { useLogout } from "../../hooks/useLogout";
 
 function Profile() {
     const dispatch = useDispatch();
     const avatarInputRef = useRef(null);
+    const { logout, isLoggingOut } = useLogout();
 
     const { data, isLoading, isFetching, isError, error, refetch } = useGetMyProfileQuery();
     const [updateMyProfile, { isLoading: isUpdating }] = useUpdateMyProfileMutation();
@@ -162,12 +164,23 @@ function Profile() {
                     <p className="profile-header-desc">View and manage your account details</p>
                 </div>
 
-                {/* Right: Edit Profile Action Button */}
+                {/* Right: Edit Profile & Logout Action Buttons */}
                 <div className="profile-header-right">
                     {!isEditing ? (
-                        <button type="button" className="profile-action-btn edit" onClick={() => setIsEditing(true)}>
-                            ✏️ Edit Profile
-                        </button>
+                        <div className="profile-header-actions">
+                            <button type="button" className="profile-action-btn edit" onClick={() => setIsEditing(true)}>
+                                ✏️ Edit Profile
+                            </button>
+                            <button
+                                type="button"
+                                className="profile-action-btn logout"
+                                onClick={logout}
+                                disabled={isLoggingOut}
+                                title="Log out of your account"
+                            >
+                                🚪 {isLoggingOut ? "Logging out..." : "Logout"}
+                            </button>
+                        </div>
                     ) : (
                         <div className="profile-header-actions">
                             <button type="button" className="profile-action-btn cancel" onClick={() => setIsEditing(false)}>
@@ -282,6 +295,31 @@ function Profile() {
                             </div>
                         </div>
                     )}
+                </div>
+
+                {/* Account & Session Section */}
+                <div className="profile-details-section profile-session-section">
+                    <h3 className="profile-section-heading">Session & Security</h3>
+                    <div className="profile-session-card">
+                        <div className="profile-session-info">
+                            <div className="profile-session-title">
+                                <span className="profile-session-icon">🚪</span>
+                                <h4>Log Out of Baat-Cheet</h4>
+                            </div>
+                            <p className="profile-session-desc">
+                                End your active session on this device. Your data and messages remain securely stored.
+                            </p>
+                        </div>
+                        <button
+                            type="button"
+                            className="profile-logout-btn"
+                            onClick={logout}
+                            disabled={isLoggingOut}
+                            title="Log out of your account"
+                        >
+                            {isLoggingOut ? "Logging out..." : "Log Out"}
+                        </button>
+                    </div>
                 </div>
             </div>
         </div>

@@ -7,9 +7,11 @@ import {
 } from "../../api/userApi";
 import { setCurrentUser } from "../../store/slices/authSlice";
 import SettingsSection from "../../components/settings/SettingsSection";
+import { useLogout } from "../../hooks/useLogout";
 
 const ProfileSettings = () => {
     const dispatch = useDispatch();
+    const { logout, isLoggingOut } = useLogout();
     const { data: profile, isLoading, refetch } = useGetMyProfileQuery();
     const [updateProfile, { isLoading: isUpdating }] = useUpdateMyProfileMutation();
     const [uploadAvatar, { isLoading: isUploading }] = useUploadProfileAvatarMutation();
@@ -220,6 +222,23 @@ const ProfileSettings = () => {
                     </button>
                 </div>
             </form>
+
+            <div className="settings-session-box">
+                <div className="settings-session-info">
+                    <h4 className="settings-session-heading">🚪 Session & Account</h4>
+                    <p className="settings-session-desc">
+                        End your current active session on this device.
+                    </p>
+                </div>
+                <button
+                    type="button"
+                    className="settings-save-btn danger-btn settings-session-logout-btn"
+                    onClick={logout}
+                    disabled={isLoggingOut}
+                >
+                    {isLoggingOut ? "Logging out..." : "Log Out"}
+                </button>
+            </div>
         </SettingsSection>
     );
 };
