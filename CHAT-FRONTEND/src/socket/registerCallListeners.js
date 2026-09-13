@@ -224,7 +224,7 @@ export const registerCallListeners = (socket, dispatch, getState) => {
 
     const handleErrorEvent = (payload) => {
         const errorMsg = payload?.error || payload?.message || "";
-        console.error("[Call 📞] Error event received from socket:", errorMsg);
+        console.warn("[Call 📞] Call status event from socket:", errorMsg);
 
         if (
             errorMsg.includes("No matching incoming call") ||
