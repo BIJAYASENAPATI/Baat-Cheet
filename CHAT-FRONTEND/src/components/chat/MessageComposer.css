@@ -8,6 +8,7 @@
     border-top: 1px solid #d1d7db;
     position: relative;
     z-index: 10;
+    flex-shrink: 0;
 }
 
 .message-file-input {
@@ -743,6 +744,15 @@ body.dark-mode .recording-timer {
 }
 
 @media (max-width: 640px) {
+    .chat-composer-area {
+        padding: 6px 10px;
+        padding-bottom: calc(6px + env(safe-area-inset-bottom, 0px));
+        flex-shrink: 0 !important;
+        position: sticky !important;
+        bottom: 0 !important;
+        z-index: 30 !important;
+    }
+
     .composer-popover-backdrop {
         background: rgba(11, 19, 25, 0.45);
         backdrop-filter: blur(4px);
