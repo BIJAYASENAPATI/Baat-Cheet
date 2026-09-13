@@ -1,0 +1,222 @@
+/* =========================================================
+   MUTE NOTIFICATIONS MODAL (WHATSAPP STYLE)
+========================================================= */
+
+.mute-modal-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-color: rgba(15, 23, 42, 0.6);
+    backdrop-filter: blur(4px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 9999;
+    padding: 16px;
+    animation: muteFadeIn 0.15s ease-out;
+}
+
+.mute-modal-container {
+    background: #ffffff;
+    border-radius: 16px;
+    box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.2), 0 10px 10px -5px rgba(0, 0, 0, 0.08);
+    width: 100%;
+    max-width: 380px;
+    overflow: hidden;
+    animation: muteSlideUp 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.mute-modal-header {
+    padding: 24px 24px 12px 24px;
+}
+
+.mute-modal-header h3 {
+    margin: 0 0 8px 0;
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: #0f172a;
+    letter-spacing: -0.01em;
+}
+
+.mute-modal-subtext {
+    margin: 0;
+    font-size: 0.88rem;
+    color: #64748b;
+    line-height: 1.45;
+}
+
+.mute-modal-body {
+    padding: 8px 16px 16px 16px;
+}
+
+.mute-options-list {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.mute-option-item {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 12px 14px;
+    border-radius: 10px;
+    cursor: pointer;
+    user-select: none;
+    transition: background 0.15s ease;
+}
+
+.mute-option-item:hover {
+    background-color: #f1f5f9;
+}
+
+.mute-option-item.selected {
+    background-color: #eff6ff;
+}
+
+.mute-option-item input[type="radio"] {
+    display: none;
+}
+
+.mute-radio-circle {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    border: 2px solid #94a3b8;
+    position: relative;
+    transition: all 0.15s ease;
+    flex-shrink: 0;
+}
+
+.mute-option-item.selected .mute-radio-circle {
+    border-color: #00a884;
+    background-color: #00a884;
+}
+
+.mute-option-item.selected .mute-radio-circle::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #ffffff;
+}
+
+.mute-option-label {
+    font-size: 0.98rem;
+    font-weight: 500;
+    color: #1e293b;
+}
+
+.mute-option-item.selected .mute-option-label {
+    font-weight: 600;
+    color: #0f172a;
+}
+
+.mute-modal-footer {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 12px;
+    padding: 14px 20px;
+    background-color: #f8fafc;
+    border-top: 1px solid #e2e8f0;
+}
+
+.mute-btn {
+    padding: 9px 20px;
+    font-size: 0.92rem;
+    font-weight: 600;
+    border-radius: 8px;
+    border: none;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.mute-btn-cancel {
+    background-color: transparent;
+    color: #00a884;
+}
+
+.mute-btn-cancel:hover {
+    background-color: rgba(0, 168, 132, 0.08);
+}
+
+.mute-btn-confirm {
+    background-color: #00a884;
+    color: #ffffff;
+    box-shadow: 0 2px 6px rgba(0, 168, 132, 0.25);
+}
+
+.mute-btn-confirm:hover {
+    background-color: #008f70;
+}
+
+.mute-btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+/* Dark mode support */
+body.dark-mode .mute-modal-container {
+    background: #233138;
+    box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.5);
+}
+
+body.dark-mode .mute-modal-header h3 {
+    color: #e9edef;
+}
+
+body.dark-mode .mute-modal-subtext {
+    color: #8696a0;
+}
+
+body.dark-mode .mute-option-item:hover {
+    background-color: #182229;
+}
+
+body.dark-mode .mute-option-item.selected {
+    background-color: rgba(0, 168, 132, 0.15);
+}
+
+body.dark-mode .mute-radio-circle {
+    border-color: #8696a0;
+}
+
+body.dark-mode .mute-option-label {
+    color: #d1d7db;
+}
+
+body.dark-mode .mute-option-item.selected .mute-option-label {
+    color: #e9edef;
+}
+
+body.dark-mode .mute-modal-footer {
+    background-color: #1c272d;
+    border-top-color: rgba(255, 255, 255, 0.08);
+}
+
+@keyframes muteFadeIn {
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
+    }
+}
+
+@keyframes muteSlideUp {
+    from {
+        transform: translateY(12px) scale(0.97);
+        opacity: 0;
+    }
+    to {
+        transform: translateY(0) scale(1);
+        opacity: 1;
+    }
+}

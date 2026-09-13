@@ -395,6 +395,118 @@ body.dark-mode .chat-placeholder p {
     color: #8696a0;
 }
 
+/* =========================================================
+   SELECTION MODE HEADER & ACTIONS
+========================================================= */
+.chat-list-selection-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    min-height: 40px;
+    animation: selectionFadeIn 0.18s ease-out;
+}
+
+@keyframes selectionFadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(-4px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.chat-list-selection-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.chat-selection-count-text {
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: #0f172a;
+    letter-spacing: -0.01em;
+}
+
+.chat-list-selection-actions {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.chat-selection-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    border: none;
+    background: transparent;
+    color: #475569;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.chat-selection-btn:hover {
+    background: #f1f5f9;
+    color: #0f172a;
+}
+
+.chat-selection-btn:active {
+    transform: scale(0.92);
+}
+
+.chat-selection-btn.back-btn {
+    color: #0f172a;
+}
+
+.chat-selection-more-wrapper {
+    position: relative;
+}
+
+.chat-selection-dropdown-menu {
+    position: absolute;
+    top: calc(100% + 6px);
+    right: 0;
+    width: 210px;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.15), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+    padding: 6px;
+    z-index: 1100;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    animation: selectionFadeIn 0.15s ease-out;
+}
+
+body.dark-mode .chat-selection-count-text {
+    color: #e9edef;
+}
+
+body.dark-mode .chat-selection-btn {
+    color: #aebac1;
+}
+
+body.dark-mode .chat-selection-btn:hover {
+    background: #202c33;
+    color: #ffffff;
+}
+
+body.dark-mode .chat-selection-btn.back-btn {
+    color: #e9edef;
+}
+
+body.dark-mode .chat-selection-dropdown-menu {
+    background: #233138;
+    border-color: rgba(255, 255, 255, 0.1);
+}
+
 /* Mobile & Tablet Responsiveness */
 @media (max-width: 900px) {
     .chat-page {

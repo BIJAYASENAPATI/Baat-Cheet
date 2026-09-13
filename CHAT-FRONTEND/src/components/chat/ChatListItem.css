@@ -10,6 +10,46 @@
     background: #ffffff;
     border: 1px solid transparent;
     transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+    touch-action: pan-y;
+    -webkit-touch-callout: none;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+.chat-list-item-wrapper.chat-item-selected {
+    background: #eef2ff !important;
+    border-color: #93c5fd !important;
+}
+
+.chat-list-item-wrapper.chat-item-selected .chat-title-text {
+    color: #1d4ed8 !important;
+}
+
+.chat-selected-check-badge {
+    position: absolute;
+    bottom: -2px;
+    right: -2px;
+    width: 20px;
+    height: 20px;
+    background-color: #25d366;
+    color: #ffffff;
+    border: 2px solid #ffffff;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+    animation: badgePop 0.18s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    z-index: 2;
+}
+
+@keyframes badgePop {
+    from {
+        transform: scale(0);
+    }
+    to {
+        transform: scale(1);
+    }
 }
 
 .chat-list-item-wrapper:hover,

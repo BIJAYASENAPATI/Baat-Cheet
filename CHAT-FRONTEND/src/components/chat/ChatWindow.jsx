@@ -658,6 +658,13 @@ function ChatWindow({
             }
         };
 
+        const handleChatCleared = (data) => {
+            if (Number(data?.chatId) === Number(chatId)) {
+                setRealtimeMessages([]);
+                refetchMessages();
+            }
+        };
+
         socket.on("receiveMessage", handleReceiveMessage);
         socket.on("updateMessage", handleUpdateMessage);
         socket.on("message_updated", handleUpdateMessage);
@@ -674,6 +681,7 @@ function ChatWindow({
         socket.on("messageBatchStarUpdated", handleMessageBatchStarUpdated);
         socket.on("liveLocationUpdate", handleLiveLocationUpdate);
         socket.on("liveLocationStopped", handleLiveLocationStopped);
+        socket.on("chatCleared", handleChatCleared);
 
         return () => {
             socket.off("receiveMessage", handleReceiveMessage);
@@ -692,11 +700,12 @@ function ChatWindow({
             socket.off("messageBatchStarUpdated", handleMessageBatchStarUpdated);
             socket.off("liveLocationUpdate", handleLiveLocationUpdate);
             socket.off("liveLocationStopped", handleLiveLocationStopped);
+            socket.off("chatCleared", handleChatCleared);
         };
-    }, [chatId, currentUser?.phone_number, dispatch, refetchPinnedMessages]);
+    }, [chatId, currentUser?.phone_number, dispatch, refetchPinnedMessages, refetchMessages]);
 
 
-    // Merge REST messages with realtime messages & deduplicate by message.id
+    // Merge REST messages with realtime messages & deduplicate by message.id and system action
     const combinedMessages = useMemo(() => {
         const history = Array.isArray(rawMessages) ? rawMessages : [];
         const map = new Map();
@@ -714,8 +723,22 @@ function ChatWindow({
             }
         });
 
-        const all = Array.from(map.values());
-        return all.sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
+        const all = Array.from(map.values()).sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
+
+        // Deduplicate duplicate FRIEND_REQUEST_ACCEPTED system messages so it shows at most once
+        let seenFriendReqSysMsg = false;
+        return all.filter((msg) => {
+            if (msg.type === "SYSTEM") {
+                try {
+                    const parsed = typeof msg.content === "string" ? JSON.parse(msg.content) : msg.content;
+                    if (parsed?.action === "FRIEND_REQUEST_ACCEPTED") {
+                        if (seenFriendReqSysMsg) return false;
+                        seenFriendReqSysMsg = true;
+                    }
+                } catch (_) {}
+            }
+            return true;
+        });
     }, [rawMessages, realtimeMessages, hiddenMessageIds]);
 
     const messagesToRender = useMemo(() => {
@@ -1858,17 +1881,6 @@ function ChatWindow({
                                             <span>{chat?.chat_type === "GROUP" ? "Group Info" : "View Profile"}</span>
                                         </button>
 
-                                        <button
-                                            type="button"
-                                            className="header-dropdown-item"
-                                            onClick={() => {
-                                                setShowMoreMenu(false);
-                                                handleStartSelection(null);
-                                            }}
-                                        >
-                                            <span className="dropdown-icon">☑️</span>
-                                            <span>Select messages</span>
-                                        </button>
 
                                         {chat?.chat_type !== "GROUP" && displayData?.otherParticipant && (
                                             <button

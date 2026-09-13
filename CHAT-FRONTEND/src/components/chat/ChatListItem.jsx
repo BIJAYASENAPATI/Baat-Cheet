@@ -13,8 +13,12 @@ function ChatListItem({
     chat,
     currentUser,
     selected = false,
+    isChatSelected = false,
+    isSelectionMode = false,
     unreadCount = 0,
     onSelect,
+    onStartSelection,
+    onToggleSelect,
     onPin,
     onUnpin,
     onFavourite,
@@ -35,6 +39,13 @@ function ChatListItem({
     const [openUpward, setOpenUpward] = useState(false);
     const menuRef = useRef(null);
 
+    const longPressTimerRef = useRef(null);
+    const longPressTriggeredRef = useRef(false);
+    const pointerStartRef = useRef({ x: 0, y: 0 });
+
+    const LONG_PRESS_MS = 420;
+    const MOVE_THRESHOLD = 10;
+
     const { data: contactsData } = useGetContactsQuery();
     const contactsMap = contactsData?.contactMap || {};
 
@@ -49,8 +60,6 @@ function ChatListItem({
     const { isPinned, isMuted, isArchived, isFavourite: isFavSetting } = participantSettings;
     const isFavourite = Boolean(isFavSetting || chat?.is_favourite);
     const isCurrentlyArchived = Boolean(chat?.is_archived || isArchived);
-
-
 
     const initial = title.trim().charAt(0).toUpperCase() || "C";
     const displayUnreadCount = Number(chat?.unread_count ?? chat?.unreadCount ?? unreadCount ?? 0);
@@ -88,34 +97,119 @@ function ChatListItem({
         };
     }, [showMenu]);
 
+    const handlePointerDown = (e) => {
+        if (e.pointerType === "mouse") return;
+
+        longPressTriggeredRef.current = false;
+        pointerStartRef.current = {
+            x: e.clientX,
+            y: e.clientY,
+        };
+
+        clearTimeout(longPressTimerRef.current);
+
+        longPressTimerRef.current = setTimeout(() => {
+            longPressTriggeredRef.current = true;
+            if (isSelectionMode) {
+                onToggleSelect?.(chat.id);
+            } else {
+                onStartSelection?.(chat);
+            }
+
+            if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") {
+                try {
+                    if (!navigator.userActivation || navigator.userActivation.hasBeenActive) {
+                        navigator.vibrate(30);
+                    }
+                } catch (_) {}
+            }
+        }, LONG_PRESS_MS);
+    };
+
+    const handlePointerMove = (e) => {
+        if (e.pointerType === "mouse") return;
+        const dx = Math.abs(e.clientX - pointerStartRef.current.x);
+        const dy = Math.abs(e.clientY - pointerStartRef.current.y);
+
+        if (dx > MOVE_THRESHOLD || dy > MOVE_THRESHOLD) {
+            clearTimeout(longPressTimerRef.current);
+        }
+    };
+
+    const handlePointerUp = (e) => {
+        if (e.pointerType === "mouse") return;
+        clearTimeout(longPressTimerRef.current);
+    };
+
+    const handlePointerCancel = (e) => {
+        if (e.pointerType === "mouse") return;
+        clearTimeout(longPressTimerRef.current);
+    };
+
+    useEffect(() => {
+        return () => {
+            clearTimeout(longPressTimerRef.current);
+        };
+    }, []);
+
+    const handleItemClick = (e) => {
+        if (longPressTriggeredRef.current) {
+            e.preventDefault();
+            e.stopPropagation();
+            longPressTriggeredRef.current = false;
+            return;
+        }
+
+        if (isSelectionMode) {
+            e.preventDefault();
+            e.stopPropagation();
+            onToggleSelect?.(chat.id);
+            return;
+        }
+
+        onSelect?.(chat);
+    };
+
     return (
         <div
             ref={menuRef}
-            className={`chat-list-item-wrapper ${selected ? "selected" : ""} ${showMenu ? "menu-open" : ""}`}
+            className={`chat-list-item-wrapper ${selected ? "selected" : ""} ${isChatSelected ? "chat-item-selected" : ""} ${showMenu ? "menu-open" : ""}`}
+            onPointerDown={handlePointerDown}
+            onPointerMove={handlePointerMove}
+            onPointerUp={handlePointerUp}
+            onPointerCancel={handlePointerCancel}
         >
             <button
                 type="button"
-                className={`chat-list-item ${selected ? "selected" : ""}`}
-                onClick={() => onSelect?.(chat)}
+                className={`chat-list-item ${selected ? "selected" : ""} ${isChatSelected ? "chat-item-selected" : ""}`}
+                onClick={handleItemClick}
             >
                 <div
                     className="chat-list-avatar"
                     onClick={(e) => {
+                        if (isSelectionMode) return;
                         if (!isGroup && counterpartPhone) {
                             e.stopPropagation();
                             navigate(`/users/${encodeURIComponent(counterpartPhone)}`);
                         }
                     }}
-                    title={!isGroup && counterpartPhone ? "View profile" : ""}
-                    style={!isGroup && counterpartPhone ? { cursor: "pointer" } : {}}
+                    title={!isGroup && counterpartPhone && !isSelectionMode ? "View profile" : ""}
+                    style={!isGroup && counterpartPhone && !isSelectionMode ? { cursor: "pointer" } : {}}
                 >
                     {avatarUrl ? (
                         <img src={avatarUrl} alt={`${title} avatar`} width="48" height="48" crossOrigin="anonymous" referrerPolicy="no-referrer" />
                     ) : (
                         <span>{isGroup ? "G" : initial}</span>
                     )}
-                    {isOnline && (
+                    {isOnline && !isChatSelected && (
                         <span className="chat-avatar-online-dot" title="Online" />
+                    )}
+                    {isChatSelected && (
+                        <span className="chat-selected-check-badge" title="Selected">
+                            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+                                <polyline points="20 6 9 17 4 12" />
+                            </svg>
+                        </span>
                     )}
                 </div>
 
@@ -145,24 +239,26 @@ function ChatListItem({
             </button>
 
             {/* Hover Chevron Trigger Icon */}
-            <button
-                type="button"
-                className={`chat-list-dropdown-trigger ${showMenu ? "active" : ""}`}
-                title="Chat options"
-                onClick={(e) => {
-                    e.stopPropagation();
-                    if (!showMenu && menuRef.current) {
-                        const rect = menuRef.current.getBoundingClientRect();
-                        const spaceBelow = window.innerHeight - rect.bottom;
-                        setOpenUpward(spaceBelow < 220);
-                    }
-                    setShowMenu((prev) => !prev);
-                }}
-            >
-                <svg viewBox="0 0 18 18" width="16" height="16" fill="currentColor">
-                    <path fillRule="evenodd" clipRule="evenodd" d="M3.3 6.3a.75.75 0 0 1 1.06 0L9 10.94l4.64-4.64a.75.75 0 1 1 1.06 1.06l-5.17 5.17a.75.75 0 0 1-1.06 0L3.3 7.36a.75.75 0 0 1 0-1.06z" />
-                </svg>
-            </button>
+            {!isSelectionMode && (
+                <button
+                    type="button"
+                    className={`chat-list-dropdown-trigger ${showMenu ? "active" : ""}`}
+                    title="Chat options"
+                    onClick={(e) => {
+                        e.stopPropagation();
+                        if (!showMenu && menuRef.current) {
+                            const rect = menuRef.current.getBoundingClientRect();
+                            const spaceBelow = window.innerHeight - rect.bottom;
+                            setOpenUpward(spaceBelow < 220);
+                        }
+                        setShowMenu((prev) => !prev);
+                    }}
+                >
+                    <svg viewBox="0 0 18 18" width="16" height="16" fill="currentColor">
+                        <path fillRule="evenodd" clipRule="evenodd" d="M3.3 6.3a.75.75 0 0 1 1.06 0L9 10.94l4.64-4.64a.75.75 0 1 1 1.06 1.06l-5.17 5.17a.75.75 0 0 1-1.06 0L3.3 7.36a.75.75 0 0 1 0-1.06z" />
+                    </svg>
+                </button>
+            )}
 
             {/* WhatsApp Context Dropdown Menu */}
             {showMenu && (

@@ -350,23 +350,18 @@ router.get("/", async (req, res) => {
               },
             ]);
             syncChatId = newChat.id;
-          }
 
-          if (syncChatId) {
-            const count = await Message.count({ where: { chat_id: syncChatId } });
-            if (count === 0) {
-              await Message.create({
-                chat_id: syncChatId,
-                sender_id: friendship.receiver,
-                type: "SYSTEM",
-                content: JSON.stringify({
-                  action: "FRIEND_REQUEST_ACCEPTED",
-                  actor: friendship.receiver,
-                  target: friendship.sender,
-                }),
-                status: "SENT",
-              });
-            }
+            await Message.create({
+              chat_id: syncChatId,
+              sender_id: friendship.receiver,
+              type: "SYSTEM",
+              content: JSON.stringify({
+                action: "FRIEND_REQUEST_ACCEPTED",
+                actor: friendship.receiver,
+                target: friendship.sender,
+              }),
+              status: "SENT",
+            });
           }
         }
       }
@@ -1839,15 +1834,62 @@ router.delete("/:id/clear",
         return res.status(403).json({ error: "You are not a participant of this chat" });
       }
 
-      const messages = await Message.findAll({ where: { chat_id: chatId }, attributes: ["id"] });
-      const messageIds = messages.map((m) => m.id);
-
-      if (messageIds.length > 0) {
-        await MessageReaction.destroy({ where: { message_id: { [Op.in]: messageIds } } });
-        await StarredMessage.destroy({ where: { message_id: { [Op.in]: messageIds } } });
-        await Message.update({ reply_to_id: null }, { where: { chat_id: chatId } });
-        await Message.destroy({ where: { chat_id: chatId } });
+      const allMessages = await Message.findAll({ where: { chat_id: chatId } });
+      
+      // Identify single FRIEND_REQUEST_ACCEPTED system message if present
+      let keptSysMsgId = null;
+      for (const m of allMessages) {
+        if (m.type === "SYSTEM") {
+          try {
+            const parsed = typeof m.content === "string" ? JSON.parse(m.content) : m.content;
+            if (parsed?.action === "FRIEND_REQUEST_ACCEPTED") {
+              if (!keptSysMsgId) {
+                keptSysMsgId = m.id;
+              }
+            }
+          } catch (_) {}
+        }
       }
+
+      const messageIdsToDelete = allMessages
+        .filter((m) => m.id !== keptSysMsgId)
+        .map((m) => m.id);
+
+      if (messageIdsToDelete.length > 0) {
+        await MessageReaction.destroy({ where: { message_id: { [Op.in]: messageIdsToDelete } } });
+        await StarredMessage.destroy({ where: { message_id: { [Op.in]: messageIdsToDelete } } });
+        await Message.update({ reply_to_id: null }, { where: { id: { [Op.in]: messageIdsToDelete } } });
+        await Message.destroy({ where: { id: { [Op.in]: messageIdsToDelete } } });
+      }
+
+      // If no system message existed at all for direct chat with 2 friends, create single clean one
+      if (!keptSysMsgId) {
+        const chat = await Chat.findByPk(chatId, {
+          include: [{ model: ChatParticipant, as: "participants" }],
+        });
+        if (chat && chat.chat_type === "DIRECT" && chat.participants?.length === 2) {
+          const senderId = chat.participants[0].user_id;
+          const targetId = chat.participants[1].user_id;
+          await Message.create({
+            chat_id: chatId,
+            sender_id: senderId,
+            type: "SYSTEM",
+            content: JSON.stringify({
+              action: "FRIEND_REQUEST_ACCEPTED",
+              actor: senderId,
+              target: targetId,
+            }),
+            status: "SENT",
+          });
+        }
+      }
+
+      try {
+        const io = getIO();
+        if (io) {
+          io.to(`chat:${chatId}`).emit("chatCleared", { chatId });
+        }
+      } catch (_) {}
 
       return res.status(200).json({ message: "Chat messages cleared successfully" });
     } catch (error) {

@@ -585,9 +585,11 @@ function MessageBubble({
 
             onStartSelection?.(message.id);
 
-            if (navigator.vibrate) {
+            if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") {
                 try {
-                    navigator.vibrate(25);
+                    if (!navigator.userActivation || navigator.userActivation.hasBeenActive) {
+                        navigator.vibrate(25);
+                    }
                 } catch {}
             }
 
