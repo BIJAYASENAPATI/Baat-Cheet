@@ -742,6 +742,40 @@ body.dark-mode .chat-header-btn.group-call-btn:hover {
     color: #fca5a5;
 }
 
+@media (max-width: 600px) {
+    .chat-selection-header {
+        height: 56px;
+        padding: 0 8px;
+    }
+
+    .chat-selection-left {
+        gap: 12px;
+    }
+
+    .chat-selection-close-btn {
+        width: 36px;
+        height: 36px;
+    }
+
+    .chat-selection-count {
+        font-size: 1.1rem;
+    }
+
+    .chat-selection-actions {
+        gap: 2px;
+    }
+
+    .chat-selection-actions .chat-header-btn {
+        width: 36px;
+        height: 36px;
+    }
+
+    .chat-selection-actions .chat-header-btn svg {
+        width: 19px;
+        height: 19px;
+    }
+}
+
 body.dark-mode .chat-selection-header {
     background: #1f2c34;
     border-bottom-color: #2a3942;
