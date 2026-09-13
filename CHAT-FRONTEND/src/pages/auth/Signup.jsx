@@ -251,13 +251,10 @@ function Signup() {
 
             <div className="auth-card">
 
-                <h1>
-                    Create Account
-                </h1>
-
-                <p>
-                    Join Baat-Cheet
-                </p>
+                <div className="auth-header">
+                    <h1>Create Account</h1>
+                    <p>Join Baat-Cheet</p>
+                </div>
 
 
                 {error && (

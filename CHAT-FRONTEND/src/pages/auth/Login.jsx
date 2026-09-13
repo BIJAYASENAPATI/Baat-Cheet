@@ -292,13 +292,10 @@ function Login() {
 
             <div className="auth-card">
 
-                <h1>
-                    Login
-                </h1>
-
-                <p>
-                    Welcome back to Baat-Cheet
-                </p>
+                <div className="auth-header">
+                    <h1>Login</h1>
+                    <p>Welcome back to Baat-Cheet</p>
+                </div>
 
                 {/* MAINTENANCE MODE BANNER */}
                 {systemStatus?.maintenance_mode && (
