@@ -200,17 +200,6 @@
     background: #008f6f;
 }
 
-.profile-action-btn.logout {
-    background: #fee2e2;
-    color: #dc2626;
-    border: 1px solid rgba(220, 38, 38, 0.2);
-}
-
-.profile-action-btn.logout:hover:not(:disabled) {
-    background: #fecaca;
-    color: #b91c1c;
-}
-
 .profile-action-btn.cancel {
     background: #f1f5f9;
     color: #475569;
@@ -561,17 +550,6 @@ body.dark-mode .profile-action-btn.cancel {
 
 body.dark-mode .profile-action-btn.cancel:hover {
     background: #3b4a54;
-}
-
-body.dark-mode .profile-action-btn.logout {
-    background: rgba(239, 68, 68, 0.12);
-    color: #f87171;
-    border-color: rgba(239, 68, 68, 0.25);
-}
-
-body.dark-mode .profile-action-btn.logout:hover:not(:disabled) {
-    background: #ef4444;
-    color: #ffffff;
 }
 
 body.dark-mode .profile-session-card {

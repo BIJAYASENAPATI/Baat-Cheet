@@ -164,23 +164,12 @@ function Profile() {
                     <p className="profile-header-desc">View and manage your account details</p>
                 </div>
 
-                {/* Right: Edit Profile & Logout Action Buttons */}
+                {/* Right: Edit Profile Action Button */}
                 <div className="profile-header-right">
                     {!isEditing ? (
-                        <div className="profile-header-actions">
-                            <button type="button" className="profile-action-btn edit" onClick={() => setIsEditing(true)}>
-                                ✏️ Edit Profile
-                            </button>
-                            <button
-                                type="button"
-                                className="profile-action-btn logout"
-                                onClick={logout}
-                                disabled={isLoggingOut}
-                                title="Log out of your account"
-                            >
-                                🚪 {isLoggingOut ? "Logging out..." : "Logout"}
-                            </button>
-                        </div>
+                        <button type="button" className="profile-action-btn edit" onClick={() => setIsEditing(true)}>
+                            ✏️ Edit Profile
+                        </button>
                     ) : (
                         <div className="profile-header-actions">
                             <button type="button" className="profile-action-btn cancel" onClick={() => setIsEditing(false)}>
