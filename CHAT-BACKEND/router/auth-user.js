@@ -17,7 +17,7 @@ const { generateOtp, hashOtp, getOtpExpiry, } = require("../utils/emailOtp");
 const validate = require("../middleware/validate");
 const validators = require("../middleware/validators");
 
-const { sendPasswordResetEmail, sendEmailVerificationEmail, } = require("../utils/mailer");
+const { sendPasswordResetEmail, sendEmailVerificationEmail, sendVerificationSuccessEmail, } = require("../utils/mailer");
 
 
 // ============================================================
@@ -258,7 +258,19 @@ router.post("/verify-email-otp", verifyEmailOtpLimiter,
       await user.save();
 
       // ========================================================
-      // 8. Success response
+      // 8. Send Verification Success Email (non-blocking notification)
+      try {
+        await sendVerificationSuccessEmail(user.email, user.display_name);
+        console.log(`✅ Verification success email sent to ${user.email}`);
+      } catch (mailError) {
+        console.error(
+          "[VERIFICATION SUCCESS EMAIL ERROR]",
+          mailError.message
+        );
+      }
+
+      // ========================================================
+      // 9. Success response
       return res.status(200).json({ message: "Email verified successfully. You can now log in.", });
 
     } catch (error) {

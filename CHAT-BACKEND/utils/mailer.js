@@ -161,9 +161,57 @@ If you did not request a password reset, you can safely ignore this email.`.trim
     });
 }
 
+// ============================================================
+// VERIFICATION SUCCESS EMAIL
+// ============================================================
+async function sendVerificationSuccessEmail(toEmail, displayName) {
+    const cleanRecipient = String(toEmail || "").trim().toLowerCase();
+    const name = displayName && displayName.trim() ? displayName.trim() : "there";
+    const subject = "Your Baat Cheet account is verified";
+
+    const textContent = `Welcome to Baat Cheet
+
+Hi ${name},
+
+Your email has been verified successfully.
+
+Your Baat Cheet account is now ready to use.
+You can now sign in and start chatting.
+
+Welcome to Baat Cheet!
+
+Thanks,
+Baat Cheet Team`.trim();
+
+    const htmlContent = `
+      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 24px; border: 1px solid #e2e8f0; border-radius: 12px; background-color: #ffffff; color: #222;">
+        <h2 style="color: #2563eb; margin-top: 0; margin-bottom: 16px;">Welcome to Baat Cheet</h2>
+        <p style="font-size: 15px; line-height: 1.6;">Hi <strong>${name}</strong>,</p>
+        <p style="font-size: 15px; line-height: 1.6;">Your email has been verified successfully.</p>
+        <p style="font-size: 15px; line-height: 1.6;">Your Baat Cheet account is now ready to use. You can now sign in and start chatting.</p>
+        <p style="font-size: 15px; line-height: 1.6; margin-top: 24px; font-weight: bold; color: #16a34a;">
+          Welcome to Baat Cheet!
+        </p>
+        <hr style="border: none; border-top: 1px solid #e2e8f0; margin: 24px 0;" />
+        <p style="color: #64748b; font-size: 13px; margin-bottom: 0;">
+          Thanks,<br />
+          <strong>Baat Cheet Team</strong>
+        </p>
+      </div>
+    `;
+
+    return sendViaBrevo({
+        toEmail: cleanRecipient,
+        subject,
+        htmlContent,
+        textContent,
+    });
+}
+
 module.exports = {
     sendOtpEmail: sendEmailVerificationEmail,
     sendEmailVerificationEmail,
+    sendVerificationSuccessEmail,
     sendPasswordResetEmail,
     verifyMailConnection,
 };
