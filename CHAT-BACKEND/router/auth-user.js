@@ -133,19 +133,11 @@ router.post("/signup", strictLimiter,
         await sendEmailVerificationEmail(newUser.email, otp);
       } catch (mailError) {
         console.error("Signup verification email failed:", mailError.message);
+        console.log(`🔑 [FALLBACK OTP] Signup OTP for ${newUser.email} is: ${otp} (Valid for 60 seconds)`);
 
-        // The OTP was never delivered.
-        // Invalidate it so an undelivered OTP cannot remain active.
-        newUser.verification_token = null;
-        newUser.verification_expires = null;
-        newUser.verification_attempts = 0;
-
-        await newUser.save();
-
-        return res.status(503).json({
-          error: "Account created, but verification email could not be sent.",
-          message: "Please request a new verification OTP.",
-          code: "VERIFICATION_EMAIL_FAILED",
+        return res.status(201).json({
+          message: "Account created. Verification email failed to send, please check server logs for OTP.",
+          warning: mailError.message,
         });
       }
 
@@ -365,17 +357,11 @@ router.post("/resend-email-otp", resendEmailOtpLimiter,
 
       } catch (mailError) {
         console.error("Resend verification email failed:", mailError.message);
-
-        // Invalidate OTP because it was not delivered
-        user.verification_token = null;
-        user.verification_expires = null;
-        user.verification_attempts = 0;
-
-        await user.save();
+        console.log(`🔑 [FALLBACK OTP] OTP for ${user.email} is: ${newOtp} (Valid for 60 seconds)`);
 
         return res.status(503).json({
           error: "Verification email could not be sent.",
-          message: "Please try requesting a new OTP later.",
+          message: mailError.message || "Please check MAIL_USER and MAIL_APP_PASSWORD in Render Dashboard.",
           code: "VERIFICATION_EMAIL_FAILED",
         });
       }

@@ -175,10 +175,14 @@ function VerifyEmail() {
                 setTimer(err.data.retry_after);
             }
 
-            const message =
-                err?.data?.error ||
-                err?.data?.message ||
-                "Unable to resend OTP. Please try again.";
+            const errorText = err?.data?.error;
+            const detailText = err?.data?.message;
+            let message = "";
+            if (errorText && detailText && errorText !== detailText) {
+                message = `${errorText} ${detailText}`;
+            } else {
+                message = detailText || errorText || "Unable to resend OTP. Please try again.";
+            }
 
             setError(message);
         }
