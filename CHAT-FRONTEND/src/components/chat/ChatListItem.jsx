@@ -501,21 +501,7 @@ function MessageMediaIcon({ mediaType, callType }) {
                     </svg>
                 </span>
             );
-        case "CALL":
-            return (
-                <span className="chat-preview-media-icon" title="Call">
-                    {callType === "VIDEO" ? (
-                        <svg viewBox="0 0 16 16" width="13" height="13" fill="currentColor">
-                            <path d="M0 4.5A1.5 1.5 0 0 1 1.5 3h7A1.5 1.5 0 0 1 10 4.5v7A1.5 1.5 0 0 1 8.5 13h-7A1.5 1.5 0 0 1 0 11.5v-7z" />
-                            <path d="M12.5 5.06a.5.5 0 0 0-.75-.433L10 5.64v4.72l1.75 1.013a.5.5 0 0 0 .75-.433V5.06z" />
-                        </svg>
-                    ) : (
-                        <svg viewBox="0 0 16 16" width="13" height="13" fill="currentColor">
-                            <path d="M3.654 1.328a.678.678 0 0 0-1.015-.063L1.605 2.3c-.483.484-.661 1.169-.45 1.77a17.568 17.568 0 0 0 4.168 6.608 17.569 17.569 0 0 0 6.608 4.168c.601.211 1.286.033 1.77-.45l1.034-1.034a.678.678 0 0 0-.063-1.015l-2.307-1.794a.678.678 0 0 0-.58-.122l-2.19.547a1.745 1.745 0 0 1-1.657-.459L5.47 8.046a1.745 1.745 0 0 1-.46-1.657l.548-2.19a.678.678 0 0 0-.122-.58L3.654 1.328z" />
-                        </svg>
-                    )}
-                </span>
-            );
+
         case "POLL":
             return (
                 <span className="chat-preview-media-icon" title="Poll">
