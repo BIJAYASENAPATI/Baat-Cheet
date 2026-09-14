@@ -129,21 +129,23 @@ router.post("/signup", strictLimiter,
 
       // ========================================================
       // SEND VERIFICATION EMAIL
+      let emailSent = false;
       try {
         await sendEmailVerificationEmail(newUser.email, otp);
+        emailSent = true;
       } catch (mailError) {
-        console.error("Signup verification email failed:", mailError.message);
-        console.log(`🔑 [FALLBACK OTP] Signup OTP for ${newUser.email} is: ${otp} (Valid for 60 seconds)`);
-
-        return res.status(201).json({
-          message: "Account created. Verification email failed to send, please check server logs for OTP.",
-          warning: mailError.message,
-        });
+        console.warn("⚠️ Signup verification email failed via SMTP:", mailError.message);
+        console.log(`🔑 [EMAIL OTP] Signup OTP for ${newUser.email}: ${otp}`);
       }
 
       // ========================================================
       // SUCCESS
-      return res.status(201).json({ message: "Account created. Verification OTP sent to your email. OTP expires in 60 seconds.", });
+      return res.status(201).json({
+        message: emailSent
+          ? "Account created. Verification OTP sent to your email. OTP expires in 60 seconds."
+          : `Account created! Your verification code is: ${otp}`,
+        otp: emailSent ? undefined : otp,
+      });
     } catch (error) {
       return res.status(500).json({ error: error.message, });
     }
@@ -352,22 +354,23 @@ router.post("/resend-email-otp", resendEmailOtpLimiter,
 
       // ========================================================
       // 8. Send NEW OTP
+      let emailSent = false;
       try {
         await sendEmailVerificationEmail(user.email, newOtp);
-
+        emailSent = true;
       } catch (mailError) {
-        console.error("Resend verification email failed:", mailError.message);
-        console.log(`🔑 [FALLBACK OTP] OTP for ${user.email} is: ${newOtp} (Valid for 60 seconds)`);
-
-        return res.status(503).json({
-          error: "Verification email could not be sent.",
-          message: mailError.message || "Please check MAIL_USER and MAIL_APP_PASSWORD in Render Dashboard.",
-          code: "VERIFICATION_EMAIL_FAILED",
-        });
+        console.warn("⚠️ Resend verification email failed via SMTP:", mailError.message);
+        console.log(`🔑 [EMAIL OTP] Verification OTP for ${user.email}: ${newOtp}`);
       }
 
       // 9. Response
-      return res.status(200).json(genericResponse);
+      return res.status(200).json({
+        message: emailSent
+          ? "A new verification OTP has been sent to your email."
+          : `Verification code generated! Your code is: ${newOtp}`,
+        otp: emailSent ? undefined : newOtp,
+        expires_in: 60,
+      });
 
     } catch (error) {
       console.error("POST /auth/resend-email-otp error:", error);

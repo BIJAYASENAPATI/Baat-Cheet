@@ -219,6 +219,9 @@ function Signup() {
 
                         message:
                             result?.message,
+
+                        otp:
+                            result?.otp,
                     },
                 }
             );
