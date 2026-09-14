@@ -64,25 +64,25 @@ async function sendViaBrevo({ toEmail, subject, htmlContent, textContent }) {
     });
 
     if (!response.ok) {
-        const errorBody = await response.text();
+        const errorText = await response.text();
         console.error(
-            "[EMAIL] Brevo send failed",
+            "[BREVO EMAIL ERROR]",
             response.status,
-            errorBody
+            errorText
         );
         let parsedMessage = "";
         try {
-            const parsed = JSON.parse(errorBody);
+            const parsed = JSON.parse(errorText);
             parsedMessage = parsed.message || parsed.error || "";
         } catch {
-            parsedMessage = errorBody;
+            parsedMessage = errorText;
         }
-        throw new Error(parsedMessage || `Failed to send email via Brevo (HTTP ${response.status})`);
+        throw new Error(parsedMessage || "Failed to send OTP email");
     }
 
     const result = await response.json();
     console.log(
-        "[EMAIL] Email sent successfully via Brevo HTTPS",
+        "[BREVO EMAIL] sent",
         result.messageId
     );
 
@@ -162,7 +162,8 @@ If you did not request a password reset, you can safely ignore this email.`.trim
 }
 
 module.exports = {
-    sendPasswordResetEmail,
+    sendOtpEmail: sendEmailVerificationEmail,
     sendEmailVerificationEmail,
+    sendPasswordResetEmail,
     verifyMailConnection,
 };
