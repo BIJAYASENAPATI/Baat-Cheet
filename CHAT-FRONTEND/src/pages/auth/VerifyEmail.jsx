@@ -203,7 +203,7 @@ function VerifyEmail() {
                 </h1>
 
                 <p>
-                    Enter the 6-digit code sent to your email
+                    Enter the 6-digit code sent to {email ? <strong>{email}</strong> : "your email"}
                 </p>
 
 

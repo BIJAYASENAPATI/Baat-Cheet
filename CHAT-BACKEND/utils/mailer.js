@@ -68,7 +68,8 @@ If you did not request a password reset, you can safely ignore this email.`.trim
 // EMAIL VERIFICATION
 // ============================================================
 async function sendEmailVerificationEmail(toEmail, otp) {
-    const subject = "Verify your Baat-Cheet email";
+    const recipient = String(toEmail || "").trim().toLowerCase();
+    const subject = `Baat-Cheet Verification Code: ${otp}`;
 
     const text = `Baat-Cheet Email Verification
 Your verification code is: ${otp}
@@ -76,27 +77,34 @@ Your verification code is: ${otp}
 This code expires in 1 minute.
 Enter this code on the verification page to activate your account.
 
+Recipient: ${recipient}
 If you did not request this, you can ignore this email.`.trim();
 
     const html = `
       <div style="font-family: Arial, sans-serif; max-width: 500px; margin: 0 auto; padding: 24px; border: 1px solid #e2e8f0; border-radius: 12px; background-color: #ffffff;">
         <h2 style="color: #2563eb; margin-top: 0; text-align: center;">Baat-Cheet Email Verification</h2>
-        <p style="color: #475569; font-size: 15px; text-align: center;">Use the 6-digit code below to verify your email address:</p>
+        <p style="color: #475569; font-size: 15px; text-align: center;">Use the 6-digit code below to verify your account (<strong>${recipient}</strong>):</p>
         <div style="background: #f1f5f9; padding: 18px; border-radius: 10px; text-align: center; margin: 24px 0;">
           <span style="font-size: 34px; font-weight: 800; letter-spacing: 8px; color: #0f172a;">${otp}</span>
         </div>
         <p style="color: #64748b; font-size: 13px; text-align: center;">This code will expire in <strong>1 minute</strong>.</p>
         <hr style="border: none; border-top: 1px solid #e2e8f0; margin: 20px 0;" />
-        <p style="color: #94a3b8; font-size: 12px; text-align: center; margin-bottom: 0;">If you did not create a Baat-Cheet account, you can safely ignore this email.</p>
+        <p style="color: #94a3b8; font-size: 12px; text-align: center; margin-bottom: 0;">Sent to ${recipient}. If you did not create a Baat-Cheet account, you can safely ignore this email.</p>
       </div>
     `;
 
-    return sendMailWithTimeout({
-        to: toEmail,
+    console.log(`[SMTP] Sending verification code ${otp} to: ${recipient}`);
+
+    const result = await sendMailWithTimeout({
+        to: recipient,
         subject,
         text,
         html,
+        priority: "high",
     });
+
+    console.log(`[SMTP] Email successfully dispatched to ${recipient}. Accepted:`, result?.accepted);
+    return result;
 }
 
 module.exports = { sendPasswordResetEmail, sendEmailVerificationEmail, verifyMailConnection };
