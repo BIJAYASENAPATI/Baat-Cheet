@@ -153,6 +153,10 @@ function VerifyEmail() {
             return;
         }
 
+        // Start 60-second cooldown immediately so user cannot spam
+        setTimer(60);
+        setOtpSent(true);
+
         try {
             const result = await resendEmailOtp({
                 email: cleanEmail,
@@ -164,10 +168,6 @@ function VerifyEmail() {
                 result?.message ||
                 "A new verification OTP has been sent to your email. Please check your inbox and spam folder."
             );
-            setOtpSent(true);
-
-            // Restart 60-second cooldown timer
-            setTimer(60);
         } catch (err) {
             console.error("Resend OTP error:", err);
 
@@ -304,10 +304,10 @@ function VerifyEmail() {
                             fontSize: "0.92rem",
                         }}
                     >
-                        {isResending
-                            ? "Sending OTP to your email..."
-                            : timer > 0
+                        {timer > 0
                             ? `Resend OTP in ${timer}s`
+                            : isResending
+                            ? "Sending OTP..."
                             : otpSent
                             ? "Resend OTP"
                             : "Send Verification OTP"}

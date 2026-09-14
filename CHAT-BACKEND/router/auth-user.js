@@ -125,6 +125,8 @@ router.post("/signup", strictLimiter,
         verification_attempts: 0,
       });
 
+      console.log(`🔑 [EMAIL OTP] Generated signup verification code for ${newUser.email}: ${otp}`);
+
       // ========================================================
       // SEND VERIFICATION EMAIL
       try {
@@ -353,6 +355,8 @@ router.post("/resend-email-otp", resendEmailOtpLimiter,
 
       await user.save();
 
+
+      console.log(`🔑 [EMAIL OTP] Generated resend verification code for ${user.email}: ${newOtp}`);
 
       // ========================================================
       // 8. Send NEW OTP
