@@ -5,12 +5,6 @@ const criticalEnvVariables = [
     "JWT_SECRET",
 ];
 
-const defaultMailValues = {
-    MAIL_USER: "bijay9692323118@gmail.com",
-    MAIL_APP_PASSWORD: "ucslnibhkpujokyx",
-    MAIL_FROM: "Baat-Cheet <bijay9692323118@gmail.com>",
-};
-
 function validateEnv() {
     const missingCritical = criticalEnvVariables.filter(
         (name) => !process.env[name] || !process.env[name].trim()
@@ -22,13 +16,17 @@ function validateEnv() {
         );
     }
 
-    for (const [key, val] of Object.entries(defaultMailValues)) {
-        if (!process.env[key] || !process.env[key].trim()) {
-            process.env[key] = val;
-        }
+    if (!process.env.BREVO_API_KEY || !process.env.BREVO_API_KEY.trim()) {
+        console.warn("⚠️ Warning: BREVO_API_KEY is not set in environment. Please set BREVO_API_KEY in Render dashboard.");
+    } else {
+        console.log("✅ Brevo API key is configured");
     }
 
-    console.log("✅ Email configuration validated for", process.env.MAIL_USER);
+    if (!process.env.OTP_FROM_EMAIL || !process.env.OTP_FROM_EMAIL.trim()) {
+        console.warn("⚠️ Warning: OTP_FROM_EMAIL is not set in environment. Please set your verified sender email in Render dashboard.");
+    } else {
+        console.log("✅ Sender email configured:", process.env.OTP_FROM_EMAIL);
+    }
 
     console.log("✅ Core environment configuration validated");
 }

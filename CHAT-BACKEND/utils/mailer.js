@@ -1,121 +1,168 @@
-const nodemailer = require("nodemailer");
-const dns = require("dns");
-
-if (dns.setDefaultResultOrder) {
-    dns.setDefaultResultOrder("ipv4first");
-}
-
 // ============================================================
-// MAIL CONFIGURATION
+// BREVO HTTPS TRANSACTIONAL EMAIL SERVICE
+// Runs strictly over HTTPS (Port 443) - 100% compatible with Render Free
+// No outbound SMTP ports (25, 465, 587) are used
 // ============================================================
-const mailUser = process.env.MAIL_USER || "bijay9692323118@gmail.com";
-const mailAppPassword = process.env.MAIL_APP_PASSWORD || "ucslnibhkpujokyx";
-const mailFrom = process.env.MAIL_FROM || `Baat-Cheet <${mailUser}>`;
 
-const transporter = nodemailer.createTransport({
-    host: "smtp.gmail.com",
-    port: 465,
-    secure: true,
-    // CRITICAL FOR RENDER: Render Linux containers do NOT support IPv6 outbound routing.
-    // Force IPv4 to prevent 'connect ENETUNREACH 2404:6800:4003:c0f::6d:465'
-    family: 4,
-    auth: {
-        user: mailUser,
-        pass: mailAppPassword,
-    },
-    connectionTimeout: 15000,
-    greetingTimeout: 15000,
-    socketTimeout: 20000,
-});
+const BREVO_API_URL = "https://api.brevo.com/v3/smtp/email";
 
 async function verifyMailConnection() {
-    if (!mailUser || !mailAppPassword) {
-        console.warn("⚠️ Mail credentials not configured. Email sending will be disabled.");
+    const apiKey = process.env.BREVO_API_KEY;
+    const senderEmail = process.env.OTP_FROM_EMAIL;
+
+    if (!apiKey) {
+        console.warn("⚠️ [EMAIL] BREVO_API_KEY is not configured in environment variables. Please add BREVO_API_KEY and OTP_FROM_EMAIL in your Render dashboard.");
         return;
     }
-    await transporter.verify();
-    console.log("✅ Mail server connection verified for", mailUser);
+
+    console.log(`✅ [EMAIL] Brevo HTTPS email service configured (Sender: ${senderEmail || "configured sender"})`);
 }
 
-function sendMailWithTimeout(mailOptions, timeoutMs = 15000) {
-    const finalOptions = {
-        from: mailOptions.from || mailFrom,
-        ...mailOptions,
+/**
+ * Send an email via Brevo HTTPS REST API
+ */
+async function sendViaBrevo({ toEmail, subject, htmlContent, textContent }) {
+    const apiKey = process.env.BREVO_API_KEY;
+    if (!apiKey || !apiKey.trim()) {
+        throw new Error("BREVO_API_KEY is not configured in environment variables. Please set BREVO_API_KEY in Render dashboard.");
+    }
+
+    const senderEmail = process.env.OTP_FROM_EMAIL;
+    if (!senderEmail || !senderEmail.trim()) {
+        throw new Error("OTP_FROM_EMAIL is not configured in environment variables. Please set your verified sender email in Render dashboard.");
+    }
+
+    const senderName = process.env.OTP_FROM_NAME || "Baat Cheet";
+    const cleanRecipient = String(toEmail || "").trim().toLowerCase();
+
+    const payload = {
+        sender: {
+            name: senderName,
+            email: senderEmail.trim(),
+        },
+        to: [
+            {
+                email: cleanRecipient,
+            },
+        ],
+        subject: subject,
+        htmlContent: htmlContent,
     };
 
-    return Promise.race([
-        transporter.sendMail(finalOptions),
-        new Promise((_, reject) =>
-            setTimeout(
-                () => reject(new Error("Email delivery timed out after 15 seconds. Please check SMTP connectivity.")),
-                timeoutMs
-            )
-        ),
-    ]);
+    if (textContent) {
+        payload.textContent = textContent;
+    }
+
+    const response = await fetch(BREVO_API_URL, {
+        method: "POST",
+        headers: {
+            accept: "application/json",
+            "api-key": apiKey.trim(),
+            "content-type": "application/json",
+        },
+        body: JSON.stringify(payload),
+    });
+
+    if (!response.ok) {
+        const errorBody = await response.text();
+        console.error(
+            "[EMAIL] Brevo send failed",
+            response.status,
+            errorBody
+        );
+        let parsedMessage = "";
+        try {
+            const parsed = JSON.parse(errorBody);
+            parsedMessage = parsed.message || parsed.error || "";
+        } catch {
+            parsedMessage = errorBody;
+        }
+        throw new Error(parsedMessage || `Failed to send email via Brevo (HTTP ${response.status})`);
+    }
+
+    const result = await response.json();
+    console.log(
+        "[EMAIL] Email sent successfully via Brevo HTTPS",
+        result.messageId
+    );
+
+    return result;
+}
+
+// ============================================================
+// EMAIL VERIFICATION OTP
+// ============================================================
+async function sendEmailVerificationEmail(toEmail, otp) {
+    const cleanRecipient = String(toEmail || "").trim().toLowerCase();
+    const subject = "Your Baat Cheet verification code";
+
+    const textContent = `Baat Cheet Email Verification
+Your verification code is: ${otp}
+
+This code will expire in 1 minute.
+Enter this code on the verification page to activate your account.
+
+Recipient: ${cleanRecipient}
+If you did not request this, you can ignore this email.`.trim();
+
+    const htmlContent = `
+      <div style="font-family: Arial, sans-serif; max-width: 500px; margin: 0 auto; padding: 24px; border: 1px solid #e2e8f0; border-radius: 12px; background-color: #ffffff;">
+        <h2 style="color: #2563eb; margin-top: 0; text-align: center;">Baat Cheet Email Verification</h2>
+        <p style="color: #475569; font-size: 15px; text-align: center;">Use the 6-digit code below to verify your account (<strong>${cleanRecipient}</strong>):</p>
+        <div style="background: #f1f5f9; padding: 18px; border-radius: 10px; text-align: center; margin: 24px 0;">
+          <span style="font-size: 34px; font-weight: 800; letter-spacing: 8px; color: #0f172a;">${otp}</span>
+        </div>
+        <p style="color: #64748b; font-size: 13px; text-align: center;">This code will expire in <strong>1 minute</strong>.</p>
+        <hr style="border: none; border-top: 1px solid #e2e8f0; margin: 20px 0;" />
+        <p style="color: #94a3b8; font-size: 12px; text-align: center; margin-bottom: 0;">Sent to ${cleanRecipient}. If you did not create a Baat Cheet account, you can safely ignore this email.</p>
+      </div>
+    `;
+
+    return sendViaBrevo({
+        toEmail: cleanRecipient,
+        subject,
+        htmlContent,
+        textContent,
+    });
 }
 
 // ============================================================
 // PASSWORD RESET
 // ============================================================
 async function sendPasswordResetEmail(toEmail, resetLink) {
-    const subject = "Reset your Baat-Cheet password";
+    const cleanRecipient = String(toEmail || "").trim().toLowerCase();
+    const subject = "Reset your Baat Cheet password";
 
-    const text = `Baat-Cheet Password Reset
+    const textContent = `Baat Cheet Password Reset
 We received a request to reset your password.
 Open the link below to reset your password: ${resetLink}
 
 This password reset link expires in 30 minutes.
 If you did not request a password reset, you can safely ignore this email.`.trim();
 
-    await sendMailWithTimeout({
-        to: toEmail,
-        subject,
-        text,
-    });
-}
-
-// ============================================================
-// EMAIL VERIFICATION
-// ============================================================
-async function sendEmailVerificationEmail(toEmail, otp) {
-    const recipient = String(toEmail || "").trim().toLowerCase();
-    const subject = `Baat-Cheet Verification Code: ${otp}`;
-
-    const text = `Baat-Cheet Email Verification
-Your verification code is: ${otp}
-
-This code expires in 1 minute.
-Enter this code on the verification page to activate your account.
-
-Recipient: ${recipient}
-If you did not request this, you can ignore this email.`.trim();
-
-    const html = `
+    const htmlContent = `
       <div style="font-family: Arial, sans-serif; max-width: 500px; margin: 0 auto; padding: 24px; border: 1px solid #e2e8f0; border-radius: 12px; background-color: #ffffff;">
-        <h2 style="color: #2563eb; margin-top: 0; text-align: center;">Baat-Cheet Email Verification</h2>
-        <p style="color: #475569; font-size: 15px; text-align: center;">Use the 6-digit code below to verify your account (<strong>${recipient}</strong>):</p>
-        <div style="background: #f1f5f9; padding: 18px; border-radius: 10px; text-align: center; margin: 24px 0;">
-          <span style="font-size: 34px; font-weight: 800; letter-spacing: 8px; color: #0f172a;">${otp}</span>
-        </div>
-        <p style="color: #64748b; font-size: 13px; text-align: center;">This code will expire in <strong>1 minute</strong>.</p>
+        <h2 style="color: #2563eb; margin-top: 0; text-align: center;">Baat Cheet Password Reset</h2>
+        <p style="color: #475569; font-size: 15px;">We received a request to reset your password.</p>
+        <p style="text-align: center; margin: 24px 0;">
+          <a href="${resetLink}" style="background-color: #2563eb; color: #ffffff; padding: 12px 24px; text-decoration: none; border-radius: 6px; font-weight: bold; display: inline-block;">Reset Password</a>
+        </p>
+        <p style="color: #64748b; font-size: 13px;">This link will expire in <strong>30 minutes</strong>.</p>
         <hr style="border: none; border-top: 1px solid #e2e8f0; margin: 20px 0;" />
-        <p style="color: #94a3b8; font-size: 12px; text-align: center; margin-bottom: 0;">Sent to ${recipient}. If you did not create a Baat-Cheet account, you can safely ignore this email.</p>
+        <p style="color: #94a3b8; font-size: 12px;">If you did not request a password reset, you can safely ignore this email.</p>
       </div>
     `;
 
-    console.log(`[SMTP] Sending verification code ${otp} to: ${recipient}`);
-
-    const result = await sendMailWithTimeout({
-        to: recipient,
+    return sendViaBrevo({
+        toEmail: cleanRecipient,
         subject,
-        text,
-        html,
-        priority: "high",
+        htmlContent,
+        textContent,
     });
-
-    console.log(`[SMTP] Email successfully dispatched to ${recipient}. Accepted:`, result?.accepted);
-    return result;
 }
 
-module.exports = { sendPasswordResetEmail, sendEmailVerificationEmail, verifyMailConnection };
-
+module.exports = {
+    sendPasswordResetEmail,
+    sendEmailVerificationEmail,
+    verifyMailConnection,
+};
