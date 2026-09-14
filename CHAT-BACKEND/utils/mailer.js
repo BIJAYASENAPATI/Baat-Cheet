@@ -16,7 +16,8 @@ const transporter = nodemailer.createTransport({
 
 async function verifyMailConnection() {
     if (!process.env.MAIL_USER || !process.env.MAIL_APP_PASSWORD) {
-        throw new Error("MAIL_USER or MAIL_APP_PASSWORD is not set in environment.");
+        console.warn("⚠️ Mail credentials (MAIL_USER / MAIL_APP_PASSWORD) not configured in environment. Email sending will be disabled.");
+        return;
     }
     await transporter.verify();
     console.log("✅ Mail server connection verified");
