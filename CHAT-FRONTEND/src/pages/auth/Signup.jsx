@@ -218,10 +218,8 @@ function Signup() {
                             payload.email,
 
                         message:
-                            result?.message,
-
-                        otp:
-                            result?.otp,
+                            result?.message ||
+                            "Account created. A verification code has been sent to your email.",
                     },
                 }
             );

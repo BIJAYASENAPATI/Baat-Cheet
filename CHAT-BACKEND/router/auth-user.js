@@ -129,22 +129,17 @@ router.post("/signup", strictLimiter,
 
       // ========================================================
       // SEND VERIFICATION EMAIL
-      let emailSent = false;
       try {
         await sendEmailVerificationEmail(newUser.email, otp);
-        emailSent = true;
+        console.log(`✅ Signup verification email sent to ${newUser.email}`);
       } catch (mailError) {
-        console.warn("⚠️ Signup verification email failed via SMTP:", mailError.message);
-        console.log(`🔑 [EMAIL OTP] Signup OTP for ${newUser.email}: ${otp}`);
+        console.error("❌ Signup verification email failed:", mailError.message);
       }
 
       // ========================================================
       // SUCCESS
       return res.status(201).json({
-        message: emailSent
-          ? "Account created. Verification OTP sent to your email. OTP expires in 60 seconds."
-          : `Account created! Your verification code is: ${otp}`,
-        otp: emailSent ? undefined : otp,
+        message: "Account created. A verification code has been sent to your email. Code expires in 60 seconds.",
       });
     } catch (error) {
       return res.status(500).json({ error: error.message, });
@@ -354,21 +349,20 @@ router.post("/resend-email-otp", resendEmailOtpLimiter,
 
       // ========================================================
       // 8. Send NEW OTP
-      let emailSent = false;
       try {
         await sendEmailVerificationEmail(user.email, newOtp);
-        emailSent = true;
+        console.log(`✅ Verification email sent to ${user.email}`);
       } catch (mailError) {
-        console.warn("⚠️ Resend verification email failed via SMTP:", mailError.message);
-        console.log(`🔑 [EMAIL OTP] Verification OTP for ${user.email}: ${newOtp}`);
+        console.error("❌ Resend verification email failed:", mailError.message);
+        return res.status(503).json({
+          error: "Verification email could not be sent.",
+          message: mailError.message || "Failed to send email. Please try again.",
+        });
       }
 
       // 9. Response
       return res.status(200).json({
-        message: emailSent
-          ? "A new verification OTP has been sent to your email."
-          : `Verification code generated! Your code is: ${newOtp}`,
-        otp: emailSent ? undefined : newOtp,
+        message: "A verification code has been sent to your email. Please check your inbox and spam folder.",
         expires_in: 60,
       });
 

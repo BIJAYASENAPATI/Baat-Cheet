@@ -3,38 +3,41 @@ const nodemailer = require("nodemailer");
 // ============================================================
 // MAIL CONFIGURATION
 // ============================================================
+const mailUser = process.env.MAIL_USER || "bijay9692323118@gmail.com";
+const mailAppPassword = process.env.MAIL_APP_PASSWORD || "ucslnibhkpujokyx";
+const mailFrom = process.env.MAIL_FROM || `Baat-Cheet <${mailUser}>`;
+
 const transporter = nodemailer.createTransport({
     service: "gmail",
     auth: {
-        user: process.env.MAIL_USER,
-        pass: process.env.MAIL_APP_PASSWORD,
+        user: mailUser,
+        pass: mailAppPassword,
     },
-    connectionTimeout: 8000,
-    greetingTimeout: 8000,
-    socketTimeout: 10000,
+    connectionTimeout: 10000,
+    greetingTimeout: 10000,
+    socketTimeout: 15000,
 });
 
 async function verifyMailConnection() {
-    if (!process.env.MAIL_USER || !process.env.MAIL_APP_PASSWORD) {
-        console.warn("⚠️ Mail credentials (MAIL_USER / MAIL_APP_PASSWORD) not configured in environment. Email sending will be disabled.");
+    if (!mailUser || !mailAppPassword) {
+        console.warn("⚠️ Mail credentials not configured. Email sending will be disabled.");
         return;
     }
     await transporter.verify();
-    console.log("✅ Mail server connection verified");
+    console.log("✅ Mail server connection verified for", mailUser);
 }
 
-function sendMailWithTimeout(mailOptions, timeoutMs = 10000) {
-    if (!process.env.MAIL_USER || !process.env.MAIL_APP_PASSWORD) {
-        return Promise.reject(
-            new Error("Email service is not configured. Please set MAIL_USER and MAIL_APP_PASSWORD in Render environment variables.")
-        );
-    }
+function sendMailWithTimeout(mailOptions, timeoutMs = 15000) {
+    const finalOptions = {
+        from: mailOptions.from || mailFrom,
+        ...mailOptions,
+    };
 
     return Promise.race([
-        transporter.sendMail(mailOptions),
+        transporter.sendMail(finalOptions),
         new Promise((_, reject) =>
             setTimeout(
-                () => reject(new Error("Email delivery timed out. Please verify Gmail App Password on Render.")),
+                () => reject(new Error("Email delivery timed out after 15 seconds. Please check SMTP connectivity.")),
                 timeoutMs
             )
         ),
@@ -55,7 +58,6 @@ This password reset link expires in 30 minutes.
 If you did not request a password reset, you can safely ignore this email.`.trim();
 
     await sendMailWithTimeout({
-        from: process.env.MAIL_FROM || process.env.MAIL_USER,
         to: toEmail,
         subject,
         text,
@@ -71,14 +73,31 @@ async function sendEmailVerificationEmail(toEmail, otp) {
     const text = `Baat-Cheet Email Verification
 Your verification code is: ${otp}
 
-This code expires in 1 minute. If you did not create this account, you can ignore this email.`.trim();
+This code expires in 1 minute.
+Enter this code on the verification page to activate your account.
 
-    await sendMailWithTimeout({
-        from: process.env.MAIL_FROM || process.env.MAIL_USER,
+If you did not request this, you can ignore this email.`.trim();
+
+    const html = `
+      <div style="font-family: Arial, sans-serif; max-width: 500px; margin: 0 auto; padding: 24px; border: 1px solid #e2e8f0; border-radius: 12px; background-color: #ffffff;">
+        <h2 style="color: #2563eb; margin-top: 0; text-align: center;">Baat-Cheet Email Verification</h2>
+        <p style="color: #475569; font-size: 15px; text-align: center;">Use the 6-digit code below to verify your email address:</p>
+        <div style="background: #f1f5f9; padding: 18px; border-radius: 10px; text-align: center; margin: 24px 0;">
+          <span style="font-size: 34px; font-weight: 800; letter-spacing: 8px; color: #0f172a;">${otp}</span>
+        </div>
+        <p style="color: #64748b; font-size: 13px; text-align: center;">This code will expire in <strong>1 minute</strong>.</p>
+        <hr style="border: none; border-top: 1px solid #e2e8f0; margin: 20px 0;" />
+        <p style="color: #94a3b8; font-size: 12px; text-align: center; margin-bottom: 0;">If you did not create a Baat-Cheet account, you can safely ignore this email.</p>
+      </div>
+    `;
+
+    return sendMailWithTimeout({
         to: toEmail,
         subject,
         text,
+        html,
     });
 }
 
-module.exports = { sendPasswordResetEmail, sendEmailVerificationEmail, verifyMailConnection };
+module.exports = { sendPasswordResetEmail, sendEmailVerificationEmail, verifyMailConnection };
+

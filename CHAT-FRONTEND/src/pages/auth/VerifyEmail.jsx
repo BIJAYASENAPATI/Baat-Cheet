@@ -17,11 +17,10 @@ function VerifyEmail() {
         sessionStorage.getItem("pendingVerificationEmail") ||
         "";
 
-    const initialOtp = location.state?.otp ? String(location.state.otp) : "";
     const isFromLogin = Boolean(location.state?.message?.includes("before logging in"));
 
     const [email, setEmail] = useState(initialEmail);
-    const [otp, setOtp] = useState(initialOtp);
+    const [otp, setOtp] = useState("");
 
     const [error, setError] = useState("");
     const [successMessage, setSuccessMessage] = useState(
@@ -165,15 +164,10 @@ function VerifyEmail() {
 
             console.log("Resend OTP successful:", result);
 
-            if (result?.otp) {
-                setOtp(String(result.otp));
-                setSuccessMessage(`Verification code generated: ${result.otp}. Click 'Verify OTP' to activate.`);
-            } else {
-                setSuccessMessage(
-                    result?.message ||
-                    "A new verification OTP has been sent to your email. Please check your inbox and spam folder."
-                );
-            }
+            setSuccessMessage(
+                result?.message ||
+                "A new verification OTP has been sent to your email. Please check your inbox and spam folder."
+            );
         } catch (err) {
             console.error("Resend OTP error:", err);
 
