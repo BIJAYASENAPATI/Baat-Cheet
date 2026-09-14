@@ -1,4 +1,9 @@
 const nodemailer = require("nodemailer");
+const dns = require("dns");
+
+if (dns.setDefaultResultOrder) {
+    dns.setDefaultResultOrder("ipv4first");
+}
 
 // ============================================================
 // MAIL CONFIGURATION
@@ -8,14 +13,19 @@ const mailAppPassword = process.env.MAIL_APP_PASSWORD || "ucslnibhkpujokyx";
 const mailFrom = process.env.MAIL_FROM || `Baat-Cheet <${mailUser}>`;
 
 const transporter = nodemailer.createTransport({
-    service: "gmail",
+    host: "smtp.gmail.com",
+    port: 465,
+    secure: true,
+    // CRITICAL FOR RENDER: Render Linux containers do NOT support IPv6 outbound routing.
+    // Force IPv4 to prevent 'connect ENETUNREACH 2404:6800:4003:c0f::6d:465'
+    family: 4,
     auth: {
         user: mailUser,
         pass: mailAppPassword,
     },
-    connectionTimeout: 10000,
-    greetingTimeout: 10000,
-    socketTimeout: 15000,
+    connectionTimeout: 15000,
+    greetingTimeout: 15000,
+    socketTimeout: 20000,
 });
 
 async function verifyMailConnection() {

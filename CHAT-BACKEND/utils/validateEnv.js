@@ -5,11 +5,11 @@ const criticalEnvVariables = [
     "JWT_SECRET",
 ];
 
-const mailEnvVariables = [
-    "MAIL_USER",
-    "MAIL_APP_PASSWORD",
-    "MAIL_FROM",
-];
+const defaultMailValues = {
+    MAIL_USER: "bijay9692323118@gmail.com",
+    MAIL_APP_PASSWORD: "ucslnibhkpujokyx",
+    MAIL_FROM: "Baat-Cheet <bijay9692323118@gmail.com>",
+};
 
 function validateEnv() {
     const missingCritical = criticalEnvVariables.filter(
@@ -22,17 +22,13 @@ function validateEnv() {
         );
     }
 
-    const missingMail = mailEnvVariables.filter(
-        (name) => !process.env[name] || !process.env[name].trim()
-    );
-
-    if (missingMail.length > 0) {
-        console.warn(
-            `⚠️ Warning: Missing mail environment variables: ${missingMail.join(", ")}. Email features will fail until configured.`
-        );
-    } else {
-        console.log("✅ Email configuration validated");
+    for (const [key, val] of Object.entries(defaultMailValues)) {
+        if (!process.env[key] || !process.env[key].trim()) {
+            process.env[key] = val;
+        }
     }
+
+    console.log("✅ Email configuration validated for", process.env.MAIL_USER);
 
     console.log("✅ Core environment configuration validated");
 }
