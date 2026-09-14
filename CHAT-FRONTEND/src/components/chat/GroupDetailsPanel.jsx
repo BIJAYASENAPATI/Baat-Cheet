@@ -1113,6 +1113,7 @@ function GroupDetailsPanel({
                                 isUpdatingMetadata
                             }
                             autoFocus
+                            autoComplete="off"
                         />
 
                         <div className="group-rename-actions">

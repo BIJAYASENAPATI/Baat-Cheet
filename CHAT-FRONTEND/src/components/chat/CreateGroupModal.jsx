@@ -371,6 +371,7 @@ function CreateGroupModal({
                             disabled={
                                 isCreating
                             }
+                            autoComplete="off"
                         />
                     </label>
 
@@ -400,6 +401,7 @@ function CreateGroupModal({
                             disabled={
                                 isCreating
                             }
+                            autoComplete="off"
                         />
                     </label>
 

@@ -79,6 +79,7 @@ const PrivacySettings = () => {
                         onChange={(e) => setBlockPhoneInput(e.target.value)}
                         placeholder="Enter phone number to block..."
                         className="form-input"
+                        autoComplete="tel"
                         required
                     />
                     <button

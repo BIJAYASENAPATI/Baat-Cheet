@@ -110,6 +110,7 @@ function ForwardMessageModal({ open, onClose, message, messages, onSuccess }) {
                         value={searchTerm}
                         onChange={(e) => setSearchTerm(e.target.value)}
                         disabled={isSending}
+                        autoComplete="off"
                     />
                 </div>
 

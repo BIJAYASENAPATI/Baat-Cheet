@@ -73,6 +73,7 @@ function EditContactModal({ isOpen, onClose, contactPhone, currentSavedName, def
               placeholder="Enter contact name..."
               autoFocus
               maxLength={60}
+              autoComplete="off"
             />
           </div>
 
