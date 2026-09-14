@@ -17,16 +17,21 @@ function VerifyEmail() {
         sessionStorage.getItem("pendingVerificationEmail") ||
         "";
 
+    const isFromLogin = Boolean(location.state?.message?.includes("before logging in"));
+
     const [email, setEmail] = useState(initialEmail);
     const [otp, setOtp] = useState("");
 
     const [error, setError] = useState("");
     const [successMessage, setSuccessMessage] = useState(
-        location.state?.message || ""
+        isFromLogin
+            ? "Your account was found, but your email is not verified yet. Please click 'Send Verification OTP' below."
+            : location.state?.message || ""
     );
     const [otpError, setOtpError] = useState("");
 
-    const [timer, setTimer] = useState(60);
+    const [timer, setTimer] = useState(isFromLogin ? 0 : 60);
+    const [otpSent, setOtpSent] = useState(!isFromLogin);
 
     const [verifyEmailOtp, { isLoading: isVerifying }] =
         useVerifyEmailOtpMutation();
@@ -157,8 +162,9 @@ function VerifyEmail() {
 
             setSuccessMessage(
                 result?.message ||
-                "A new verification OTP has been sent to your email."
+                "A new verification OTP has been sent to your email. Please check your inbox and spam folder."
             );
+            setOtpSent(true);
 
             // Restart 60-second cooldown timer
             setTimer(60);
@@ -278,10 +284,9 @@ function VerifyEmail() {
 
 
                 {/* RESEND OTP ACTION */}
-
                 <div style={{ marginTop: "20px", textAlign: "center" }}>
-                    <p style={{ margin: "0 0 8px 0" }}>
-                        Didn't receive the code?
+                    <p style={{ margin: "0 0 8px 0", color: "#64748b", fontSize: "0.9rem" }}>
+                        {otpSent ? "Didn't receive the code? Check your Spam folder or" : "Need a verification code?"}
                     </p>
 
                     <button
@@ -291,17 +296,21 @@ function VerifyEmail() {
                         style={{
                             background: "none",
                             border: "none",
-                            color: timer > 0 ? "#888" : "#007bff",
+                            color: timer > 0 ? "#94a3b8" : "#2563eb",
+                            fontWeight: "600",
                             cursor: timer > 0 ? "not-allowed" : "pointer",
-                            padding: "0",
-                            textDecoration: timer > 0 ? "none" : "underline"
+                            padding: "4px 8px",
+                            textDecoration: timer > 0 ? "none" : "underline",
+                            fontSize: "0.92rem",
                         }}
                     >
                         {isResending
-                            ? "Sending new OTP..."
+                            ? "Sending OTP to your email..."
                             : timer > 0
                             ? `Resend OTP in ${timer}s`
-                            : "Resend OTP"}
+                            : otpSent
+                            ? "Resend OTP"
+                            : "Send Verification OTP"}
                     </button>
                 </div>
 
