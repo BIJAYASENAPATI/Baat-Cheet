@@ -317,15 +317,6 @@ function Login() {
                     </div>
                 )}
 
-
-                {/* ERROR NOTIFICATION */}
-
-                {successMessage && !error && (
-                    <div className="auth-success" style={{ marginBottom: "16px", padding: "10px 14px", backgroundColor: "#ecfdf5", color: "#065f46", border: "1px solid #a7f3d0", borderRadius: "6px", fontSize: "0.9rem" }}>
-                        {successMessage}
-                    </div>
-                )}
-
                 {error && (
                     <div className="auth-error">
                         {error}
