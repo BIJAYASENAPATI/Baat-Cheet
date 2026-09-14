@@ -231,6 +231,7 @@ function VerifyEmail() {
                                 setEmail(e.target.value);
                                 setError("");
                             }}
+                            autoComplete="email"
                             disabled={isVerifying || isResending}
                         />
                     </div>

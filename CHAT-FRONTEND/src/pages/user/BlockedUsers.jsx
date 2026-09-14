@@ -115,6 +115,7 @@ function BlockedUsers() {
                             onChange={(e) => setSearchTerm(e.target.value)}
                             placeholder="Filter blocked users by phone number..."
                             className="blocked-users-input"
+                            autoComplete="off"
                             aria-label="Filter blocked users"
                         />
                     </div>

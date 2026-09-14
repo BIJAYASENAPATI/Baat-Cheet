@@ -224,18 +224,37 @@ function Signup() {
             );
 
         } catch (err) {
+            console.error("Signup error:", err);
 
-            console.error(
-                "Signup error:",
-                err
-            );
+            const status = err?.status;
+            const data = err?.data;
 
+            let message = "";
+            if (typeof data?.error === "string") {
+                message = data.error;
+            } else if (typeof data?.message === "string") {
+                message = data.message;
+            } else if (typeof data === "string") {
+                message = data;
+            } else if (typeof err?.error === "string") {
+                message = err.error;
+            } else if (typeof err?.message === "string") {
+                message = err.message;
+            }
 
-            const message =
-                err?.data?.error ||
-                err?.data?.message ||
-                "Unable to create account. Please try again.";
-
+            if (status === 409) {
+                if (message.toLowerCase().includes("phone")) {
+                    message = "This phone number is already registered. Please login instead.";
+                    setFieldErrors((prev) => ({ ...prev, phone_number: "Already registered" }));
+                } else if (message.toLowerCase().includes("email")) {
+                    message = "This email is already registered. Please login instead.";
+                    setFieldErrors((prev) => ({ ...prev, email: "Already registered" }));
+                } else {
+                    message = "An account with this phone number or email already exists. Please login instead.";
+                }
+            } else if (!message) {
+                message = "Unable to create account. Please try again.";
+            }
 
             setError(message);
         }

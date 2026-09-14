@@ -203,6 +203,7 @@ function Profile() {
                                     type="text"
                                     value={formData.display_name}
                                     onChange={(e) => setFormData((p) => ({ ...p, display_name: e.target.value }))}
+                                    autoComplete="name"
                                     required
                                 />
                             </div>
@@ -221,13 +222,13 @@ function Profile() {
 
                             <div className="profile-form-field">
                                 <label htmlFor="profile-disabled-phone">Registered Phone Number</label>
-                                <input id="profile-disabled-phone" name="disabledPhone" type="text" value={user?.phone_number || "-"} disabled className="disabled-input" />
+                                <input id="profile-disabled-phone" name="disabledPhone" type="text" value={user?.phone_number || "-"} disabled autoComplete="tel" className="disabled-input" />
                                 <small className="field-help">Phone number cannot be changed.</small>
                             </div>
 
                             <div className="profile-form-field">
                                 <label htmlFor="profile-disabled-email">Registered Email Address</label>
-                                <input id="profile-disabled-email" name="disabledEmail" type="text" value={user?.email || "-"} disabled className="disabled-input" />
+                                <input id="profile-disabled-email" name="disabledEmail" type="text" value={user?.email || "-"} disabled autoComplete="email" className="disabled-input" />
                                 <small className="field-help">Email address cannot be changed.</small>
                             </div>
                         </form>
