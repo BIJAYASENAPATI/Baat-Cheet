@@ -125,6 +125,8 @@ function Settings() {
                                     </p>
                                 </div>
                                 <input
+                                    id="setting-allow-registration"
+                                    name="allowRegistration"
                                     type="checkbox"
                                     checked={settings.allowRegistration}
                                     onChange={(e) => handleChange("allowRegistration", e.target.checked)}
@@ -142,6 +144,8 @@ function Settings() {
                                     </p>
                                 </div>
                                 <input
+                                    id="setting-maintenance-mode"
+                                    name="maintenanceMode"
                                     type="checkbox"
                                     checked={settings.maintenanceMode}
                                     onChange={(e) => handleChange("maintenanceMode", e.target.checked)}
@@ -150,8 +154,10 @@ function Settings() {
                             </div>
 
                             <div className="form-group">
-                                <label>Max Attachment File Size (MB)</label>
+                                <label htmlFor="setting-max-attachment-mb">Max Attachment File Size (MB)</label>
                                 <input
+                                    id="setting-max-attachment-mb"
+                                    name="maxAttachmentMb"
                                     type="number"
                                     className="form-input"
                                     min={5}
@@ -172,8 +178,10 @@ function Settings() {
                     <div className="admin-card-body">
                         <form onSubmit={handleSave} style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
                             <div className="form-group">
-                                <label>Auto-Flag Report Threshold</label>
+                                <label htmlFor="setting-auto-flag-threshold">Auto-Flag Report Threshold</label>
                                 <input
+                                    id="setting-auto-flag-threshold"
+                                    name="autoFlagThreshold"
                                     type="number"
                                     className="form-input"
                                     min={1}
@@ -187,8 +195,10 @@ function Settings() {
                             </div>
 
                             <div className="form-group">
-                                <label>OTP Resend Cooldown (Seconds)</label>
+                                <label htmlFor="setting-otp-cooldown-seconds">OTP Resend Cooldown (Seconds)</label>
                                 <input
+                                    id="setting-otp-cooldown-seconds"
+                                    name="otpCooldownSeconds"
                                     type="number"
                                     className="form-input"
                                     min={30}
@@ -206,6 +216,8 @@ function Settings() {
                                     </p>
                                 </div>
                                 <input
+                                    id="setting-email-alerts"
+                                    name="emailAlerts"
                                     type="checkbox"
                                     checked={settings.emailAlerts}
                                     onChange={(e) => handleChange("emailAlerts", e.target.checked)}

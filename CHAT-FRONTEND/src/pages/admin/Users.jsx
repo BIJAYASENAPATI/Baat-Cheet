@@ -1,11 +1,104 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useRef, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useGetAdminUsersQuery, useSearchAdminUsersQuery } from "../../api/userApi";
 import AccountStatusBadge from "../../components/admin/AccountStatusBadge";
 import RoleBadge from "../../components/admin/RoleBadge";
 import PresenceBadge from "../../components/admin/PresenceBadge";
 
-const PAGE_SIZE = 50;
+const PAGE_SIZE = 10;
+
+const STATUS_OPTIONS = [
+    { value: "ALL", label: "All Statuses" },
+    { value: "ACTIVE", label: "Active" },
+    { value: "SUSPENDED", label: "Suspended" },
+    { value: "BANNED", label: "Banned" },
+];
+
+const ROLE_OPTIONS = [
+    { value: "ALL", label: "All Roles" },
+    { value: "USER", label: "User" },
+    { value: "SYSTEM_ADMIN", label: "System Admin" },
+];
+
+function AdminFilterSelect({ label, value, onChange, options, minWidth = "140px" }) {
+    const [isOpen, setIsOpen] = useState(false);
+    const dropdownRef = useRef(null);
+
+    useEffect(() => {
+        const handleClickOutside = (e) => {
+            if (dropdownRef.current && !dropdownRef.current.contains(e.target)) {
+                setIsOpen(false);
+            }
+        };
+
+        if (isOpen) {
+            document.addEventListener("mousedown", handleClickOutside);
+            document.addEventListener("touchstart", handleClickOutside);
+        }
+
+        return () => {
+            document.removeEventListener("mousedown", handleClickOutside);
+            document.removeEventListener("touchstart", handleClickOutside);
+        };
+    }, [isOpen]);
+
+    const selectedOption = options.find((opt) => opt.value === value) || options[0];
+
+    return (
+        <div className="admin-filter-select-group">
+            {label && <span className="admin-filter-label">{label}</span>}
+            <div
+                className={`custom-select-wrapper admin-inline-select ${isOpen ? "open" : ""}`}
+                ref={dropdownRef}
+                style={{ minWidth }}
+            >
+                <button
+                    type="button"
+                    className={`custom-select-trigger ${isOpen ? "open" : ""}`}
+                    onClick={() => setIsOpen((prev) => !prev)}
+                    aria-haspopup="listbox"
+                    aria-expanded={isOpen}
+                >
+                    <span className="custom-select-value">
+                        {selectedOption?.label || "Select..."}
+                    </span>
+                    <span className={`custom-select-arrow ${isOpen ? "rotated" : ""}`}>
+                        ▾
+                    </span>
+                </button>
+
+                {isOpen && (
+                    <div
+                        className="custom-select-dropdown"
+                        role="listbox"
+                        onMouseDown={(e) => e.stopPropagation()}
+                        onTouchStart={(e) => e.stopPropagation()}
+                    >
+                        {options.map((opt) => {
+                            const isSelected = opt.value === value;
+                            return (
+                                <button
+                                    key={opt.value}
+                                    type="button"
+                                    className={`custom-select-option ${isSelected ? "selected" : ""}`}
+                                    onClick={() => {
+                                        onChange(opt.value);
+                                        setIsOpen(false);
+                                    }}
+                                    role="option"
+                                    aria-selected={isSelected}
+                                >
+                                    <span>{opt.label}</span>
+                                    {isSelected && <span className="custom-select-check">✓</span>}
+                                </button>
+                            );
+                        })}
+                    </div>
+                )}
+            </div>
+        </div>
+    );
+}
 
 function Users() {
     const navigate = useNavigate();
@@ -35,9 +128,20 @@ function Users() {
         skip: !searchTerm,
     });
 
-    const visibleUsers = searchTerm
-        ? (Array.isArray(searchResults) ? searchResults : [])
-        : (Array.isArray(users) ? users : []);
+    const visibleUsers = useMemo(() => {
+        if (!searchTerm) return Array.isArray(users) ? users : [];
+        if ((isSearching || isSearchFetching) && Array.isArray(users) && users.length > 0) {
+            const term = searchTerm.toLowerCase();
+            const localMatches = users.filter((u) => {
+                const name = (u.display_name || "").toLowerCase();
+                const phone = (u.phone_number || "").toLowerCase();
+                const email = (u.email || "").toLowerCase();
+                return name.includes(term) || phone.includes(term) || email.includes(term);
+            });
+            if (localMatches.length > 0) return localMatches;
+        }
+        return Array.isArray(searchResults) ? searchResults : [];
+    }, [searchTerm, searchResults, users, isSearching, isSearchFetching]);
 
     const filteredUsers = useMemo(() => {
         return visibleUsers.filter((u) => {
@@ -65,47 +169,74 @@ function Users() {
                 </div>
             </div>
 
-            <div className="admin-toolbar" style={{ display: "flex", gap: "14px", flexWrap: "wrap", alignItems: "center" }}>
-                <input
-                    type="search"
-                    className="form-input"
-                    style={{ maxWidth: "320px", flex: 1 }}
-                    value={searchInput}
-                    placeholder="Search by name, phone number, or email..."
-                    onChange={(e) => {
-                        setSearchInput(e.target.value);
+            <div className="admin-toolbar">
+                <div style={{ position: "relative", display: "flex", alignItems: "center", flex: 1, maxWidth: "320px", minWidth: "220px" }}>
+                    <input
+                        id="user-search-input"
+                        name="userSearch"
+                        type="text"
+                        className="form-input search-input"
+                        style={{ width: "100%", paddingRight: searchInput ? "34px" : "14px" }}
+                        value={searchInput}
+                        placeholder="Search by name, phone number, or email..."
+                        autoComplete="off"
+                        onChange={(e) => {
+                            setSearchInput(e.target.value);
+                            setOffset(0);
+                        }}
+                    />
+                    {searchInput && (
+                        <button
+                            type="button"
+                            onClick={() => {
+                                setSearchInput("");
+                                setOffset(0);
+                            }}
+                            style={{
+                                position: "absolute",
+                                right: "8px",
+                                background: "none",
+                                border: "none",
+                                color: "#94a3b8",
+                                cursor: "pointer",
+                                fontSize: "13px",
+                                width: "22px",
+                                height: "22px",
+                                borderRadius: "50%",
+                                display: "flex",
+                                alignItems: "center",
+                                justifyContent: "center",
+                                padding: 0,
+                            }}
+                            title="Clear search"
+                            aria-label="Clear search"
+                        >
+                            ✕
+                        </button>
+                    )}
+                </div>
+
+                <AdminFilterSelect
+                    label="Status:"
+                    value={statusFilter}
+                    onChange={(val) => {
+                        setStatusFilter(val);
                         setOffset(0);
                     }}
+                    options={STATUS_OPTIONS}
+                    minWidth="140px"
                 />
 
-                <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
-                    <label style={{ fontSize: "13px", fontWeight: "600", color: "#64748b" }}>Status:</label>
-                    <select
-                        className="form-input"
-                        style={{ width: "auto", minWidth: "130px" }}
-                        value={statusFilter}
-                        onChange={(e) => setStatusFilter(e.target.value)}
-                    >
-                        <option value="ALL">All Statuses</option>
-                        <option value="ACTIVE">Active</option>
-                        <option value="SUSPENDED">Suspended</option>
-                        <option value="BANNED">Banned</option>
-                    </select>
-                </div>
-
-                <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
-                    <label style={{ fontSize: "13px", fontWeight: "600", color: "#64748b" }}>Role:</label>
-                    <select
-                        className="form-input"
-                        style={{ width: "auto", minWidth: "150px" }}
-                        value={roleFilter}
-                        onChange={(e) => setRoleFilter(e.target.value)}
-                    >
-                        <option value="ALL">All Roles</option>
-                        <option value="USER">User</option>
-                        <option value="SYSTEM_ADMIN">System Admin</option>
-                    </select>
-                </div>
+                <AdminFilterSelect
+                    label="Role:"
+                    value={roleFilter}
+                    onChange={(val) => {
+                        setRoleFilter(val);
+                        setOffset(0);
+                    }}
+                    options={ROLE_OPTIONS}
+                    minWidth="150px"
+                />
             </div>
 
             {activeError && (
@@ -187,26 +318,37 @@ function Users() {
                 </div>
             )}
 
-            {!searchTerm && (
-                <div className="admin-header-actions" style={{ justifyContent: "center", marginTop: "16px" }}>
+            {!searchTerm && users.length > 0 && (
+                <div className="admin-pagination-bar">
                     <button
                         type="button"
-                        className="admin-btn secondary"
+                        className="admin-btn secondary sm"
                         disabled={offset === 0}
-                        onClick={() => setOffset(Math.max(0, offset - PAGE_SIZE))}
+                        onClick={() => {
+                            setOffset((prev) => Math.max(0, prev - PAGE_SIZE));
+                            const appContent = document.querySelector(".admin-layout .app-content");
+                            if (appContent) appContent.scrollTo({ top: 0, behavior: "smooth" });
+                        }}
                     >
                         ← Previous
                     </button>
 
-                    <span style={{ display: "flex", alignItems: "center", fontSize: "14px", color: "#94a3b8" }}>
-                        Offset: {offset} (Page {Math.floor(offset / PAGE_SIZE) + 1})
+                    <span className="pagination-info">
+                        Page {Math.floor(offset / PAGE_SIZE) + 1}
+                        <span style={{ fontWeight: "normal", color: "#94a3b8", marginLeft: "6px" }}>
+                            ({offset + 1}–{offset + users.length})
+                        </span>
                     </span>
 
                     <button
                         type="button"
-                        className="admin-btn secondary"
+                        className="admin-btn secondary sm"
                         disabled={users.length < PAGE_SIZE}
-                        onClick={() => setOffset(offset + PAGE_SIZE)}
+                        onClick={() => {
+                            setOffset((prev) => prev + PAGE_SIZE);
+                            const appContent = document.querySelector(".admin-layout .app-content");
+                            if (appContent) appContent.scrollTo({ top: 0, behavior: "smooth" });
+                        }}
                     >
                         Next →
                     </button>

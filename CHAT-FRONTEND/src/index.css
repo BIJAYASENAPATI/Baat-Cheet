@@ -54,6 +54,18 @@ input[type="password"]::-ms-clear {
     height: 0;
 }
 
+/* Hide default browser search cancel/clear 'x' button (Chrome, Safari, Edge) */
+input[type="search"]::-webkit-search-cancel-button,
+input[type="search"]::-webkit-search-decoration,
+input[type="search"]::-webkit-search-results-button,
+input[type="search"]::-webkit-search-results-decoration {
+    -webkit-appearance: none;
+    appearance: none;
+    display: none;
+    width: 0;
+    height: 0;
+}
+
 /* =========================================================
    MASTER APP LAYOUT & ROUTER CONTAINERS
 ========================================================= */
@@ -201,8 +213,16 @@ input[type="password"]::-ms-clear {
         min-width: 0 !important;
         height: 100% !important;
         flex: 1 1 0% !important;
-        overflow: hidden !important;
+        overflow: hidden;
         z-index: 1 !important;
+    }
+
+    .admin-layout .app-content {
+        overflow-y: auto !important;
+        overflow-x: hidden !important;
+        -webkit-overflow-scrolling: touch !important;
+        overscroll-behavior-y: contain !important;
+        padding: 0 !important;
     }
 
     .chat-page {

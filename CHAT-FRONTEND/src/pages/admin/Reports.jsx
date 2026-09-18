@@ -405,14 +405,14 @@ function AdminReports() {
 
                             {selectedReport.description && (
                                 <div className="form-group">
-                                    <label>User Report Description</label>
+                                    <span className="form-label">User Report Description</span>
                                     <div className="form-input disabled">{selectedReport.description}</div>
                                 </div>
                             )}
 
                             {selectedReport.reportedMessage && (
                                 <div className="form-group">
-                                    <label>Reported Message Context</label>
+                                    <span className="form-label">Reported Message Context</span>
                                     <div className="form-input disabled">{getMessagePreview(selectedReport.reportedMessage)}</div>
                                 </div>
                             )}
@@ -518,7 +518,7 @@ function AdminReports() {
                                     </p>
                                     {selectedReport.admin_note && (
                                         <div className="form-group">
-                                            <label>Resolution Admin Note</label>
+                                            <span className="form-label">Resolution Admin Note</span>
                                             <div className="form-input disabled">{selectedReport.admin_note}</div>
                                         </div>
                                     )}

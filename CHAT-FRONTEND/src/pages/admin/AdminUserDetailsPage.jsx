@@ -90,24 +90,24 @@ function AdminUserDetailsPage() {
                 <div className="admin-card-body">
                     <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: "20px" }}>
                         <div className="form-group">
-                            <label>Phone Number (User ID)</label>
+                            <span className="form-label">Phone Number (User ID)</span>
                             <div className="form-input disabled">{targetUser.phone_number}</div>
                         </div>
 
                         <div className="form-group">
-                            <label>Email Address</label>
+                            <span className="form-label">Email Address</span>
                             <div className="form-input disabled">{targetUser.email || "Not provided"}</div>
                         </div>
 
                         <div className="form-group">
-                            <label>Email Verification</label>
+                            <span className="form-label">Email Verification</span>
                             <div className="form-input disabled">
                                 {targetUser.email_verified ? "Verified ✅" : "Unverified ❌"}
                             </div>
                         </div>
 
                         <div className="form-group">
-                            <label>Presence & Activity</label>
+                            <span className="form-label">Presence & Activity</span>
                             <div className="form-input disabled">
                                 {targetUser.is_online
                                     ? "Online now"
@@ -118,7 +118,7 @@ function AdminUserDetailsPage() {
                         </div>
 
                         <div className="form-group" style={{ gridColumn: "1 / -1" }}>
-                            <label>About / Status Bio</label>
+                            <span className="form-label">About / Status Bio</span>
                             <div className="form-input disabled">{targetUser.status_bio || "No status bio set."}</div>
                         </div>
                     </div>

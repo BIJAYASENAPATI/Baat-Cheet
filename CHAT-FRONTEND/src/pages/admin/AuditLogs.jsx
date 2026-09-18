@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useRef, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useGetAdminAuditLogsQuery } from "../../api/adminAuditLogApi";
 import { formatChatTimestamp } from "../../utils/dateHelpers";
@@ -30,6 +30,302 @@ const ActionBadge = ({ action }) => {
 
     return <span className={`badge ${badgeClass}`}>{formatActionName(act)}</span>;
 };
+
+function ActionTypeSelect({ value, onChange }) {
+    const [isOpen, setIsOpen] = useState(false);
+    const dropdownRef = useRef(null);
+
+    useEffect(() => {
+        const handleClickOutside = (e) => {
+            if (dropdownRef.current && !dropdownRef.current.contains(e.target)) {
+                setIsOpen(false);
+            }
+        };
+        if (isOpen) {
+            document.addEventListener("mousedown", handleClickOutside);
+            document.addEventListener("touchstart", handleClickOutside);
+        }
+        return () => {
+            document.removeEventListener("mousedown", handleClickOutside);
+            document.removeEventListener("touchstart", handleClickOutside);
+        };
+    }, [isOpen]);
+
+    return (
+        <div className={`custom-select-wrapper ${isOpen ? "open" : ""}`} ref={dropdownRef}>
+            <button
+                type="button"
+                className={`custom-select-trigger ${isOpen ? "open" : ""}`}
+                onClick={() => setIsOpen((prev) => !prev)}
+                aria-haspopup="listbox"
+                aria-expanded={isOpen}
+            >
+                <span className="custom-select-value">
+                    {value ? (
+                        <ActionBadge action={value} />
+                    ) : (
+                        <span className="custom-select-placeholder">All Actions</span>
+                    )}
+                </span>
+                <span className={`custom-select-arrow ${isOpen ? "rotated" : ""}`}>
+                    ▾
+                </span>
+            </button>
+
+            {isOpen && (
+                <div
+                    className="custom-select-dropdown"
+                    role="listbox"
+                    onMouseDown={(e) => e.stopPropagation()}
+                    onTouchStart={(e) => e.stopPropagation()}
+                >
+                    <button
+                        type="button"
+                        className={`custom-select-option ${value === "" ? "selected" : ""}`}
+                        onClick={() => {
+                            onChange("");
+                            setIsOpen(false);
+                        }}
+                        role="option"
+                        aria-selected={value === ""}
+                    >
+                        <span>All Actions</span>
+                        {value === "" && <span className="custom-select-check">✓</span>}
+                    </button>
+                    {AUDIT_ACTIONS.map((act) => {
+                        const isSelected = value === act;
+                        return (
+                            <button
+                                key={act}
+                                type="button"
+                                className={`custom-select-option ${isSelected ? "selected" : ""}`}
+                                onClick={() => {
+                                    onChange(act);
+                                    setIsOpen(false);
+                                }}
+                                role="option"
+                                aria-selected={isSelected}
+                            >
+                                <ActionBadge action={act} />
+                                {isSelected && <span className="custom-select-check">✓</span>}
+                            </button>
+                        );
+                    })}
+                </div>
+            )}
+        </div>
+    );
+}
+
+function CustomDatePicker({ value, onChange, placeholder = "Select date", align = "left" }) {
+    const [isOpen, setIsOpen] = useState(false);
+    const dropdownRef = useRef(null);
+
+    const initialDate = value ? new Date(value + "T00:00:00") : new Date();
+    const [viewDate, setViewDate] = useState(initialDate);
+
+    useEffect(() => {
+        if (value) {
+            setViewDate(new Date(value + "T00:00:00"));
+        }
+    }, [value]);
+
+    useEffect(() => {
+        const handleClickOutside = (e) => {
+            if (dropdownRef.current && !dropdownRef.current.contains(e.target)) {
+                setIsOpen(false);
+            }
+        };
+        if (isOpen) {
+            document.addEventListener("mousedown", handleClickOutside);
+            document.addEventListener("touchstart", handleClickOutside);
+        }
+        return () => {
+            document.removeEventListener("mousedown", handleClickOutside);
+            document.removeEventListener("touchstart", handleClickOutside);
+        };
+    }, [isOpen]);
+
+    const year = viewDate.getFullYear();
+    const month = viewDate.getMonth();
+
+    const monthNames = [
+        "January", "February", "March", "April", "May", "June",
+        "July", "August", "September", "October", "November", "December"
+    ];
+
+    const prevMonth = (e) => {
+        e?.stopPropagation?.();
+        setViewDate((prev) => new Date(prev.getFullYear(), prev.getMonth() - 1, 1));
+    };
+
+    const nextMonth = (e) => {
+        e?.stopPropagation?.();
+        setViewDate((prev) => new Date(prev.getFullYear(), prev.getMonth() + 1, 1));
+    };
+
+    const firstDayIndex = new Date(year, month, 1).getDay();
+    const totalDays = new Date(year, month + 1, 0).getDate();
+
+    const pad = (n) => String(n).padStart(2, "0");
+
+    const getTodayStr = () => {
+        const now = new Date();
+        return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+    };
+
+    const todayStr = getTodayStr();
+
+    const handleSelectDay = (day) => {
+        const dateStr = `${year}-${pad(month + 1)}-${pad(day)}`;
+        onChange(dateStr);
+        setIsOpen(false);
+    };
+
+    const handleSelectToday = () => {
+        const t = getTodayStr();
+        onChange(t);
+        setViewDate(new Date());
+        setIsOpen(false);
+    };
+
+    const handleClear = (e) => {
+        e?.stopPropagation?.();
+        e?.preventDefault?.();
+        onChange("");
+        setIsOpen(false);
+    };
+
+    const formatDisplay = (val) => {
+        if (!val) return "";
+        try {
+            const d = new Date(val + "T00:00:00");
+            return d.toLocaleDateString("en-US", {
+                year: "numeric",
+                month: "short",
+                day: "numeric",
+            });
+        } catch {
+            return val;
+        }
+    };
+
+    return (
+        <div className={`custom-datepicker-wrapper ${isOpen ? "open" : ""}`} ref={dropdownRef}>
+            <button
+                type="button"
+                className={`custom-datepicker-trigger ${isOpen ? "open" : ""}`}
+                onClick={() => setIsOpen((prev) => !prev)}
+                aria-expanded={isOpen}
+            >
+                <span className="custom-datepicker-text">
+                    <span className="datepicker-icon">📅</span>
+                    {value ? (
+                        <span className="custom-datepicker-val">{formatDisplay(value)}</span>
+                    ) : (
+                        <span className="custom-datepicker-placeholder">{placeholder}</span>
+                    )}
+                </span>
+                <span className="custom-datepicker-actions">
+                    {value && (
+                        <span
+                            className="custom-datepicker-clear"
+                            onClick={handleClear}
+                            title="Clear date"
+                            role="button"
+                            tabIndex={0}
+                        >
+                            ✕
+                        </span>
+                    )}
+                    <span className={`custom-select-arrow ${isOpen ? "rotated" : ""}`}>
+                        ▾
+                    </span>
+                </span>
+            </button>
+
+            {isOpen && (
+                <div
+                    className={`custom-datepicker-dropdown ${align === "right" ? "align-right" : ""}`}
+                    onMouseDown={(e) => e.stopPropagation()}
+                    onTouchStart={(e) => e.stopPropagation()}
+                >
+                    <div className="datepicker-header">
+                        <button
+                            type="button"
+                            className="datepicker-nav-btn"
+                            onClick={prevMonth}
+                            title="Previous Month"
+                        >
+                            ‹
+                        </button>
+                        <span className="datepicker-month-label">
+                            {monthNames[month]} {year}
+                        </span>
+                        <button
+                            type="button"
+                            className="datepicker-nav-btn"
+                            onClick={nextMonth}
+                            title="Next Month"
+                        >
+                            ›
+                        </button>
+                    </div>
+
+                    <div className="datepicker-weekdays">
+                        <span>Su</span>
+                        <span>Mo</span>
+                        <span>Tu</span>
+                        <span>We</span>
+                        <span>Th</span>
+                        <span>Fr</span>
+                        <span>Sa</span>
+                    </div>
+
+                    <div className="datepicker-days-grid">
+                        {Array.from({ length: firstDayIndex }).map((_, i) => (
+                            <div key={`empty-${i}`} className="datepicker-day empty" />
+                        ))}
+                        {Array.from({ length: totalDays }).map((_, i) => {
+                            const dayNum = i + 1;
+                            const dayStr = `${year}-${pad(month + 1)}-${pad(dayNum)}`;
+                            const isSelected = value === dayStr;
+                            const isToday = todayStr === dayStr;
+
+                            return (
+                                <button
+                                    key={dayNum}
+                                    type="button"
+                                    className={`datepicker-day ${isSelected ? "selected" : ""} ${isToday ? "today" : ""}`}
+                                    onClick={() => handleSelectDay(dayNum)}
+                                >
+                                    {dayNum}
+                                </button>
+                            );
+                        })}
+                    </div>
+
+                    <div className="datepicker-footer">
+                        <button
+                            type="button"
+                            className="datepicker-footer-btn clear"
+                            onClick={handleClear}
+                        >
+                            Clear
+                        </button>
+                        <button
+                            type="button"
+                            className="datepicker-footer-btn today"
+                            onClick={handleSelectToday}
+                        >
+                            Today
+                        </button>
+                    </div>
+                </div>
+            )}
+        </div>
+    );
+}
 
 function AuditLogs() {
     const navigate = useNavigate();
@@ -117,31 +413,26 @@ function AuditLogs() {
                 <div className="admin-card-body">
                     <div className="audit-filter-grid">
                         <div className="form-group">
-                            <label><span className="filter-icon">🎯</span> Action Type</label>
-                            <select
-                                className="form-input audit-select"
+                            <span className="form-label"><span className="filter-icon">🎯</span> Action Type</span>
+                            <ActionTypeSelect
                                 value={actionFilter}
-                                onChange={(e) => {
-                                    setActionFilter(e.target.value);
+                                onChange={(val) => {
+                                    setActionFilter(val);
                                     setOffset(0);
                                 }}
-                            >
-                                <option value="">All Actions</option>
-                                {AUDIT_ACTIONS.map((act) => (
-                                    <option key={act} value={act}>
-                                        {formatActionName(act)}
-                                    </option>
-                                ))}
-                            </select>
+                            />
                         </div>
 
                         <div className="form-group">
-                            <label><span className="filter-icon">👤</span> Admin Phone</label>
+                            <label htmlFor="audit-admin-phone"><span className="filter-icon">👤</span> Admin Phone</label>
                             <input
+                                id="audit-admin-phone"
+                                name="auditAdminPhone"
                                 type="text"
                                 className="form-input"
                                 placeholder="+91..."
                                 value={adminIdInput}
+                                autoComplete="off"
                                 onChange={(e) => {
                                     setAdminIdInput(e.target.value);
                                     setOffset(0);
@@ -150,12 +441,15 @@ function AuditLogs() {
                         </div>
 
                         <div className="form-group">
-                            <label><span className="filter-icon">📱</span> Target User Phone</label>
+                            <label htmlFor="audit-target-phone"><span className="filter-icon">📱</span> Target User Phone</label>
                             <input
+                                id="audit-target-phone"
+                                name="auditTargetUserPhone"
                                 type="text"
                                 className="form-input"
                                 placeholder="+91..."
                                 value={targetUserIdInput}
+                                autoComplete="off"
                                 onChange={(e) => {
                                     setTargetUserIdInput(e.target.value);
                                     setOffset(0);
@@ -164,12 +458,15 @@ function AuditLogs() {
                         </div>
 
                         <div className="form-group">
-                            <label><span className="filter-icon">📋</span> Report ID</label>
+                            <label htmlFor="audit-report-id"><span className="filter-icon">📋</span> Report ID</label>
                             <input
+                                id="audit-report-id"
+                                name="auditReportId"
                                 type="number"
                                 className="form-input"
                                 placeholder="e.g. 42"
                                 value={reportIdInput}
+                                autoComplete="off"
                                 onChange={(e) => {
                                     setReportIdInput(e.target.value);
                                     setOffset(0);
@@ -178,28 +475,28 @@ function AuditLogs() {
                         </div>
 
                         <div className="form-group">
-                            <label><span className="filter-icon">📅</span> From Date</label>
-                            <input
-                                type="date"
-                                className="form-input audit-date-input"
+                            <span className="form-label"><span className="filter-icon">📅</span> From Date</span>
+                            <CustomDatePicker
                                 value={fromDate}
-                                onChange={(e) => {
-                                    setFromDate(e.target.value);
+                                onChange={(val) => {
+                                    setFromDate(val);
                                     setOffset(0);
                                 }}
+                                placeholder="Select from date"
+                                align="left"
                             />
                         </div>
 
                         <div className="form-group">
-                            <label><span className="filter-icon">📅</span> To Date</label>
-                            <input
-                                type="date"
-                                className="form-input audit-date-input"
+                            <span className="form-label"><span className="filter-icon">📅</span> To Date</span>
+                            <CustomDatePicker
                                 value={toDate}
-                                onChange={(e) => {
-                                    setToDate(e.target.value);
+                                onChange={(val) => {
+                                    setToDate(val);
                                     setOffset(0);
                                 }}
+                                placeholder="Select to date"
+                                align="right"
                             />
                         </div>
                     </div>
@@ -220,13 +517,24 @@ function AuditLogs() {
                     <p>Loading audit log entries...</p>
                 </div>
             ) : logs.length === 0 ? (
-                <div className="admin-card">
-                    <div className="admin-empty-state" style={{ padding: "40px 20px" }}>
-                        <span style={{ fontSize: "32px" }}>📜</span>
-                        <p>No audit logs match the selected filters.</p>
+                <div className="admin-card audit-empty-card">
+                    <div className="audit-empty-state">
+                        <div className="audit-empty-icon-box">
+                            <span className="audit-empty-icon">📋</span>
+                        </div>
+                        <h4 className="audit-empty-title">No Audit Records Found</h4>
+                        <p className="audit-empty-desc">
+                            {hasActiveFilters
+                                ? "No moderation or system events match your selected filters. Try resetting the filters to view all entries."
+                                : "No audit trail records have been logged in the system yet."}
+                        </p>
                         {hasActiveFilters && (
-                            <button type="button" className="admin-btn secondary sm" onClick={resetFilters} style={{ marginTop: "12px" }}>
-                                Clear Filters
+                            <button
+                                type="button"
+                                className="admin-btn secondary sm audit-empty-btn"
+                                onClick={resetFilters}
+                            >
+                                ✕ Reset Filters
                             </button>
                         )}
                     </div>
@@ -333,7 +641,7 @@ function AuditLogs() {
 
                         <div className="modal-body">
                             <div className="inspect-row">
-                                <label>Action & Time</label>
+                                <span className="inspect-label">Action & Time</span>
                                 <div className="inspect-val-group">
                                     <ActionBadge action={selectedLog.action} />
                                     <span className="inspect-time">
@@ -343,7 +651,7 @@ function AuditLogs() {
                             </div>
 
                             <div className="inspect-row">
-                                <label>Executing Administrator</label>
+                                <span className="inspect-label">Executing Administrator</span>
                                 <div className="inspect-box">
                                     <strong>{selectedLog.admin?.display_name || "Admin"}</strong> ({selectedLog.admin_id})
                                     {selectedLog.admin?.system_role && (
@@ -356,7 +664,7 @@ function AuditLogs() {
 
                             {selectedLog.target_user_id && (
                                 <div className="inspect-row">
-                                    <label>Target User</label>
+                                    <span className="inspect-label">Target User</span>
                                     <div className="inspect-box-action">
                                         <div className="inspect-box">
                                             <strong>{selectedLog.targetUser?.display_name || selectedLog.target_user_id}</strong> ({selectedLog.target_user_id})
@@ -377,7 +685,7 @@ function AuditLogs() {
 
                             {selectedLog.report && (
                                 <div className="inspect-row">
-                                    <label>Associated Report Context</label>
+                                    <span className="inspect-label">Associated Report Context</span>
                                     <div className="inspect-box">
                                         Report #{selectedLog.report.id} — Status: <strong>{selectedLog.report.status}</strong> — Reason: {selectedLog.report.reason}
                                     </div>
@@ -385,7 +693,7 @@ function AuditLogs() {
                             )}
 
                             <div className="inspect-row">
-                                <label>Audit Rationale / Reason</label>
+                                <span className="inspect-label">Audit Rationale / Reason</span>
                                 <div className="inspect-box text-block">
                                     {selectedLog.reason || "No rationale specified."}
                                 </div>

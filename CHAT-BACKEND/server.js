@@ -107,6 +107,7 @@ app.get("/", (req, res) => {
 
 // SYSTEM & ADMIN SETTINGS ROUTE
 app.use("/api", adminSettingsRouter);              // /api/system/status, /api/admin/settings
+app.use("/", adminSettingsRouter);                 // /system/status, /admin/settings
 
 // API ROUTES
 app.use("/auth", authRoutes);              // /auth/signup, /auth/login

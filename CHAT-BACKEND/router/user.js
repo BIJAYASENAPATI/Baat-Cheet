@@ -155,19 +155,32 @@ router.get("/users/search", async (req, res) => {
       return res.status(200).json([]);
     }
 
+    const lowerTerm = term.toLowerCase();
+
     const whereConditions = [
       {
         [Op.or]: [
-          { display_name: { [Op.like]: `%${term}%` } },
+          Sequelize.where(
+            Sequelize.fn("LOWER", Sequelize.col("display_name")),
+            { [Op.like]: `%${lowerTerm}%` }
+          ),
           { phone_number: { [Op.like]: `%${term}%` } },
-          { email: { [Op.like]: `%${term}%` } },
+          Sequelize.where(
+            Sequelize.fn("LOWER", Sequelize.col("email")),
+            { [Op.like]: `%${lowerTerm}%` }
+          ),
         ],
       },
-      {
-        // Never expose admin accounts in search results
-        system_role: { [Op.ne]: "SYSTEM_ADMIN" },
-      },
     ];
+
+    const isAdmin = req.user?.system_role === "SYSTEM_ADMIN";
+
+    if (!isAdmin) {
+      // Never expose admin accounts in search results for regular users
+      whereConditions.push({
+        system_role: { [Op.ne]: "SYSTEM_ADMIN" },
+      });
+    }
 
     if (req.user?.phone_number) {
       whereConditions.push({
@@ -179,11 +192,15 @@ router.get("/users/search", async (req, res) => {
       where: {
         [Op.and]: whereConditions,
       },
-      limit: 20,
+      limit: isAdmin ? 50 : 20,
     });
 
+    if (isAdmin) {
+      return res.status(200).json(users);
+    }
+
     // Return only public fields — never expose email, system_role,
-    // account_status, or other sensitive info in search results
+    // account_status, or other sensitive info in search results for regular users
     const safeResults = users.map((u) => filterFields(u, PUBLIC_FIELDS));
 
     res.status(200).json(safeResults);

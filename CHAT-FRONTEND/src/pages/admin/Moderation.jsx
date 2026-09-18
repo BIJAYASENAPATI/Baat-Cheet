@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { useGetAdminUsersQuery, useSearchAdminUsersQuery } from "../../api/userApi";
 import AccountStatusBadge from "../../components/admin/AccountStatusBadge";
 import RoleBadge from "../../components/admin/RoleBadge";
@@ -20,7 +20,21 @@ function Moderation() {
         isLoading: searchLoading,
     } = useSearchAdminUsersQuery(searchTerm, { skip: !searchTerm });
 
-    const visibleUsers = searchTerm ? searchResults : users;
+    const visibleUsers = useMemo(() => {
+        if (!searchTerm) return Array.isArray(users) ? users : [];
+        if (searchLoading && Array.isArray(users) && users.length > 0) {
+            const term = searchTerm.toLowerCase();
+            const localMatches = users.filter((u) => {
+                const name = (u.display_name || "").toLowerCase();
+                const phone = (u.phone_number || "").toLowerCase();
+                const email = (u.email || "").toLowerCase();
+                return name.includes(term) || phone.includes(term) || email.includes(term);
+            });
+            if (localMatches.length > 0) return localMatches;
+        }
+        return Array.isArray(searchResults) ? searchResults : [];
+    }, [searchTerm, searchResults, users, searchLoading]);
+
     const restrictedUsers = users.filter((u) => u.account_status === "SUSPENDED" || u.account_status === "BANNED");
 
     return (
@@ -53,10 +67,13 @@ function Moderation() {
                         <div className="moderation-search-box">
                             <span className="search-icon">🔍</span>
                             <input
-                                type="search"
+                                id="moderation-user-search"
+                                name="moderationUserSearch"
+                                type="text"
                                 className="moderation-search-input"
                                 placeholder="Search user by name or phone..."
                                 value={searchInput}
+                                autoComplete="off"
                                 onChange={(e) => setSearchInput(e.target.value)}
                             />
                             {searchInput && (
@@ -64,6 +81,8 @@ function Moderation() {
                                     type="button"
                                     className="search-clear-btn"
                                     onClick={() => setSearchInput("")}
+                                    title="Clear search"
+                                    aria-label="Clear search"
                                 >
                                     ✕
                                 </button>
@@ -71,7 +90,7 @@ function Moderation() {
                         </div>
 
                         {/* User List */}
-                        {usersLoading || searchLoading ? (
+                        {searchLoading && visibleUsers.length === 0 ? (
                             <div className="moderation-loading-state">
                                 <div className="spinner-sm"></div>
                                 <p>Searching users...</p>

@@ -336,7 +336,7 @@
 
 @media (max-width: 576px) {
     .app-header {
-        padding: 8px 12px;
+        padding: 6px 12px;
         height: 56px;
         flex-shrink: 0;
         position: sticky;
@@ -344,20 +344,56 @@
         z-index: 1000 !important;
     }
 
+    .app-header-left {
+        gap: 10px;
+        min-width: 0;
+    }
+
     .app-header-left p {
         display: none;
+    }
+
+    .header-brand-title-row {
+        gap: 6px;
+    }
+
+    .header-brand-dot {
+        width: 7px;
+        height: 7px;
+        box-shadow: 0 0 6px rgba(255, 255, 255, 0.9);
+    }
+
+    .app-header-left h1 {
+        font-size: 1rem !important;
+        letter-spacing: -0.2px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .app-header-actions {
+        gap: 8px;
+        flex-shrink: 0;
     }
 
     .header-icon-button {
         width: 34px;
         height: 34px;
-        font-size: 15px;
+        font-size: 14px;
     }
 
+    .header-profile,
+    .app-header .header-profile {
+        padding: 2px !important;
+    }
+
+    .header-avatar,
     .app-header .header-avatar {
-        width: 34px;
-        height: 34px;
-        font-size: 14px;
+        width: 32px !important;
+        height: 32px !important;
+        min-width: 32px !important;
+        min-height: 32px !important;
+        font-size: 13px !important;
     }
 
     .header-profile-dropdown {
