@@ -274,6 +274,23 @@ export const registerNotificationListeners = (socket, dispatch) => {
         );
     };
 
+    const handleChatClearedForMe = (data) => {
+        if (!data) return;
+        const chatId = data.chat_id || data.chatId;
+        dispatch(
+            baseApi.util.invalidateTags([
+                { type: "Chat", id: "LIST" },
+                ...(chatId
+                    ? [
+                          { type: "Chat", id: chatId },
+                          { type: "Message", id: `CHAT-${chatId}` },
+                          { type: "Message", id: `LATEST-${chatId}` },
+                      ]
+                    : []),
+            ])
+        );
+    };
+
     socket.on("userUpdated", handleUserUpdated);
     socket.on("userProfileUpdated", handleUserUpdated);
     socket.on("newNotification", handleNewNotification);
@@ -282,6 +299,7 @@ export const registerNotificationListeners = (socket, dispatch) => {
     socket.on("receiveMessage", handleReceiveMessageGlobal);
     socket.on("messageSeen", handleMessageSeenGlobal);
     socket.on("messageDelivered", handleMessageDeliveredGlobal);
+    socket.on("chatClearedForMe", handleChatClearedForMe);
 
     return () => {
         socket.off("userUpdated", handleUserUpdated);
@@ -292,5 +310,6 @@ export const registerNotificationListeners = (socket, dispatch) => {
         socket.off("receiveMessage", handleReceiveMessageGlobal);
         socket.off("messageSeen", handleMessageSeenGlobal);
         socket.off("messageDelivered", handleMessageDeliveredGlobal);
+        socket.off("chatClearedForMe", handleChatClearedForMe);
     };
 };

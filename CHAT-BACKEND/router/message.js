@@ -1092,7 +1092,12 @@ router.get("/",
       const limit = Math.min(parseInt(req.query.limit) || 50, 500);
       const offset = parseInt(req.query.offset) || 0;
 
+      const clearedThrough = membership.cleared_through_message_id != null ? Number(membership.cleared_through_message_id) : 0;
+
       let whereClause = { chat_id };
+      if (clearedThrough > 0) {
+        whereClause.id = { [Sequelize.Op.gt]: clearedThrough };
+      }
       if (membership.is_left && membership.left_at) {
         whereClause.created_at = { [Sequelize.Op.lte]: membership.left_at };
       }
@@ -1167,6 +1172,19 @@ router.get("/",
         const plain = maskDeleted(m);
         plain.is_starred = starredMsgIds.has(Number(m.id));
 
+        // Mask reply context if the referenced message is before/at user's clear boundary
+        if (clearedThrough > 0 && plain.repliedMessage) {
+          if (Number(plain.repliedMessage.id) <= clearedThrough) {
+            plain.repliedMessage = {
+              id: plain.repliedMessage.id,
+              content: "Original message unavailable",
+              type: "TEXT",
+              sender_id: plain.repliedMessage.sender_id,
+              is_unavailable: true,
+            };
+          }
+        }
+
         if (plain.type === "SYSTEM" && typeof plain.content === "string") {
           try {
             const data = JSON.parse(plain.content);
@@ -1233,6 +1251,10 @@ router.get("/:id",
 
       if (!allowed) {
         return res.status(403).json({ error: "You are not a participant of this chat", });
+      }
+
+      if (allowed.cleared_through_message_id && Number(message.id) <= Number(allowed.cleared_through_message_id)) {
+        return res.status(404).json({ error: "Message not found" });
       }
 
       res.status(200).json(maskDeleted(message));
@@ -1669,7 +1691,26 @@ router.get("/starred/all", async (req, res) => {
       order: [["created_at", "DESC"]],
     });
 
-    const formatted = starredEntries.map((entry) => {
+    const myMemberships = await ChatParticipant.findAll({
+      where: { user_id: userId },
+      attributes: ["chat_id", "cleared_through_message_id"],
+    });
+    const clearedMap = new Map();
+    myMemberships.forEach((m) => {
+      if (m.cleared_through_message_id) {
+        clearedMap.set(m.chat_id, Number(m.cleared_through_message_id));
+      }
+    });
+
+    const visibleEntries = starredEntries.filter((entry) => {
+      const boundary = clearedMap.get(entry.chat_id);
+      if (boundary && Number(entry.message_id) <= boundary) {
+        return false;
+      }
+      return true;
+    });
+
+    const formatted = visibleEntries.map((entry) => {
       const plainMsg = entry.message ? (entry.message.toJSON ? entry.message.toJSON() : entry.message) : {};
       return {
         ...plainMsg,

@@ -652,7 +652,7 @@ function ChatWindow({
         };
 
         const handleChatCleared = (data) => {
-            if (Number(data?.chatId) === Number(chatId)) {
+            if (Number(data?.chatId || data?.chat_id) === Number(chatId)) {
                 setRealtimeMessages([]);
                 refetchMessages();
             }
@@ -675,6 +675,7 @@ function ChatWindow({
         socket.on("liveLocationUpdate", handleLiveLocationUpdate);
         socket.on("liveLocationStopped", handleLiveLocationStopped);
         socket.on("chatCleared", handleChatCleared);
+        socket.on("chatClearedForMe", handleChatCleared);
 
         return () => {
             socket.off("connect", joinRoom);
@@ -698,6 +699,7 @@ function ChatWindow({
             socket.off("liveLocationUpdate", handleLiveLocationUpdate);
             socket.off("liveLocationStopped", handleLiveLocationStopped);
             socket.off("chatCleared", handleChatCleared);
+            socket.off("chatClearedForMe", handleChatCleared);
         };
     }, [chatId, currentUser?.phone_number, dispatch, refetchPinnedMessages, refetchMessages]);
 

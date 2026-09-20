@@ -116,6 +116,16 @@ sequelize
           `)
           .catch((e) => console.log("Note on modifying type enum:", e.message) );
       }
+
+      const participantTableDesc = await queryInterface
+        .describeTable("chat_participants")
+        .catch(() => null);
+
+      if (participantTableDesc && !participantTableDesc.cleared_through_message_id) {
+        await sequelize
+          .query("ALTER TABLE `chat_participants` ADD COLUMN `cleared_through_message_id` INT NULL DEFAULT NULL;")
+          .catch((e) => console.log("Note on adding cleared_through_message_id:", e.message));
+      }
     } catch (migErr) {
       console.warn("Auto-migration note:", migErr.message);
     }

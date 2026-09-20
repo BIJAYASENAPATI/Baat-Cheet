@@ -21,13 +21,9 @@ module.exports = (sequelize, DataTypes) => {
 
       mute_until: { type: DataTypes.DATE, allowNull: true, },
       last_read_message_id: { type: DataTypes.INTEGER, allowNull: true, defaultValue: null, },
+      cleared_through_message_id: { type: DataTypes.INTEGER, allowNull: true, defaultValue: null, },
       is_left: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false, },
       left_at: { type: DataTypes.DATE, allowNull: true, },
-      last_read_message_id: {
-        type: DataTypes.INTEGER,
-        allowNull: true,
-        defaultValue: null,
-      },
     },
     {
       tableName: "chat_participants",

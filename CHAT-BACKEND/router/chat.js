@@ -392,6 +392,7 @@ router.get("/", async (req, res) => {
               "is_muted",
               "mute_until",
               "last_read_message_id",
+              "cleared_through_message_id",
             ],
           },
           include: [
@@ -410,29 +411,35 @@ router.get("/", async (req, res) => {
       rawChats.map(async (c) => {
         const plain = c.toJSON ? c.toJSON() : c;
         const participant = plain.ChatParticipant || {};
-        const lastReadVal = participant.last_read_message_id;
+        const clearedThrough = participant.cleared_through_message_id != null ? Number(participant.cleared_through_message_id) : 0;
+        const lastReadVal = participant.last_read_message_id != null ? Number(participant.last_read_message_id) : null;
+
+        // Effective boundary is max(last_read_message_id, cleared_through_message_id)
+        const effectiveBoundary = Math.max(lastReadVal || 0, clearedThrough || 0);
 
         let unread_count = 0;
 
-        if (lastReadVal === 0) {
+        if (participant.last_read_message_id === 0 && clearedThrough === 0) {
           // Manually marked as unread
           const msgCount = await Message.count({ where: { chat_id: c.id } });
           unread_count = msgCount > 0 ? msgCount : 1;
-        } else if (lastReadVal === null || lastReadVal === undefined) {
+        } else if (effectiveBoundary === 0) {
           // New chat never read before
           unread_count = await Message.count({
             where: {
               chat_id: c.id,
               sender_id: { [Op.ne]: userId },
+              deleted_for_everyone: false,
             },
           });
         } else {
-          // Read up to lastReadVal
+          // Read/cleared up to effectiveBoundary
           unread_count = await Message.count({
             where: {
               chat_id: c.id,
-              id: { [Op.gt]: Number(lastReadVal) },
+              id: { [Op.gt]: effectiveBoundary },
               sender_id: { [Op.ne]: userId },
+              deleted_for_everyone: false,
             },
           });
         }
@@ -440,11 +447,22 @@ router.get("/", async (req, res) => {
         plain.unread_count = unread_count;
         plain.unreadCount = unread_count;
 
+        // Find last message visible to this user (id > clearedThrough)
+        const msgWhere = { chat_id: c.id };
+        if (clearedThrough > 0) {
+          msgWhere.id = { [Op.gt]: clearedThrough };
+        }
+
         const lastMsg = await Message.findOne({
-          where: { chat_id: c.id },
+          where: msgWhere,
           order: [["created_at", "DESC"], ["id", "DESC"]],
           attributes: ["id", "chat_id", "sender_id", "type", "content", "status", "created_at", "updated_at"],
         });
+
+        // Hide DIRECT conversation when there is no visible message newer than cleared_through_message_id
+        if (c.chat_type === "DIRECT" && clearedThrough > 0 && !lastMsg) {
+          return null;
+        }
 
         plain.last_message = lastMsg ? (lastMsg.toJSON ? lastMsg.toJSON() : lastMsg) : null;
         plain.last_message_at = lastMsg?.created_at || plain.updated_at || plain.updatedAt || plain.created_at || plain.createdAt || null;
@@ -453,7 +471,9 @@ router.get("/", async (req, res) => {
       })
     );
 
-    chatsWithUnread.sort((a, b) => {
+    const visibleChats = chatsWithUnread.filter(Boolean);
+
+    visibleChats.sort((a, b) => {
       const aPinned = a.ChatParticipant?.is_pinned ? 1 : 0;
       const bPinned = b.ChatParticipant?.is_pinned ? 1 : 0;
       if (bPinned !== aPinned) {
@@ -465,7 +485,7 @@ router.get("/", async (req, res) => {
     });
 
     const friendPhones = await getFriendPhoneNumbers(userId);
-    chatsWithUnread.forEach((c) => {
+    visibleChats.forEach((c) => {
       if (c.participants) {
         c.participants = sanitizeParticipants(c.participants, userId, friendPhones);
       }
@@ -475,7 +495,7 @@ router.get("/", async (req, res) => {
       }
     });
 
-    return res.status(200).json({ chats: chatsWithUnread });
+    return res.status(200).json({ chats: visibleChats });
   } catch (error) {
     console.error(error);
     return res.status(500).json({ error: error.message, });
@@ -1704,8 +1724,14 @@ router.get("/:chatId/pinned-messages", [
 
     await expireStaleMessagePins(chatId);
 
+    const clearedThrough = membership?.cleared_through_message_id ? Number(membership.cleared_through_message_id) : 0;
+    const pinWhere = { chat_id: chatId, is_pinned: true };
+    if (clearedThrough > 0) {
+      pinWhere.id = { [Op.gt]: clearedThrough };
+    }
+
     const pinnedMessages = await Message.findAll({
-      where: { chat_id: chatId, is_pinned: true },
+      where: pinWhere,
       order: [["pinned_at", "DESC"]],
     });
 
@@ -1898,7 +1924,7 @@ router.delete("/:id/clear",
     }
   });
 
-// DELETE /api/chats/:id → Remove user from chat or delete chat
+// DELETE /api/chats/:id → WhatsApp-style per-user delete/clear chat
 router.delete("/:id",
   [
     validators.idParam("id"),
@@ -1916,22 +1942,45 @@ router.delete("/:id",
         return res.status(403).json({ error: "You are not a participant of this chat" });
       }
 
-      await ChatParticipant.destroy({ where: { chat_id: chatId, user_id: userId } });
+      // Determine the highest existing message ID in that chat
+      const highestMessage = await Message.findOne({
+        where: { chat_id: chatId },
+        order: [["id", "DESC"]],
+        attributes: ["id"],
+      });
 
-      const remaining = await ChatParticipant.count({ where: { chat_id: chatId } });
-      if (remaining === 0) {
-        const messages = await Message.findAll({ where: { chat_id: chatId }, attributes: ["id"] });
-        const messageIds = messages.map((m) => m.id);
-        if (messageIds.length > 0) {
-          await MessageReaction.destroy({ where: { message_id: { [Op.in]: messageIds } } });
-          await StarredMessage.destroy({ where: { message_id: { [Op.in]: messageIds } } });
-          await Message.update({ reply_to_id: null }, { where: { chat_id: chatId } });
-          await Message.destroy({ where: { chat_id: chatId } });
+      const clearedThroughId = highestMessage ? Number(highestMessage.id) : 0;
+
+      // Update the user's participant boundary
+      await ChatParticipant.update(
+        {
+          cleared_through_message_id: clearedThroughId,
+          last_read_message_id: clearedThroughId,
+          is_pinned: false,
+          is_favourite: false,
+        },
+        {
+          where: { chat_id: chatId, user_id: userId },
         }
-        await Chat.destroy({ where: { id: chatId } });
-      }
+      );
 
-      return res.status(200).json({ message: "Chat deleted successfully" });
+      // Emit user-specific event only to the deleting user (do NOT broadcast to the other participant)
+      try {
+        const io = getIO();
+        if (io) {
+          io.to(`user:${userId}`).emit("chatClearedForMe", {
+            chat_id: Number(chatId),
+            cleared_through_message_id: clearedThroughId,
+          });
+        }
+      } catch (_) {}
+
+      return res.status(200).json({
+        success: true,
+        message: "Chat deleted successfully",
+        chat_id: Number(chatId),
+        cleared_through_message_id: clearedThroughId,
+      });
     } catch (error) {
       console.error("Delete chat error:", error);
       return res.status(500).json({ error: error.message });

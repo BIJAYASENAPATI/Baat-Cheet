@@ -459,9 +459,9 @@ function Chat() {
         if (!chat?.id) return;
         setConfirmModalConfig({
             isOpen: true,
-            title: "Delete conversation?",
-            message: "This will remove the chat from your conversation list. Are you sure?",
-            confirmLabel: "Delete",
+            title: "Delete chat?",
+            message: "Deleting this chat will remove its message history from your chat list for you. It will not delete the chat for the other person.",
+            confirmLabel: "Delete chat",
             onConfirm: async () => {
                 setConfirmModalConfig((prev) => ({ ...prev, isLoading: true }));
                 try {
