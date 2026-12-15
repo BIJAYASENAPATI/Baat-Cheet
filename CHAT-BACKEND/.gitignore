@@ -1,3 +1,4 @@
+
 # Dependency directories
 node_modules/
 
@@ -5,6 +6,12 @@ node_modules/
 .env
 .env.*
 !.env.example
+
+# Build and cache files
+dist/
+build/
+.vite/
+.cache/
 
 # Local uploads & assets
 uploads/
@@ -23,5 +30,12 @@ pnpm-debug.log*
 .DS_Store
 Thumbs.db
 
+# Private keys and certificates
+*.pem
+*.key
+*.p12
+*.pfx
+
 # Test artifacts
-test/
+coverage/
+.nyc_output/
